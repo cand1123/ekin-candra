@@ -1,1269 +1,835 @@
-/* ============================================================
-   RESPONSIVE BREAKPOINTS - Formal Pemerintahan Modern
-   PRIORITAS UTAMA: NAMA CLASS STATE SELECTOR TIDAK BOLEH DIUBAH
-   AGAR JS app.js (TIDAK DIUBAH) TETAP BERJALAN TANPA ERROR
-   ============================================================ */
+﻿/* ==========================================================
+   ASN — REDESIGN v3
+   Clean dashboard · Indigo / Cyan · Adaptive dark mode
+   Letakkan sebelum blok @media print
+   ========================================================== */
 
-/* ============================================================
-   SIDEBAR COLLAPSE MANUAL (dekstop & tablet besar ≥ 992px)
-   ============================================================ */
-@media (min-width: 992px) {
-    /* SELECTOR NAMA TETAP SAMA: body.sidebar-collapsed — JANGAN DIUBAH! */
-    body.sidebar-collapsed {
-        --asn-sidebar-width: 84px;
-    }
+/* ---------- Design tokens ---------- */
+:root {
+    color-scheme: light;
 
-    body.sidebar-collapsed .sidebar {
-        width: var(--asn-sidebar-width);
-        padding: 1rem 0.5rem;
-    }
+    --ui-bg: #f5f7fc;
+    --ui-surface: #ffffff;
+    --ui-surface-soft: #f8faff;
+    --ui-surface-hover: #f0f4ff;
 
-    body.sidebar-collapsed .sidebar-section-label,
-    body.sidebar-collapsed .sidebar-footer {
-        display: none;
-    }
+    --ui-text: #17233b;
+    --ui-muted: #64748b;
+    --ui-heading: #101b32;
 
-    body.sidebar-collapsed .sidebar-menu .nav-link {
-        justify-content: center;
-        padding: 0.7rem 0;
-        border-left: 1px solid transparent !important;
-    }
+    --ui-primary: #4f46e5;
+    --ui-primary-600: #4338ca;
+    --ui-primary-soft: #eef2ff;
+    --ui-primary-border: #dce3ff;
+    --ui-on-primary: #ffffff;
+    --ui-accent: #06b6d4;
 
-    body.sidebar-collapsed .sidebar-menu .nav-link span:not(.badge) {
-        display: none;
-    }
+    --asn-card: var(--ui-surface);
+    --asn-border: #e2e8f3;
+    --asn-border-light: #edf1f7;
 
-    body.sidebar-collapsed .sidebar-menu .nav-link i {
-        margin: 0 auto;
-        font-size: 18px;
-    }
+    --ui-glass: rgba(255, 255, 255, 0.88);
+    --ui-glass-border: rgba(226, 232, 243, 0.85);
 
-    body.sidebar-collapsed .sidebar-menu .nav-link.active {
-        background: var(--asn-soft-blue);
-        position: relative;
-    }
+    --ui-radius: 22px;
+    --ui-radius-sm: 14px;
+    --ui-radius-input: 12px;
 
-    body.sidebar-collapsed .sidebar-menu .nav-link.active::after {
-        display: none;
-    }
+    --ui-ring: 0 0 0 4px rgba(79, 70, 229, 0.14);
+
+    --ui-shadow:
+        0 2px 4px rgba(15, 23, 42, 0.025),
+        0 12px 32px -20px rgba(30, 41, 99, 0.18);
+
+    --ui-shadow-hover:
+        0 8px 16px -12px rgba(30, 41, 99, 0.14),
+        0 24px 44px -28px rgba(79, 70, 229, 0.32);
+
+    --ui-shadow-primary:
+        0 8px 20px -10px rgba(79, 70, 229, 0.55);
+
+    --ui-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --ui-speed: 200ms;
+
+    --ui-safe-bottom: env(safe-area-inset-bottom, 0px);
+    --ui-nav-height: 72px;
 }
 
-/* ================== LARGE DESKTOP (> 1400px) ================== */
-@media (min-width: 1400px) {
-    .main-content {
-        padding: 2rem 2.25rem 3rem;
-    }
+
+/* ---------- Base ---------- */
+body {
+    color: var(--ui-text);
+    background-color: var(--ui-bg);
+    background-image:
+        radial-gradient(
+            ellipse at 100% 0%,
+            rgba(79, 70, 229, 0.055),
+            transparent 42%
+        ),
+        radial-gradient(
+            ellipse at 0% 20%,
+            rgba(6, 182, 212, 0.045),
+            transparent 38%
+        );
+    font-feature-settings: "cv11", "ss01";
 }
 
-/* ================== TABLET BESAR (≤ 1199.98px)
-   Sidebar auto compact icon-only (84px)
-   ============================================================ */
-@media (max-width: 1199.98px) and (min-width: 992px) {
-    :root {
-        --asn-sidebar-width: 84px;
-    }
-
-    .topbar-toggle {
-        display: inline-flex;
-    }
-
-    .sidebar {
-        width: var(--asn-sidebar-width);
-        padding: 1rem 0.5rem;
-    }
-
-    .sidebar-section-label,
-    .sidebar-footer {
-        display: none;
-    }
-
-    .sidebar-menu .nav-link {
-        justify-content: center;
-        padding: 0.7rem 0;
-        border-left: 1px solid transparent !important;
-    }
-
-    .sidebar-menu .nav-link span:not(.badge) {
-        display: none;
-    }
-
-    .sidebar-menu .nav-link i {
-        margin: 0 auto;
-        font-size: 18px;
-    }
-
-    .sidebar-menu .nav-link.active {
-        background: var(--asn-soft-blue);
-    }
-
-    .sidebar-menu .nav-link.active::after {
-        display: none;
-    }
-
-    .stat-card {
-        padding: 1rem;
-        min-height: 98px;
-    }
-
-    .stat-icon {
-        width: 50px;
-        height: 50px;
-        font-size: 1.35rem;
-    }
-
-    .stat-text h3.fw-bold {
-        font-size: 1.55rem !important;
-    }
-
-    .main-content {
-        padding: 1.5rem;
-    }
+::selection {
+    color: var(--ui-on-primary);
+    background: var(--ui-primary);
 }
 
-/* ================== MOBILE & TABLET KECIL (≤ 991.98px)
-   Sidebar off-canvas slide-in dari kiri
-   ============================================================ */
-@media (max-width: 991.98px) {
-    .topbar-toggle {
-        display: inline-flex;
-    }
 
-    .topbar {
-        padding: 0 0.9rem;
-        height: 68px;
-    }
+/* ---------- Topbar ---------- */
+.topbar {
+    background: var(--ui-glass);
+    border-bottom: 1px solid var(--ui-glass-border);
+    box-shadow: 0 4px 24px -20px rgba(15, 23, 42, 0.2);
+    -webkit-backdrop-filter: saturate(160%) blur(18px);
+    backdrop-filter: saturate(160%) blur(18px);
+}
 
-    .topbar-brand .brand-text {
-        display: none;
-    }
+.topbar-toggle,
+.topbar-notif {
+    color: var(--ui-muted);
+    background: var(--ui-surface);
+    border: 1px solid var(--asn-border);
+    border-radius: var(--ui-radius-input);
+    transition:
+        color var(--ui-speed) ease,
+        background-color var(--ui-speed) ease,
+        border-color var(--ui-speed) ease,
+        box-shadow var(--ui-speed) ease;
+}
 
-    .topbar-brand .brand-logo {
-        width: 38px;
-        height: 38px;
-        font-size: 18px;
-    }
+.topbar-user {
+    color: var(--ui-text);
+    background: var(--ui-surface);
+    border: 1px solid var(--asn-border);
+    border-radius: 999px;
+    box-shadow: 0 3px 10px -8px rgba(15, 23, 42, 0.25);
+}
 
-    .topbar-notif {
-        width: 38px;
-        height: 38px;
-        font-size: 16px;
-    }
+.topbar-user .avatar {
+    color: var(--ui-on-primary);
+    background: linear-gradient(
+        135deg,
+        var(--ui-primary),
+        var(--ui-accent)
+    );
+    box-shadow: 0 4px 10px -6px rgba(79, 70, 229, 0.6);
+}
 
-    .topbar-user .user-text {
-        display: none !important;
-    }
 
-    .topbar-user {
-        padding: 0.25rem;
-    }
+/* ---------- Sidebar ---------- */
+.sidebar {
+    background: var(--ui-surface);
+    border-right: 1px solid var(--asn-border);
+    box-shadow: 8px 0 32px -28px rgba(15, 23, 42, 0.16);
+}
 
-    .topbar-user .avatar {
-        width: 34px;
-        height: 34px;
-        font-size: 13px;
-    }
+.sidebar-section-label {
+    color: var(--ui-muted);
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+}
 
-    .app-wrapper {
-        flex-direction: column;
-    }
+.sidebar-menu .nav-link {
+    position: relative;
+    isolation: isolate;
+    color: var(--ui-muted);
+    border: 1px solid transparent;
+    border-radius: var(--ui-radius-input);
+    transition:
+        color var(--ui-speed) ease,
+        background-color var(--ui-speed) ease,
+        border-color var(--ui-speed) ease,
+        transform var(--ui-speed) var(--ui-ease);
+}
 
-    /* CRITICAL RESET: hapus offset margin-left sidebar di mobile */
-    .main-content {
-        margin-left: 0 !important;
-    }
+.sidebar-menu .nav-link i {
+    opacity: 0.8;
+    transition: opacity var(--ui-speed) ease;
+}
 
-    .topbar-left {
+.sidebar-menu .nav-link.active {
+    color: var(--ui-primary);
+    background: var(--ui-primary-soft);
+    border-color: var(--ui-primary-border);
+    font-weight: 650;
+    box-shadow: none;
+}
+
+.sidebar-menu .nav-link.active i {
+    opacity: 1;
+}
+
+.sidebar-menu .nav-link.active::after {
+    content: "";
+    position: absolute;
+    inset: 28% auto 28% -1px;
+    display: block;
+    width: 3px;
+    border-radius: 0 999px 999px 0;
+    background: var(--ui-primary);
+}
+
+body.sidebar-collapsed .sidebar-menu .nav-link.active::after {
+    left: -1px;
+}
+
+
+/* ---------- Headings ---------- */
+.page-header h2.fw-bold,
+.md-page-header__title {
+    color: var(--ui-heading);
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    font-weight: 750;
+    letter-spacing: -0.035em;
+    line-height: 1.2;
+    text-wrap: balance;
+}
+
+
+/* ---------- Cards ---------- */
+.card,
+.stat-card,
+.md-card,
+.md-stat,
+.md-profile,
+.md-cta,
+.md-list,
+.md-empty,
+.dash-profile-card,
+.dash-stat-card,
+.dash-menu-card {
+    color: var(--ui-text);
+    background: var(--asn-card);
+    border: 1px solid var(--asn-border);
+    border-radius: var(--ui-radius);
+    box-shadow: var(--ui-shadow);
+}
+
+.card-header,
+.card-footer {
+    color: inherit;
+    background: transparent;
+    border-color: var(--asn-border-light);
+}
+
+.card > .card-header:first-child {
+    border-radius:
+        calc(var(--ui-radius) - 1px)
+        calc(var(--ui-radius) - 1px)
+        0 0;
+}
+
+.card > .card-footer:last-child {
+    border-radius:
+        0 0
+        calc(var(--ui-radius) - 1px)
+        calc(var(--ui-radius) - 1px);
+}
+
+.md-stat,
+.dash-stat-card,
+.dash-menu-card {
+    position: relative;
+    transition:
+        transform 240ms var(--ui-ease),
+        border-color 240ms ease,
+        box-shadow 240ms ease;
+}
+
+.md-stat {
+    overflow: hidden;
+}
+
+.md-stat::before {
+    content: "";
+    position: absolute;
+    inset: 0 22px auto;
+    height: 3px;
+    border-radius: 0 0 999px 999px;
+    background: linear-gradient(
+        90deg,
+        var(--ui-primary),
+        var(--ui-accent)
+    );
+    opacity: 0.65;
+    pointer-events: none;
+    transition: opacity var(--ui-speed) ease;
+}
+
+.md-profile__avatar {
+    color: var(--ui-primary);
+    background: var(--ui-primary-soft);
+    border: 1px solid var(--ui-primary-border);
+    box-shadow: inset 0 0 0 4px var(--ui-surface);
+}
+
+.md-cta {
+    border-color: var(--ui-primary-border);
+    background:
+        radial-gradient(
+            ellipse at top right,
+            rgba(6, 182, 212, 0.09),
+            transparent 65%
+        ),
+        linear-gradient(
+            120deg,
+            var(--ui-primary-soft),
+            var(--ui-surface) 90%
+        );
+}
+
+.md-cta__icon {
+    color: var(--ui-primary);
+    background: var(--ui-primary-soft);
+    border: 1px solid var(--ui-primary-border);
+    border-radius: 16px;
+}
+
+
+/* ---------- Buttons ---------- */
+.btn,
+.md-btn {
+    border-radius: var(--ui-radius-input);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    transition:
+        color 180ms ease,
+        background-color 180ms ease,
+        border-color 180ms ease,
+        box-shadow 180ms ease,
+        transform 180ms var(--ui-ease);
+}
+
+.btn-primary {
+    --bs-btn-color: var(--ui-on-primary);
+    --bs-btn-bg: var(--ui-primary);
+    --bs-btn-border-color: transparent;
+    --bs-btn-hover-color: var(--ui-on-primary);
+    --bs-btn-hover-bg: var(--ui-primary-600);
+    --bs-btn-hover-border-color: transparent;
+    --bs-btn-active-color: var(--ui-on-primary);
+    --bs-btn-active-bg: var(--ui-primary-600);
+    --bs-btn-active-border-color: transparent;
+    --bs-btn-disabled-color: var(--ui-on-primary);
+    --bs-btn-disabled-bg: var(--ui-primary);
+    --bs-btn-disabled-border-color: transparent;
+
+    color: var(--ui-on-primary);
+    background: linear-gradient(
+        135deg,
+        var(--ui-primary),
+        var(--ui-primary-600)
+    );
+    border-color: transparent;
+    box-shadow: var(--ui-shadow-primary);
+}
+
+.btn-primary:active:not(:disabled):not(.disabled) {
+    transform: translateY(0);
+    box-shadow: none;
+}
+
+.btn-outline-primary {
+    --bs-btn-color: var(--ui-primary);
+    --bs-btn-border-color: var(--ui-primary-border);
+    --bs-btn-hover-color: var(--ui-on-primary);
+    --bs-btn-hover-bg: var(--ui-primary);
+    --bs-btn-hover-border-color: var(--ui-primary);
+    --bs-btn-active-color: var(--ui-on-primary);
+    --bs-btn-active-bg: var(--ui-primary-600);
+    --bs-btn-active-border-color: var(--ui-primary-600);
+
+    color: var(--ui-primary);
+    border-color: var(--ui-primary-border);
+}
+
+.btn:disabled,
+.btn.disabled,
+.md-btn:disabled,
+.md-btn[aria-disabled="true"] {
+    transform: none;
+    box-shadow: none;
+}
+
+
+/* ---------- Inputs ---------- */
+.form-control,
+.form-select,
+.md-input,
+.md-select,
+.md-textarea {
+    color: var(--ui-text);
+    background-color: var(--ui-surface-soft) !important;
+    border-color: var(--asn-border) !important;
+    border-radius: var(--ui-radius-input);
+    transition:
+        border-color 180ms ease,
+        background-color 180ms ease,
+        box-shadow 180ms ease;
+}
+
+.form-control::placeholder,
+.md-input::placeholder,
+.md-textarea::placeholder {
+    color: var(--ui-muted);
+    opacity: 0.85;
+}
+
+.form-control:focus,
+.form-select:focus,
+.md-input:focus,
+.md-select:focus,
+.md-textarea:focus {
+    color: var(--ui-text);
+    background-color: var(--ui-surface) !important;
+    border-color: var(--ui-primary) !important;
+    box-shadow: var(--ui-ring) !important;
+}
+
+.form-control:disabled,
+.form-select:disabled,
+.md-input:disabled,
+.md-select:disabled,
+.md-textarea:disabled {
+    color: var(--ui-muted);
+    background-color: var(--ui-bg) !important;
+    cursor: not-allowed;
+    opacity: 0.75;
+}
+
+.form-check-input:checked {
+    background-color: var(--ui-primary);
+    border-color: var(--ui-primary);
+}
+
+.form-check-input:focus {
+    border-color: var(--ui-primary);
+    box-shadow: var(--ui-ring);
+}
+
+
+/* ---------- Keyboard focus ---------- */
+.sidebar-menu .nav-link:focus-visible,
+.topbar-toggle:focus-visible,
+.topbar-notif:focus-visible,
+.topbar-user:focus-visible,
+.btn:focus-visible,
+.md-btn:focus-visible,
+.md-bottom-nav__item:focus-visible,
+.dash-nav-item:focus-visible,
+.md-fab:focus-visible,
+.dash-floating-btn:focus-visible {
+    outline: 2px solid var(--ui-primary);
+    outline-offset: 3px;
+}
+
+
+/* ---------- Tables ---------- */
+.table {
+    --bs-table-color: var(--ui-text);
+    --bs-table-bg: transparent;
+    --bs-table-border-color: var(--asn-border-light);
+    --bs-table-striped-color: var(--ui-text);
+    --bs-table-striped-bg: var(--ui-surface-soft);
+    --bs-table-hover-color: var(--ui-text);
+    --bs-table-hover-bg: var(--ui-surface-hover);
+
+    color: var(--ui-text);
+    border-color: var(--asn-border-light);
+}
+
+.table thead th {
+    padding-top: 1rem;
+    padding-bottom: 1rem;
+    color: var(--ui-muted);
+    background: var(--ui-surface-soft);
+    border-bottom: 1px solid var(--asn-border);
+    font-size: 0.6875rem !important;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.table tbody td {
+    padding-top: 0.95rem;
+    padding-bottom: 0.95rem;
+    vertical-align: middle;
+}
+
+.table tbody tr {
+    transition: background-color 160ms ease;
+}
+
+.table tbody tr:last-child td {
+    border-bottom-width: 0;
+}
+
+
+/* ---------- Filters and lists ---------- */
+.filter-bar,
+.md-filter-bar {
+    color: var(--ui-text);
+    background: var(--ui-surface);
+    border: 1px solid var(--asn-border);
+    border-radius: var(--ui-radius-sm);
+    box-shadow: var(--ui-shadow);
+}
+
+.md-list__item {
+    border-color: var(--asn-border-light);
+    transition: background-color 160ms ease;
+}
+
+.md-list__trailing-date {
+    color: var(--ui-primary);
+    background: var(--ui-primary-soft);
+    border: 1px solid var(--ui-primary-border);
+    border-radius: 10px;
+    font-weight: 600;
+}
+
+
+/* ---------- Modals ---------- */
+.modal-backdrop {
+    --bs-backdrop-bg: #0f172a;
+    --bs-backdrop-opacity: 0.45;
+}
+
+.modal-backdrop.show {
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+}
+
+.modal-content {
+    color: var(--ui-text);
+    background: var(--ui-surface);
+    border: 1px solid var(--asn-border);
+    border-radius: 24px !important;
+    box-shadow: 0 32px 80px -24px rgba(15, 23, 42, 0.35);
+}
+
+.modal-header {
+    border-bottom-color: var(--asn-border-light);
+    border-top-left-radius: 23px;
+    border-top-right-radius: 23px;
+}
+
+.modal-footer,
+.md-modal .modal-footer {
+    background: var(--ui-surface-soft);
+    border-top-color: var(--asn-border-light);
+    border-bottom-left-radius: 23px;
+    border-bottom-right-radius: 23px;
+}
+
+
+/* ---------- Mobile navigation ---------- */
+@media screen and (max-width: 991.98px) {
+    .md-bottom-nav,
+    .dash-bottom-nav {
+        inset:
+            auto
+            12px
+            calc(12px + var(--ui-safe-bottom))
+            12px !important;
         width: auto !important;
-        border-right: 0 !important;
-        padding-left: 0 !important;
-        gap: 0.5rem;
+        box-sizing: border-box;
+        padding: 7px;
+        gap: 4px;
+        color: var(--ui-muted);
+        background: var(--ui-glass);
+        border: 1px solid var(--ui-glass-border);
+        border-radius: 24px;
+        box-shadow:
+            0 4px 12px -8px rgba(15, 23, 42, 0.16),
+            0 20px 44px -20px rgba(30, 41, 99, 0.3);
+        -webkit-backdrop-filter: saturate(160%) blur(20px);
+        backdrop-filter: saturate(160%) blur(20px);
     }
 
-    .sidebar {
-        position: fixed;
-        top: 68px;
-        left: -100%;
-        bottom: 0;
-        width: min(86%, 340px);
-        max-width: 340px;
-        height: calc(100vh - 68px);
-        z-index: 1040;
-        transition: left 0.32s cubic-bezier(0.4, 0, 0.2, 1);
-        box-shadow: 12px 0 36px -18px rgba(15, 23, 42, 0.22);
-        background: var(--asn-card);
-        overflow-y: auto;
-        border-right: 1px solid var(--asn-border);
+    .md-bottom-nav__item,
+    .dash-bottom-nav .dash-nav-item {
+        min-width: 0;
+        color: var(--ui-muted);
+        border-radius: 17px;
+        transition:
+            color 180ms ease,
+            background-color 180ms ease,
+            transform 180ms var(--ui-ease);
     }
 
-    /* SELECTOR NAMA TETAP SAMA: body.sidebar-open — JANGAN DIUBAH! */
-    body.sidebar-open {
-        overflow: hidden;
+    .md-bottom-nav__item.active,
+    .md-bottom-nav__item[aria-current="page"],
+    .dash-bottom-nav .dash-nav-item.active,
+    .dash-bottom-nav .dash-nav-item[aria-current="page"] {
+        color: var(--ui-primary);
+        background: var(--ui-primary-soft);
+        box-shadow: inset 0 0 0 1px var(--ui-primary-border);
     }
 
-    body.sidebar-open .sidebar {
-        left: 0;
+    .md-fab,
+    .dash-floating-pill {
+        bottom: calc(
+            var(--ui-nav-height) +
+            28px +
+            var(--ui-safe-bottom)
+        ) !important;
     }
 
-    #sidebarBackdrop {
-        opacity: 0;
-        visibility: hidden;
-        position: fixed;
-        inset: 68px 0 0 0;
-        background: rgba(15, 23, 42, 0.45);
-        backdrop-filter: blur(2px);
-        z-index: 1039;
-        transition: opacity 0.2s ease, visibility 0.2s ease;
-    }
-
-    body.sidebar-open #sidebarBackdrop {
-        opacity: 1;
-        visibility: visible;
-    }
-
-    .main-content {
-        width: 100%;
-        padding: 0.9rem 0.9rem 10rem;
-    }
-
-    .page-header {
-        margin-bottom: 1.1rem;
-        gap: 1rem;
-    }
-
-    .page-header h2.fw-bold {
-        font-size: 1.45rem !important;
-    }
-
-    .page-header p.text-muted {
-        font-size: 13.5px !important;
-    }
-
-    .stat-card {
-        padding: 1rem;
-        min-height: 94px;
-    }
-
-    .stat-icon {
-        width: 48px;
-        height: 48px;
-        font-size: 1.3rem;
-    }
-
-    .stat-text .text-muted {
-        font-size: 11px !important;
-    }
-
-    .stat-text h3.fw-bold {
-        font-size: 1.55rem !important;
-    }
-
-    .card-header { padding: 1rem 1.05rem; }
-    .card-body   { padding: 1.05rem; }
-    .card-footer { padding: 0.8rem 1.05rem; }
-
-    .laporan-filter-wrapper {
-        padding: 1rem !important;
-    }
-
-    .laporan-summary {
-        gap: 1.5rem !important;
-    }
-
-    .laporan-summary h3.fw-bold {
-        font-size: 1.5rem;
-    }
-
-    .modal-content {
-        margin: 0.5rem;
-    }
-    .modal-header { padding: 1.1rem 1.1rem 0.5rem; }
-    .modal-body   { padding: 0.5rem 1.1rem 1rem; }
-    .modal-footer { padding: 0.6rem 1.1rem 1.15rem; }
-
-    .modal-lg,
-    .modal-xl {
-        max-width: calc(100% - 1rem);
-        margin: 0.5rem auto;
-    }
-
-    #previewIframe {
-        height: 480px !important;
-    }
-
-    .table thead th,
-    .table tbody td {
-        padding: 0.7rem 0.75rem !important;
-        font-size: 13px;
-    }
-
-    .table-responsive {
-    }
-
-    .btn {
-        padding: 0.52rem 0.95rem;
-        font-size: 13.5px;
-    }
-    .btn-sm {
-        padding: 0.32rem 0.62rem;
-        font-size: 12.5px;
-    }
-
-    .btn-icon-action {
-        width: 32px !important;
-        height: 32px !important;
-        font-size: 13px !important;
-    }
-
-    .table-actions {
-        gap: 0.5rem !important;
-    }
-
-    .filter-toggle .btn {
-        font-size: 12.5px !important;
-        padding: 0.45rem 0.5rem !important;
-    }
-
-    .alert {
-        padding: 0.8rem 0.9rem;
-        font-size: 13.5px;
-    }
-
-    .form-label {
-        font-size: 13px;
-    }
-
-    .form-control,
-    .form-select {
-        min-height: 44px;
-        font-size: 14px;
-        padding: 0 0.8rem;
-    }
-
-    textarea.form-control {
-        min-height: 100px;
-        padding: 0.7rem 0.8rem;
-    }
-
-    .image-preview-item {
-        width: 82px;
-        height: 82px;
+    .md-fab__inner,
+    .dash-floating-btn {
+        color: var(--ui-on-primary);
+        background: linear-gradient(
+            135deg,
+            var(--ui-primary),
+            var(--ui-primary-600)
+        );
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        box-shadow:
+            0 14px 30px -12px rgba(79, 70, 229, 0.65) !important;
     }
 }
 
-/* ================== MOBILE KECIL (≤ 767.98px)
-   ============================================================ */
-@media (max-width: 767.98px) {
-    .row.g-3 > [class*="col-"],
-    .row.g-4 > [class*="col-"] {
-        padding: 0.35rem;
-    }
-    .row.g-3,
-    .row.g-4 {
-        --bs-gutter-x: 0.5rem;
-        --bs-gutter-y: 0.5rem;
+@media screen and (max-width: 575.98px) {
+    :root {
+        --ui-radius: 18px;
+        --ui-radius-sm: 12px;
     }
 
-    .topbar-brand i {
-        width: 32px;
-        height: 32px;
-        font-size: 15px;
+    .md-bottom-nav,
+    .dash-bottom-nav {
+        left: 8px !important;
+        right: 8px !important;
+        border-radius: 21px;
     }
 
-    .sidebar {
-        width: min(88%, 340px);
+    .md-bottom-nav__item,
+    .dash-bottom-nav .dash-nav-item {
+        border-radius: 15px;
     }
 
-    .stat-card {
-        flex-direction: row;
-        padding: 0.9rem 1rem;
-        min-height: 86px;
-        gap: 0.85rem;
-    }
-
-    .stat-icon {
-        width: 46px;
-        height: 46px;
-        font-size: 1.2rem;
-    }
-
-    .stat-text .text-muted {
-        font-size: 10.5px !important;
-    }
-
-    .stat-text h3.fw-bold {
-        font-size: 1.4rem !important;
-    }
-
-    .page-header {
-        margin-bottom: 1.1rem;
-    }
-    .page-header h2.fw-bold {
-        font-size: 1.35rem !important;
-    }
-    .page-header p.text-muted {
-        font-size: 12.5px !important;
-    }
-
-    .table { font-size: 12.5px; }
-    .table thead th {
-        font-size: 11px !important;
-        padding: 0.65rem 0.6rem !important;
-    }
-    .table tbody td {
-        padding: 0.6rem 0.65rem !important;
-        font-size: 12.5px;
-    }
-
-    .tanggal-cell {
-        min-width: 72px;
-        padding: 0.4rem 0.5rem;
-    }
-    .tanggal-cell .tanggal-hari  { font-size: 1.05rem; }
-    .tanggal-cell .tanggal-bulan {
-        font-size: 10px;
-    }
-
-    .badge-indicator {
-        max-width: 170px;
-        padding: 0.35rem 0.55rem !important;
-        font-size: 11.5px !important;
-    }
-
-    .uraian-cell .fw-semibold { font-size: 13px; }
-
-    .time-cell {
-        padding: 0.3rem 0.5rem;
-        font-size: 11.5px !important;
-    }
-
-    .badge-qty {
-        min-width: 30px;
-        min-height: 30px;
-        font-size: 12px !important;
-        padding: 0.25rem 0.55rem !important;
-    }
-
-    .badge-bukti {
-        padding: 0.25rem 0.55rem !important;
-        min-width: 36px;
-        min-height: 30px;
-        font-size: 11.5px !important;
-    }
-
-    .modal-dialog  { margin: 0.25rem auto; }
     .modal-content {
-        margin: 0.4rem 0.55rem !important;
-        padding: 0 !important;
-        border: 0 !important;
-        box-shadow: 0 24px 60px -18px rgba(15, 23, 42, 0.35) !important;
+        border-radius: 20px !important;
     }
+
     .modal-header {
-        padding: 1.1rem 1rem 0.5rem !important;
-        border-bottom: 1px solid var(--asn-border-light) !important;
-    }
-    .modal-header .modal-title {
-        font-size: 1.05rem !important;
-        letter-spacing: -0.01em;
-    }
-    .modal-header .btn-close {
-        width: 32px !important;
-        height: 32px !important;
-        padding: 0 !important;
-        background-color: #F8FAFC !important;
-        border: 1px solid var(--asn-border) !important;
-    }
-    .modal-body {
-        padding: 0.9rem 1rem 1rem !important;
-    }
-    .modal-footer {
-        padding: 0.6rem 1rem 1.05rem !important;
-        border-top: 1px solid var(--asn-border-light) !important;
-        background: #FAFBFC !important;
+        border-top-left-radius: 19px;
+        border-top-right-radius: 19px;
     }
 
-    #previewIframe { height: 380px !important; }
+    .modal-footer,
+    .md-modal .modal-footer {
+        border-bottom-left-radius: 19px;
+        border-bottom-right-radius: 19px;
+    }
+}
 
-    .image-preview-item { width: 74px; height: 74px; }
 
-    .badge {
-        font-size: 11.5px;
-        padding: 0.3rem 0.55rem;
+/* ---------- Desktop hover ---------- */
+@media screen and (hover: hover) and (pointer: fine) {
+    .topbar-toggle:hover,
+    .topbar-notif:hover {
+        color: var(--ui-primary);
+        background: var(--ui-primary-soft);
+        border-color: var(--ui-primary-border);
     }
 
-    .btn {
-        padding: 0.48rem 0.85rem;
-        font-size: 13px;
+    .sidebar-menu .nav-link:hover {
+        color: var(--ui-text);
+        background: var(--ui-surface-soft);
+        transform: translateX(2px);
     }
 
-    .form-label {
-        font-size: 12.5px;
-        font-weight: 600;
-        color: var(--asn-dark-navy);
-        margin-bottom: 6px !important;
-        display: block;
+    .sidebar-menu .nav-link.active:hover {
+        color: var(--ui-primary);
+        background: var(--ui-primary-soft);
+        transform: none;
     }
 
-    .form-label > span.text-danger {
-        font-weight: 700;
+    .md-stat:hover,
+    .dash-stat-card:hover,
+    .dash-menu-card:hover {
+        border-color: var(--ui-primary-border);
+        box-shadow: var(--ui-shadow-hover);
+        transform: translateY(-4px);
     }
 
-    .form-control,
+    .md-stat:hover::before {
+        opacity: 1;
+    }
+
+    .btn-primary:hover:not(:disabled):not(.disabled) {
+        color: var(--ui-on-primary);
+        border-color: transparent;
+        box-shadow:
+            0 12px 26px -12px rgba(79, 70, 229, 0.75);
+        transform: translateY(-2px);
+    }
+
+    .table tbody tr:hover {
+        --bs-table-bg-state: var(--ui-surface-hover);
+        background-color: var(--ui-surface-hover);
+    }
+
+    .md-list__item:hover {
+        background: var(--ui-surface-hover);
+    }
+}
+
+
+/* ---------- Automatic dark mode ---------- */
+@media screen and (prefers-color-scheme: dark) {
+    :root {
+        color-scheme: dark;
+
+        --ui-bg: #0b1120;
+        --ui-surface: #121c30;
+        --ui-surface-soft: #162138;
+        --ui-surface-hover: #1b2943;
+
+        --ui-text: #e2e8f4;
+        --ui-muted: #a0aec6;
+        --ui-heading: #f1f5ff;
+
+        --ui-primary: #818cf8;
+        --ui-primary-600: #6366f1;
+        --ui-primary-soft: rgba(129, 140, 248, 0.13);
+        --ui-primary-border: #35416a;
+        --ui-on-primary: #ffffff;
+
+        --asn-border: #26334b;
+        --asn-border-light: #202c42;
+
+        --ui-glass: rgba(18, 28, 48, 0.92);
+        --ui-glass-border: rgba(69, 85, 118, 0.5);
+
+        --ui-ring: 0 0 0 4px rgba(129, 140, 248, 0.18);
+
+        --ui-shadow:
+            0 2px 4px rgba(0, 0, 0, 0.1),
+            0 16px 36px -24px rgba(0, 0, 0, 0.65);
+
+        --ui-shadow-hover:
+            0 8px 18px -12px rgba(0, 0, 0, 0.35),
+            0 24px 46px -26px rgba(0, 0, 0, 0.7);
+    }
+
+    body {
+        background-image:
+            radial-gradient(
+                ellipse at top right,
+                rgba(99, 102, 241, 0.08),
+                transparent 45%
+            );
+    }
+
+    .topbar,
+    .sidebar {
+        border-color: var(--asn-border);
+    }
+
+    .topbar-user .avatar,
+    .btn-primary,
+    .md-fab__inner,
+    .dash-floating-btn {
+        background: linear-gradient(135deg, #6366f1, #4f46e5);
+    }
+
+    .btn-primary {
+        --bs-btn-bg: #6366f1;
+        --bs-btn-hover-bg: #4f46e5;
+        --bs-btn-active-bg: #4f46e5;
+        --bs-btn-disabled-bg: #6366f1;
+    }
+
+    .btn-outline-primary {
+        --bs-btn-hover-bg: #4f46e5;
+        --bs-btn-hover-border-color: #4f46e5;
+        --bs-btn-active-bg: #4338ca;
+        --bs-btn-active-border-color: #4338ca;
+    }
+
+    .modal-content .btn-close {
+        filter: invert(1) grayscale(100%) brightness(180%);
+    }
+
     .form-select {
-        min-height: 48px;
-        font-size: 14px;
-        border: 1px solid var(--asn-border) !important;
-        background: #FFFFFF !important;
-        padding-left: 14px !important;
-        padding-right: 14px !important;
-        box-shadow: none !important;
-    }
-    textarea.form-control {
-        min-height: 120px !important;
-        padding: 12px 14px !important;
-    }
-    .modal-body .form-control,
-    .modal-body .form-select {
-        min-height: 50px !important;
-    }
-    .modal-body .row.g-3 {
-        --bs-gutter-x: 0.85rem;
-        --bs-gutter-y: 0.85rem;
-    }
-
-    .auth-card {
-        padding: 1.75rem 1.25rem !important;
-    }
-
-    .auth-logo-icon {
-        width: 56px !important;
-        height: 56px !important;
-        font-size: 28px !important;
-    }
-
-    .report-header-plain h5.fw-bold {
-        font-size: 1.05rem;
+        --bs-form-select-bg-img: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23a0aec6' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3E%3C/svg%3E");
     }
 }
 
-/* ================== EXTRA SMALL (≤ 575.98px)
-   ============================================================ */
-@media (max-width: 575.98px) {
-    .sidebar { width: min(90%, 340px); }
 
-    .stat-card {
-        flex-direction: column;
-        align-items: flex-start;
-        text-align: left;
-        padding: 1rem;
-        min-height: auto;
-        gap: 0.6rem;
-    }
-
-    .stat-icon {
-        margin-right: 0 !important;
-    }
-
-    .stat-text h3.fw-bold {
-        font-size: 1.45rem !important;
-        margin-top: 0.15rem;
-    }
-
-    .report-header-plain {
-        flex-direction: column !important;
-        align-items: flex-start !important;
-        gap: 0.75rem;
-    }
-
-    .laporan-summary {
-        flex-direction: column !important;
-        gap: 0.8rem !important;
-    }
-
-    .btn {
-        padding: 0.45rem 0.8rem;
-        font-size: 13px;
-    }
-
-    .image-preview-item { width: 68px; height: 68px; }
-    .image-preview-remove {
-        top: 3px;
-        right: 3px;
-        width: 20px;
-        height: 20px;
-    }
-
-    .modal-dialog-centered {
-        min-height: calc(100% - 0.5rem);
-    }
-}
-
-/* ============================================================
-   FILTER BAR — Responsive
-   ============================================================ */
-@media (max-width: 991.98px) {
-    .filter-bar {
-        padding: 0.5rem 0 1rem 0;
-        margin-bottom: 1.5rem;
-    }
-    .filter-bar form {
-        flex-direction: column !important;
-        align-items: stretch !important;
-        gap: 0.65rem !important;
-    }
-    .filter-bar .filter-item {
-        width: 100%;
-        flex-direction: row;
-        align-items: center;
-    }
-    .filter-bar .filter-label {
-        min-width: 70px;
-        font-size: 0.85rem;
-    }
-    .filter-bar .filter-item .form-select,
-    .filter-bar .filter-item .form-control {
-        flex: 1;
-        min-width: 0 !important;
-    }
-    .filter-bar .filter-actions {
-        margin-left: 0 !important;
-        width: 100%;
-        flex-direction: row-reverse;
-    }
-    .filter-bar .filter-actions .btn {
-        flex: 1;
-    }
-    .table thead th,
-    .table tbody td {
-        padding: 0.7rem 0.5rem !important;
-        font-size: 13px;
-    }
-    .table thead th {
-        font-size: 10.5px !important;
-    }
-    .table-actions {
-        gap: 0.35rem !important;
-        flex-wrap: wrap;
-    }
-    .table-actions .btn-icon-action {
-        font-size: 12.5px !important;
-    }
-    .modal-700 {
-        max-width: calc(100% - 1rem) !important;
-    }
-}
-
-@media (max-width: 575.98px) {
-    .filter-bar .filter-item {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 0.3rem;
-    }
-    .filter-bar .filter-label {
-        min-width: auto;
-        font-size: 0.82rem;
-    }
-    .filter-bar .filter-item .form-select,
-    .filter-bar .filter-item .form-control {
-        width: 100%;
-    }
-    .table { font-size: 12px; }
-    .table thead th {
-        padding: 0.6rem 0.4rem !important;
-    }
-    .table tbody td {
-        padding: 0.55rem 0.4rem !important;
-        font-size: 12px;
-    }
-}
-
-/* ============================================================
-   DASHBOARD MOBILE REDESIGN — Responsive Override
-   ============================================================ */
-@media (max-width: 575.98px) {
-    /* ============== FONT SCALE -20% KECIL DARI DEFAULT (USER REQUEST) ============= */
-    .dash-mobile-hello        { font-size: 10px !important; }
-    .dash-mobile-title        { font-size: 0.95rem !important; line-height: 1.2; }
-    .dash-section-title       { font-size: 0.88rem !important; }
-    .dash-section-sub         { font-size: 10.5px !important; }
-    .dash-link-all            { font-size: 10.5px !important; }
-    .dash-profile-name        { font-size: 0.88rem !important; }
-    .dash-profile-meta        { font-size: 10px !important; line-height: 1.55 !important; }
-    .dash-profile-meta i      { font-size: 10px !important; }
-    .dash-date-chip           { font-size: 10.5px !important; padding: 6px 10px !important; }
-    .dash-date-chip i         { font-size: 12px !important; }
-
-    .dash-profile-card {
-        padding: 14px 13px 13px;
-    }
-    .dash-avatar-xl {
-        width: 52px;
-        height: 52px;
-        min-width: 52px;
-        font-size: 17px;
-    }
-    .dash-profile-arrow {
-        display: none !important;
-    }
-
-    .dash-stat-grid {
-        grid-template-columns: repeat(2, 1fr);
-        gap: 9px;
-    }
-    .dash-stat-card {
-        padding: 11px 10px 10px;
-    }
-    .dash-stat-icon {
-        width: 36px;
-        height: 36px;
-        font-size: 15px;
-        margin-bottom: 6px;
-    }
-    .dash-stat-num {
-        font-size: 1.18rem !important;
-        margin-bottom: 3px;
-    }
-    .dash-stat-label {
-        font-size: 10px !important;
-        margin-bottom: 6px;
-    }
-    .dash-stat-mini-chart {
-        height: 20px;
-        gap: 2.5px;
-        margin-bottom: 6px;
-    }
-    .dash-stat-mini-badge {
-        font-size: 9px !important;
-        padding: 2px 7px;
-        margin-bottom: 6px;
-    }
-
-    .dash-menu-grid {
-        grid-template-columns: repeat(3, 1fr);
-        gap: 7px;
-    }
-    .dash-menu-card {
-        padding: 10px 5px;
-    }
-    .dash-menu-icon {
-        width: 38px;
-        height: 38px;
-        font-size: 16px;
-        margin-bottom: 6px;
-    }
-    .dash-menu-title {
-        font-size: 10px !important;
-    }
-    .dash-menu-sub {
-        display: none;
-    }
-
-    .dash-cta-primary {
-        padding: 12px 12px;
-        gap: 10px;
-    }
-    .dash-cta-icon {
-        width: 40px;
-        height: 40px;
-        min-width: 40px;
-        font-size: 17px;
-    }
-    .dash-cta-arrow {
-        width: 30px;
-        height: 30px;
-        font-size: 13px;
-    }
-    .dash-cta-title {
-        font-size: 0.85rem !important;
-    }
-    .dash-cta-sub {
-        font-size: 10px !important;
-        margin-top: 2px;
-    }
-
-    .dash-recent-item {
-        padding: 10px 10px;
-        gap: 9px;
-    }
-    .dash-recent-date {
-        min-width: 42px;
-        padding: 4px 3px;
-    }
-    .dash-recent-day {
-        font-size: 0.82rem !important;
-    }
-    .dash-recent-month {
-        font-size: 8.5px !important;
-        margin-top: 3px;
-    }
-    .dash-recent-illus {
-        display: none;
-    }
-    .dash-recent-title {
-        font-size: 10.5px !important;
-        line-height: 1.35 !important;
-    }
-    .dash-recent-chip {
-        padding: 2px 7px !important;
-        font-size: 8.5px !important;
-    }
-    .dash-recent-chip i { font-size: 8px !important; }
-    .dash-recent-badge {
-        padding: 2px 7px !important;
-        font-size: 8.5px !important;
-    }
-    .dash-mini-btn {
-        width: 26px;
-        height: 26px;
-        font-size: 11px !important;
-    }
-
-    .dash-empty-state {
-        padding: 22px 16px 20px;
-    }
-    .dash-empty-illus { width: 64px; height: 64px; }
-    .dash-empty-illus i { font-size: 28px; }
-    .dash-empty-title { font-size: 0.85rem !important; }
-    .dash-empty-desc  { font-size: 10.5px !important; }
-
+/* ---------- Reduced motion ---------- */
+@media screen and (prefers-reduced-motion: reduce) {
+    .topbar-toggle,
+    .topbar-notif,
+    .sidebar-menu .nav-link,
+    .sidebar-menu .nav-link i,
+    .md-stat,
+    .md-stat::before,
+    .dash-stat-card,
+    .dash-menu-card,
+    .btn,
+    .btn-primary,
+    .md-fab__inner,
     .dash-floating-btn {
-        padding: 10px 16px;
-        font-size: 11px !important;
-    }
-    .dash-floating-btn i { font-size: 14px !important; }
-    .dash-bottom-nav .dash-nav-item span {
-        font-size: 8.5px !important;
-        line-height: 1.1;
-    }
-    .dash-bottom-nav .dash-nav-item i {
-        font-size: 15px !important;
+        transition: none !important;
     }
 }
 
-@media (max-width: 767.98px) {
-    .dash-mobile {
-        padding-bottom: 0;
-    }
-    .dash-recent-section {
-        padding-bottom: 5rem !important;
-    }
-    .main-content {
-        padding-bottom: 11rem !important;
-    }
-    /* FONT SCALE -20% KHUSUS MOBILE (USER REQUEST) */
-    .dash-mobile-hello        { font-size: 10.5px !important; }
-    .dash-mobile-title        { font-size: 0.98rem !important; line-height: 1.22; }
-    .dash-section-title       { font-size: 0.92rem !important; }
-    .dash-section-sub         { font-size: 11px !important; }
-    .dash-link-all            { font-size: 11px !important; }
-    .dash-profile-name        { font-size: 0.92rem !important; }
-    .dash-profile-meta        { font-size: 10.5px !important; }
-    .dash-profile-meta i      { font-size: 10.5px !important; }
-    .dash-date-chip           { font-size: 11px !important; }
-    .dash-date-chip i         { font-size: 12.5px !important; }
-    .dash-stat-num            { font-size: 1.28rem !important; }
-    .dash-stat-label          { font-size: 10.5px !important; }
-    .dash-stat-mini-badge     { font-size: 9.5px !important; }
-    .dash-menu-title          { font-size: 10.5px !important; }
-    .dash-menu-sub            { font-size: 9px !important; }
-    .dash-cta-title           { font-size: 0.88rem !important; }
-    .dash-cta-sub             { font-size: 10.5px !important; }
-    .dash-recent-title        { font-size: 11px !important; }
-    .dash-recent-day          { font-size: 0.9rem !important; }
-    .dash-recent-month        { font-size: 9px !important; }
-    .dash-recent-chip         { font-size: 9px !important; }
-    .dash-recent-badge        { font-size: 9px !important; }
-    .dash-empty-title         { font-size: 0.9rem !important; }
-    .dash-empty-desc          { font-size: 11px !important; }
-
-    .dash-floating-pill {
-        bottom: 92px !important;
-        width: calc(100% - 2.2rem) !important;
-        max-width: 520px;
-    }
-    .dash-floating-btn {
-        width: 100%;
-        box-shadow:
-            0 14px 34px -14px rgba(37,99,235,0.72),
-            0 2px 4px rgba(15, 23, 42, 0.06) !important;
-        padding: 13px 19px !important;
-        font-size: 12px !important;
-    }
-    .dash-floating-btn i { font-size: 15px !important; }
-    .dash-bottom-nav {
-        height: calc(68px + env(safe-area-inset-bottom, 0)) !important;
-        padding-top: 6px !important;
-        padding-bottom: calc(6px + env(safe-area-inset-bottom, 0)) !important;
-    }
-    .dash-bottom-nav .dash-nav-item {
-        padding: 4px 2px 2px !important;
-        gap: 2.5px !important;
-    }
-    .dash-bottom-nav .dash-nav-item i {
-        font-size: 16px !important;
-    }
-    .dash-bottom-nav .dash-nav-item span {
-        font-size: 9px !important;
-        line-height: 1.1;
-    }
-}
-
-/* ================== FLOATING + BOTTOM NAV (≤ 991.98px tablet/mobile)
-   Pastikan tidak tumpang tindih dengan recent section
-   ============================================================ */
-@media (max-width: 991.98px) {
-    .dash-floating-pill {
-        bottom: 92px;
-        width: calc(100% - 2.2rem);
-        max-width: 520px;
-    }
-    .dash-floating-btn {
-        width: 100%;
-        padding: 14px 22px;
-        box-shadow:
-            0 14px 34px -14px rgba(37,99,235,0.72),
-            0 2px 4px rgba(15, 23, 42, 0.06);
-    }
-    .dash-bottom-nav {
-        height: calc(70px + env(safe-area-inset-bottom, 0));
-        padding-top: 7px;
-        padding-bottom: calc(7px + env(safe-area-inset-bottom, 0));
-    }
-    .dash-bottom-nav .dash-nav-item {
-        padding: 4px 2px 2px;
-        gap: 3px;
-    }
-    .dash-bottom-nav .dash-nav-item i { font-size: 17px; }
-    .dash-bottom-nav .dash-nav-item span {
-        font-size: 10px;
-        line-height: 1.15;
-    }
-}
-
-/* ============================================================
-   PRINT — hide sidebar/topbar/action agar tetap bersih formal
-   ============================================================ */
+/* ---------- Print (audit UI/UX laporan) ---------- */
 @media print {
     .topbar,
     .sidebar,
-    .action-group,
-    .table-actions,
-    .btn-icon-action,
-    .btn,
-    button,
-    .filter-toggle,
-    .filter-form,
-    .filter-bar,
-    .page-header > div:last-child,
-    .modal,
     #sidebarBackdrop,
-    .topbar-toggle,
-    .topbar-notif,
-    .app-footer {
+    .md-bottom-nav,
+    .md-fab,
+    .dash-bottom-nav,
+    .dash-floating-pill,
+    .no-print {
         display: none !important;
     }
+
     body {
         background: #fff !important;
+        background-image: none !important;
+        color: #222 !important;
     }
-    .main-content {
-        width: 100% !important;
-        padding: 0 !important;
+
+    .table thead,
+    .md-table thead {
+        display: table-header-group;
     }
-    .app-wrapper {
-        display: block !important;
+
+    .table th,
+    .table td,
+    .md-table th,
+    .md-table td {
+        padding: 6px 8px !important;
+        border: 1px solid #ccc !important;
+        color: #222 !important;
+        word-wrap: break-word;
+        overflow-wrap: break-word;
     }
-    .card,
-    .laporan-filter-wrapper,
-    .table-responsive,
-    .stat-card {
-        border: 1px solid #ddd !important;
-        box-shadow: none !important;
-    }
-    .laporan-filter-wrapper {
-        padding: 1rem !important;
-        margin-bottom: 1rem !important;
-    }
-    .table thead th {
-        background: #f1f5f9 !important;
-        -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
-    }
-    .badge {
-        border: 1px solid #999 !important;
-        background: transparent !important;
-        color: #333 !important;
+
+    h1, h2, h3, h4, h5, h6,
+    .md-section__title,
+    .report-section-title {
+        break-after: avoid;
+        page-break-after: avoid;
+        break-inside: avoid;
+        page-break-inside: avoid;
+        color: #222 !important;
     }
 }
 
-/* ================================================================
-   === MD DESIGN SYSTEM — MOBILE & TABLET RESPONSIVE OVERRIDES ===
-   ================================================================
-   (Breakpoint: ≤991px, ≤767px, ≤575px)
-   ================================================================ */
-
-@media (max-width: 991.98px) {
-    /* Rule MD: mobile padding horizontal 16-24px — ambil tengahnya 18px */
-    body .main-content {
-        padding: 1.05rem 1.125rem 9rem !important;  /* bottom 9rem = bottom nav 70px + md-fab + safe-area */
-    }
-
-    /* HANYA MOBILE & TABLET: Bottom Navigation + FAB AKTIF
-       (Desktop ≥992px OFF karena punya sidebar) */
-    .md-bottom-nav { display: flex !important; }
-    .md-fab       { display: flex !important; }
-
-    /* MD Page Header kompak mobile */
-    .md-page-header {
-        padding: 1.25rem 0 1rem !important;
-        gap: 0.75rem !important;
-    }
-    .md-page-header__title { font-size: 1.3rem !important; }
-    .md-section-header { margin: 1.5rem 0 1rem !important; }
-    .md-section-header__title { font-size: 1rem !important; }
-}
-
-/* TABLET ≤768px — stack lebih longgar, card stat 2 kolom */
-@media (max-width: 767.98px) {
-    body .main-content {
-        padding: 1rem 1.1rem 9.5rem !important;
-    }
-
-    /* Profile hero stack vertikal (avatar di atas kiri, info di kanan) */
-    .md-profile {
-        padding: 1.25rem !important;
-        gap: 1rem !important;
-    }
-    .md-profile__avatar {
-        width: 52px !important;
-        height: 52px !important;
-        font-size: 18px !important;
-    }
-    .md-profile__name { font-size: 1rem !important; }
-    .md-profile__role { font-size: 11.5px !important; }
-    .md-profile__date {
-        font-size: 10.5px !important;
-        padding: 5px 11px !important;
-        margin-top: 8px !important;
-    }
-
-    /* Stat: 2 kolom */
-    .md-stat { padding: 1.25rem !important; }
-    .md-stat__num { font-size: 24px !important; }
-    .md-stat__label { font-size: 11.5px !important; }
-    .md-stat__icon { width: 32px !important; height: 32px !important; font-size: 14px !important; }
-
-    /* CTA section stack vertikal mobile */
-    .md-cta {
-        padding: 1.25rem !important;
-        gap: 1rem !important;
-        align-items: flex-start !important;
-        justify-content: flex-start !important;
-    }
-    .md-cta__btn { width: 100% !important; justify-content: center; }
-
-    /* FAB + Bottom nav tablet precise position */
-    .md-fab {
-        bottom: calc(80px + env(safe-area-inset-bottom,0)) !important;
-        width: calc(100% - 2rem) !important;
-        max-width: 520px;
-    }
-    .md-bottom-nav {
-        height: auto !important;
-        padding-top: 6px !important;
-        padding-bottom: calc(6px + env(safe-area-inset-bottom,0)) !important;
-    }
-}
-
-/* HP KECIL ≤576px — 375px iPhone SE 2022 / Android budget 5" */
-@media (max-width: 575.98px) {
-    body .main-content {
-        padding: 0.9rem 1.05rem 10rem !important;  /* main padding bawah = 10rem utk akomodir 2 layer nav+fab */
-    }
-
-    /* Header typography lebih kecil (Rule MD Hindari font terlalu besar) */
-    .md-page-header { padding: 1rem 0 0.85rem !important; }
-    .md-page-header__title { font-size: 1.18rem !important; }
-    .md-page-header__subtitle { font-size: 13px !important; }
-
-    /* Card header: jika ada 2+ child (info + tombol aksi), tombol full-width di mobile */
-    .md-card__header > div:last-child:not(:first-child) {
-        width: 100%;
-    }
-    .md-card__header > div:last-child:not(:first-child) .md-btn {
-        width: 100%;
-        justify-content: center;
-    }
-
-    /* Lampiran gambar full-width di mobile */
-    .md-thumb-link { max-width: 100% !important; }
-    .md-thumb-img { height: 180px; }
-
-    /* Filter bar wrap vertikal — field 100% width supaya mudah tap */
-    .md-filter-bar {
-        flex-direction: column;
-        align-items: stretch !important;
-        gap: 0.85rem !important;
-        padding: 0.9rem 0 0.2rem !important;
-    }
-    .md-filter-bar__group {
-        flex-direction: row;
-        flex-wrap: wrap;
-        gap: 0.65rem !important;
-    }
-    .md-filter-bar .md-label-group,
-    .md-filter-bar .md-select { min-width: 0 !important; width: 100%; flex: 1 1 140px; }
-    .md-filter-bar__actions {
-        flex-direction: row-reverse;
-        justify-content: space-between;
-        align-items: stretch !important;
-    }
-    .md-filter-bar__actions .md-btn {
-        flex: 1 1 auto;
-        width: 100%;
-        min-height: 46px !important;
-    }
-
-    /* Profile card tight compact */
-    .md-profile { padding: 1.1rem !important; }
-    .md-profile__avatar {
-        width: 48px !important; height: 48px !important;
-        font-size: 17px !important;
-    }
-    .md-profile__name { font-size: 0.95rem !important; }
-    .md-profile__role { font-size: 11px !important; }
-    .md-profile__date { margin-top: 7px !important; font-size: 10px !important; padding: 5px 10px !important; }
-
-    /* Stat 2 kolom dengan padding ketat */
-    .md-stat { padding: 1.1rem !important; }
-    .md-stat__num { font-size: 22px !important; letter-spacing: -0.025em; }
-    .md-stat__label { font-size: 11px !important; }
-    .md-stat__chip { font-size: 10px !important; padding: 2px 8px !important; }
-    .md-stat__bar { height: 5px !important; }
-
-    /* CTA compact */
-    .md-cta { padding: 1.1rem !important; }
-    .md-cta__icon {
-        width: 42px !important; height: 42px !important;
-        font-size: 16px !important;
-    }
-    .md-cta__title { font-size: 14px !important; }
-    .md-cta__sub { font-size: 11.5px !important; }
-    .md-cta__btn { padding: 8px 14px !important; font-size: 12.5px !important; min-height: 42px; }
-
-    /* List row item tight  */
-    .md-list__item {
-        padding: 1rem 1.1rem !important;
-        gap: 0.9rem !important;
-    }
-    .md-list__icon {
-        width: 36px !important; height: 36px !important;
-        font-size: 14.5px !important;
-    }
-    .md-list__title { font-size: 14px !important; }
-    .md-list__desc { font-size: 11.5px !important; -webkit-line-clamp: 3 !important; }
-    .md-list__trailing-date {
-        min-width: 48px !important;
-        padding: 7px 3px !important;
-    }
-    .md-list__trailing-day { font-size: 15.5px !important; }
-    .md-list__trailing-month { font-size: 8.5px !important; }
-    .md-btn-icon {
-        width: 32px !important; height: 32px !important;
-        font-size: 13.5px !important;
-    }
-
-    /* MD Empty state tighter */
-    .md-empty { padding: 2.5rem 1.1rem !important; }
-    .md-empty__icon {
-        width: 70px !important; height: 70px !important;
-        font-size: 28px !important;
-        margin-bottom: 1.25rem !important;
-    }
-    .md-empty__title { font-size: 15.5px !important; }
-    .md-empty__desc { font-size: 12.5px !important; margin-bottom: 1.25rem !important; }
-
-    /* MD Alert compact */
-    .md-alert { padding: 1rem !important; gap: 0.8rem !important; }
-    .md-alert__icon {
-        width: 34px !important; height: 34px !important;
-        font-size: 16px !important;
-    }
-    .md-alert__title { font-size: 14px !important; }
-    .md-alert__text { font-size: 12.5px !important; }
-    .md-alert__actions { margin-top: 0.65rem !important; }
-    .md-alert__actions .btn,
-    .md-alert__actions .md-btn {
-        padding: 6px 12px !important;
-        font-size: 12px !important;
-        min-height: 38px;
-    }
-
-    /* MD Modal — lebar penuh minus 1.2rem, body lebih kecil */
-    .md-modal .modal-dialog {
-        width: calc(100% - 1.2rem) !important;
-        margin: 0.9rem auto !important;
-        max-width: 520px;
-    }
-    .md-modal .modal-header { padding: 1.05rem 1.1rem 0.75rem !important; gap: 0.8rem !important; }
-    .md-modal__icon { width: 40px !important; height: 40px !important; font-size: 16px !important; }
-    .md-modal__title { font-size: 16px !important; }
-    .md-modal__subtitle { font-size: 11.5px !important; }
-    .md-modal .modal-body { padding: 1.05rem 1.1rem !important; }
-    .md-modal .modal-footer { padding: 0.85rem 1.1rem !important; }
-    .md-label { font-size: 11.5px !important; margin-bottom: 5px !important; }
-    .md-field { margin-bottom: 12px !important; }
-    .md-input, .md-select, .md-textarea { padding: 10px 12px !important; }
-    .md-input--lg, .md-select--lg { padding: 12px !important; font-size: 14px !important; min-height: 46px !important; }
-    .md-textarea--lg { padding: 12px !important; font-size: 14px !important; min-height: 100px !important; }
-    .md-hint { font-size: 10.5px !important; margin-top: 5px !important; }
-    .md-btn { padding: 9px 16px !important; font-size: 13px !important; }
-    .md-btn--lg { padding: 12px 22px !important; font-size: 14px !important; min-height: 46px !important; }
-    .md-form-tip { padding: 0.85rem !important; gap: 0.75rem !important; }
-    .md-form-tip__icon {
-        width: 26px !important; height: 26px !important;
-        font-size: 12px !important;
-    }
-    .md-form-tip__text { font-size: 11.5px !important; }
-
-    /* FAB + Bottom nav TIGHT presisi iPhone SE 375px */
-    .md-fab {
-        bottom: calc(78px + env(safe-area-inset-bottom,0)) !important;
-        width: calc(100% - 1.6rem) !important;
-    }
-    .md-fab__inner {
-        padding: 11px 14px 11px 12px !important;
-        gap: 0.7rem !important;
-    }
-    .md-fab__icon { width: 32px !important; height: 32px !important; font-size: 14.5px !important; }
-    .md-fab__title { font-size: 13px !important; }
-    .md-fab__sub { font-size: 10.5px !important; }
-    .md-fab__arrow { width: 28px !important; height: 28px !important; font-size: 12.5px !important; }
-
-    .md-bottom-nav__item {
-        font-size: 10px !important;
-        gap: 2px !important;
-        padding: 5px 3px 3px !important;
-    }
-    .md-bottom-nav__item i { font-size: 15.5px !important; }
-    .md-bottom-nav { gap: 2px !important; }
-}
-
-/* DESKTOP ≥992px: sembunyikan Bottom Nav + FAB */
-@media (min-width: 992px) {
-    .md-bottom-nav,
-    .md-fab { display: none !important; }
-
-    /* Desktop typography balance (Rule MD Hindari font terlalu besar) */
-    .md-page-header__title { font-size: 1.4rem !important; }
-    .md-section-header__title { font-size: 1.05rem !important; }
-    .md-stat-grid--featured { max-width: none !important; }
-    .md-list,
-    .md-card,
-    .md-cta,
-    .md-profile,
-    .md-empty,
-    .md-stat {
-        transition: box-shadow 200ms ease, transform 200ms ease, border-color 200ms ease;
-    }
-}
-
-/* END — MD Design System responsive */
+/* END — ASN Redesign responsive + print audit */

@@ -1,6 +1,7 @@
 <?php
 require_once dirname(__DIR__) . '/helpers/session.php';
 require_once dirname(__DIR__, 2) . '/app/Config/database.php';
+require_once dirname(__DIR__) . '/helpers/rencana_aksi.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
@@ -14,6 +15,9 @@ if (!is_logged_in()) {
 $uid = (int)current_user_id();
 
 function ensure_rhk_schema_ready($mysqli) {
+    if (function_exists('asn_schema_is_current') && asn_schema_is_current()) {
+        return;
+    }
     $rhkCols = [];
     $rhkColsRes = $mysqli->query('DESCRIBE rencana_hasil_kerja');
     if ($rhkColsRes) {
@@ -58,39 +62,9 @@ if ($tahun < 2000 || $tahun > 2100) $tahun = (int)date('Y');
 
 $out = [];
 if ($mysqli) {
+    ra_ensure_schema($mysqli);
     ensure_rhk_schema_ready($mysqli);
-
-    $sql = 'SELECT DISTINCT r.id, r.nama_rhk, r.indikator, r.bulan, r.tahun,
-                   TRIM(ra.indikator) AS label
-            FROM rencana_hasil_kerja r
-            INNER JOIN rencana_aksi ra ON ra.rhk_id = r.id AND ra.bulan = ? AND ra.tahun = ?
-            WHERE r.user_id = ? AND (r.bulan = ? OR r.bulan = 0) AND r.tahun = ?
-              AND NULLIF(TRIM(ra.indikator), \'\') IS NOT NULL
-            ORDER BY label ASC, r.nama_rhk ASC, r.id DESC';
-    if ($stmt = $mysqli->prepare($sql)) {
-        $stmt->bind_param('iiiii', $bulan, $tahun, $uid, $bulan, $tahun);
-        if ($stmt->execute()) {
-            $res = $stmt->get_result();
-            while ($row = $res->fetch_assoc()) {
-                $label = trim((string)($row['label'] ?? ''));
-                $nama = trim((string)($row['nama_rhk'] ?? ''));
-                $ind = trim((string)($row['indikator'] ?? ''));
-                if ($label === '') {
-                    $label = '[RHK #' . (int)$row['id'] . ']';
-                }
-                $out[] = [
-                    'id' => (int)$row['id'],
-                    'label' => $label,
-                    'nama_rhk' => $nama,
-                    'indikator' => $ind,
-                    'semua_bulan' => ((int)($row['bulan'] ?? 0) === 0),
-                    'bulan' => (int)($row['bulan'] ?? 0),
-                    'tahun' => (int)($row['tahun'] ?? 0),
-                ];
-            }
-        }
-        $stmt->close();
-    }
+    $out = ra_options_for_period($mysqli, $uid, $bulan, $tahun);
 }
 
 echo json_encode(['ok' => true, 'bulan' => $bulan, 'tahun' => $tahun, 'data' => $out], JSON_UNESCAPED_UNICODE);

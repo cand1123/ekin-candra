@@ -66,7 +66,9 @@ class AsnPgSession implements SessionHandlerInterface, SessionIdInterface, Sessi
         return session_create_id();
     }
 
-    public function open(string $path, string $name): bool
+    // Parameter types omitted: PHP 7.3 SessionHandlerInterface is untyped;
+    // adding param types breaks LSP there, while PHP 8 still accepts this.
+    public function open($path, $name): bool
     {
         return $this->link() !== false;
     }
@@ -76,8 +78,9 @@ class AsnPgSession implements SessionHandlerInterface, SessionIdInterface, Sessi
         return true;
     }
 
-    public function validateId(string $id): bool
+    public function validateId($id): bool
     {
+        $id = (string)$id;
         $db = $this->link();
         if (!$db || !$this->validId($id)) {
             return false;
@@ -90,8 +93,9 @@ class AsnPgSession implements SessionHandlerInterface, SessionIdInterface, Sessi
         return $res !== false && pg_num_rows($res) > 0;
     }
 
-    public function read(string $id): string|false
+    public function read($id): string
     {
+        $id = (string)$id;
         $db = $this->link();
         if (!$db || !$this->validId($id)) {
             return '';
@@ -108,8 +112,10 @@ class AsnPgSession implements SessionHandlerInterface, SessionIdInterface, Sessi
         return '';
     }
 
-    public function write(string $id, string $data): bool
+    public function write($id, $data): bool
     {
+        $id = (string)$id;
+        $data = (string)$data;
         $db = $this->link();
         if (!$db || !$this->validId($id)) {
             self::$lastError = 'ID sesi tidak valid.';
@@ -131,8 +137,10 @@ class AsnPgSession implements SessionHandlerInterface, SessionIdInterface, Sessi
         return true;
     }
 
-    public function updateTimestamp(string $id, string $data): bool
+    public function updateTimestamp($id, $data): bool
     {
+        $id = (string)$id;
+        $data = (string)$data;
         $db = $this->link();
         if (!$db || !$this->validId($id)) {
             return false;
@@ -154,8 +162,9 @@ class AsnPgSession implements SessionHandlerInterface, SessionIdInterface, Sessi
         return true;
     }
 
-    public function destroy(string $id): bool
+    public function destroy($id): bool
     {
+        $id = (string)$id;
         $db = $this->link();
         if (!$db) {
             return false;
@@ -164,7 +173,7 @@ class AsnPgSession implements SessionHandlerInterface, SessionIdInterface, Sessi
         return $res !== false;
     }
 
-    public function gc(int $max_lifetime): int|false
+    public function gc($max_lifetime)
     {
         $db = $this->link();
         if (!$db) {
@@ -215,17 +224,26 @@ if (!headers_sent() && session_status() === PHP_SESSION_NONE) {
         'samesite' => 'Lax',
     ]);
 
-    if (asn_pg_connect()) {
+    $useDbSession = function_exists('asn_on_vercel') && asn_on_vercel() && asn_pg_connect();
+    if ($useDbSession) {
         $handler = new AsnPgSession();
         $GLOBALS['asn_pg_session_handler'] = $handler;
         session_set_save_handler($handler, true);
         register_shutdown_function('session_write_close');
     } else {
-        $sessPath = session_save_path();
-        if ($sessPath === '' || stripos($sessPath, 'laragon') !== false || !is_dir($sessPath) || !is_writable($sessPath)) {
-            $tmpDir = sys_get_temp_dir();
-            if (is_dir($tmpDir) && is_writable($tmpDir)) {
-                session_save_path($tmpDir);
+        $sessDir = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'sessions';
+        if (!is_dir($sessDir)) {
+            @mkdir($sessDir, 0700, true);
+        }
+        if (is_dir($sessDir) && is_writable($sessDir)) {
+            session_save_path($sessDir);
+        } else {
+            $sessPath = session_save_path();
+            if ($sessPath === '' || stripos($sessPath, 'laragon') !== false || !is_dir($sessPath) || !is_writable($sessPath)) {
+                $tmpDir = sys_get_temp_dir();
+                if (is_dir($tmpDir) && is_writable($tmpDir)) {
+                    session_save_path($tmpDir);
+                }
             }
         }
     }
@@ -240,6 +258,9 @@ function is_logged_in()
 function require_login()
 {
     if (!is_logged_in()) {
+        header('Cache-Control: no-store, no-cache, must-revalidate');
+        header('Pragma: no-cache');
+        header('Expires: 0');
         header('Location: login.php');
         exit;
     }
@@ -259,6 +280,8 @@ function asn_begin_user_session($userId, $username): bool
     $_SESSION['user_id'] = $userId;
     $_SESSION['username'] = (string)$username;
     session_regenerate_id(true);
+    $_SESSION['user_id'] = $userId;
+    $_SESSION['username'] = (string)$username;
     return session_write_close();
 }
 

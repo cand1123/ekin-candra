@@ -3,5 +3,12 @@ node_modules
 .agents
 .trae
 docs
+scripts
 storage/logs
 storage/output-word
+.env
+.env.local
+*.code-workspace
+skills-lock.json
+intruction.md
+test_debug_upload.php

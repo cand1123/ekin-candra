@@ -122,7 +122,6 @@ require_once __DIR__ . '/../Views/layouts/header.php';
                         </span>
                         <div>
                             <h5 class="md-modal__title" id="modalFormRHKLabel">Tambah Rencana Hasil Kerja</h5>
-                            <p class="md-modal__subtitle">Lengkapi data RHK untuk periode yang dipilih</p>
                         </div>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
                     </div>
@@ -144,7 +143,6 @@ require_once __DIR__ . '/../Views/layouts/header.php';
                                             <i class="bi bi-journal-text md-label-group__icon" aria-hidden="true"></i>
                                             <input type="text" name="nama_rhk" id="rhk_nama" class="md-input md-label-group__text"
                                                    required maxlength="255"
-                                                   placeholder="Contoh: Pelaksanaan Pembelajaran Tatap Muka"
                                                    value="<?= htmlspecialchars($form['nama_rhk']) ?>">
                                         </div>
                                     </div>
@@ -178,7 +176,6 @@ require_once __DIR__ . '/../Views/layouts/header.php';
                                             <i class="bi bi-bullseye md-label-group__icon" aria-hidden="true"></i>
                                             <input type="text" name="target" id="rhk_target" class="md-input md-label-group__text"
                                                    required maxlength="255"
-                                                   placeholder="Contoh: 34 jam tatap muka / bulan"
                                                    value="<?= htmlspecialchars($form['target']) ?>">
                                         </div>
                                     </div>
@@ -190,7 +187,6 @@ require_once __DIR__ . '/../Views/layouts/header.php';
                                             <i class="bi bi-graph-up-arrow md-label-group__icon" aria-hidden="true"></i>
                                             <input type="text" name="output" id="rhk_output" class="md-input md-label-group__text"
                                                    required maxlength="255"
-                                                   placeholder="Contoh: 34 JPK tercatat di LKH BKD ASN setiap bulan"
                                                    value="<?= htmlspecialchars($form['output']) ?>">
                                         </div>
                                     </div>
@@ -202,7 +198,7 @@ require_once __DIR__ . '/../Views/layouts/header.php';
                             <span class="md-alert__icon" aria-hidden="true"><i class="bi bi-exclamation-triangle"></i></span>
                             <div>
                                 <div class="md-alert__text">
-                                    <strong>Lengkapi data:</strong> Semua kolom bertanda * wajib diisi sebelum menyimpan RHK.
+                                    Kolom bertanda * wajib diisi.
                                 </div>
                             </div>
                         </div>
@@ -286,11 +282,7 @@ require_once __DIR__ . '/../Views/layouts/header.php';
     <?php elseif ($errorQueryRHK === ''): ?>
         <div class="md-empty md-sp-8">
             <div class="md-empty__icon mb-4"><i class="bi bi-folder-x"></i></div>
-            <div class="md-empty__title mb-2">Belum ada RHK untuk tahun ini</div>
-            <div class="md-empty__desc text-muted mx-auto" style="max-width: 520px;">
-                Tahun <strong><?= (int)$filter['tahun'] ?></strong>
-                belum memiliki Rencana Hasil Kerja. Silakan tambahkan melalui tombol <strong>Tambah RHK</strong>.
-            </div>
+            <div class="md-empty__title mb-2">Belum ada RHK tahun <?= (int)$filter['tahun'] ?></div>
         </div>
     <?php else: ?>
         <div class="md-alert md-alert--danger md-sp-6" role="alert">

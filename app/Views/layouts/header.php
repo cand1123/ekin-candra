@@ -3,13 +3,28 @@ require_once __DIR__ . '/../../helpers/bootstrap.php';
 require_login();
 
 $uid = current_user_id();
-$stmt = $mysqli->prepare('SELECT nama, nip, jabatan, foto FROM users WHERE id = ? LIMIT 1');
-$stmt->bind_param('i', $uid);
-$stmt->execute();
-$currUser = $stmt->get_result()->fetch_assoc();
-$stmt->close();
+$cachedUser = $_SESSION['asn_user'] ?? null;
+if (is_array($cachedUser) && (int)($cachedUser['id'] ?? 0) === (int)$uid && isset($cachedUser['nama'])) {
+    $currUser = $cachedUser;
+} else {
+    $stmt = $mysqli->prepare('SELECT id, nama, nip, jabatan FROM users WHERE id = ? LIMIT 1');
+    $stmt->bind_param('i', $uid);
+    $stmt->execute();
+    $currUser = $stmt->get_result()->fetch_assoc() ?: [];
+    $stmt->close();
+    $currUser = [
+        'id' => (int)($currUser['id'] ?? $uid),
+        'nama' => (string)($currUser['nama'] ?? 'User'),
+        'nip' => (string)($currUser['nip'] ?? ''),
+        'jabatan' => (string)($currUser['jabatan'] ?? 'ASN'),
+    ];
+    $_SESSION['asn_user'] = $currUser;
+}
 
-$currPage = basename($_SERVER['PHP_SELF']);
+$currPage = basename((string)parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH));
+if ($currPage === '' || $currPage === 'index.php') {
+    $currPage = basename($_SERVER['PHP_SELF']);
+}
 $_namaUser = e($currUser['nama'] ?? 'User');
 $_inisialUser = get_inisial($_namaUser);
 $_jabatan = e($currUser['jabatan'] ?? 'ASN');
@@ -18,20 +33,39 @@ $_activePage = function ($p) use ($currPage) {
     if (is_array($p)) return in_array($currPage, $p, true) ? 'active' : '';
     return $currPage === $p ? 'active' : '';
 };
+
+$_mobileTitles = [
+    'dashboard.php' => 'Beranda',
+    'rekap_bulanan.php' => 'Rekap Kegiatan',
+    'laporan_harian.php' => 'Kegiatan',
+    'edit_laporan.php' => 'Edit Laporan',
+    'rhk.php' => 'Rencana Aksi',
+    'pengaturan.php' => 'Setting RHK',
+    'profil.php' => 'Profil',
+];
+$_mobileTitle = $_mobileTitles[$currPage] ?? 'Laporan ASN';
 ?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#14261c">
     <title><?= $pageTitle ?? 'Sistem Laporan ASN' ?></title>
+    <link rel="icon" type="image/png" href="<?= asn_asset_href('assets/images/favicon-64.png') ?>">
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link href="assets/css/legacy.css?v=<?= time() ?>" rel="stylesheet">
-    <link href="assets/css/style.css?v=<?= time() ?>" rel="stylesheet">
-    <link href="assets/css/responsive.css?v=<?= time() ?>" rel="stylesheet">
-    <link href="assets/css/pdf-preview.css?v=<?= time() ?>" rel="stylesheet">
+    <link href="<?= asn_asset_href('assets/css/legacy.css') ?>" rel="stylesheet">
+    <link href="<?= asn_asset_href('assets/css/style.css') ?>" rel="stylesheet">
+    <link href="<?= asn_asset_href('assets/css/responsive.css') ?>" rel="stylesheet">
+    <?php if (strpos((string)($bodyClass ?? ''), 'pdf-preview-mode') !== false): ?>
+    <link href="<?= asn_asset_href('assets/css/pdf-preview.css') ?>" rel="stylesheet">
+    <?php endif; ?>
+    <link href="<?= asn_asset_href('assets/css/mobile.css') ?>" rel="stylesheet">
 </head>
 <body class="<?= htmlspecialchars($bodyClass ?? '', ENT_QUOTES, 'UTF-8') ?>">
 <script>
@@ -106,12 +140,16 @@ $_activePage = function ($p) use ($currPage) {
         <!-- Topbar -->
         <header class="topbar">
             <div class="topbar-left">
-                <button type="button" class="topbar-toggle" id="sidebarToggleBtn" aria-label="Toggle Sidebar">
-                    <i class="bi bi-list"></i>
-                </button>
                 <button type="button" class="topbar-hide" id="sidebarHideBtn" aria-label="Sembunyikan Sidebar" title="Sembunyikan Sidebar">
                     <i class="bi bi-layout-sidebar-inset"></i>
                 </button>
+                <a class="m-brand" href="dashboard.php">
+                    <span class="m-brand__mark" aria-hidden="true"><i class="bi bi-mortarboard"></i></span>
+                    <span class="m-brand__copy">
+                        <strong><?= e($_mobileTitle) ?></strong>
+                        <small>Sistem Laporan ASN</small>
+                    </span>
+                </a>
             </div>
             <div class="topbar-right">
                 <button type="button" class="topbar-notif" aria-label="Notifikasi">

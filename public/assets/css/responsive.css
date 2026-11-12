@@ -193,11 +193,11 @@
         height: 56px;
         background: var(--surface);
         border-top: 1px solid var(--border);
-        display: flex;
+        display: flex !important;
         align-items: center;
         justify-content: space-around;
         z-index: 900;
-        padding: 0 var(--space-2);
+        padding: 0 8px;
     }
 
     .bottom-nav__item {
@@ -227,9 +227,9 @@
     .fab {
         position: fixed;
         bottom: 72px;
-        right: var(--space-4);
+        right: 16px;
         z-index: 899;
-        display: flex;
+        display: flex !important;
         align-items: center;
         gap: 6px;
         background: var(--primary);
@@ -239,7 +239,7 @@
         font-size: var(--fs-sm);
         font-weight: 600;
         cursor: pointer;
-        box-shadow: 0 2px 12px rgba(71, 121, 199, 0.28);
+        box-shadow: 0 2px 12px rgba(29, 107, 69, 0.28);
         appearance: none;
         outline: none;
     }
@@ -323,5 +323,30 @@ body.sidebar-collapsed .main-content {
 
     body.sidebar-hidden .main-content {
         margin-left: 0 !important;
+    }
+}
+
+/* ---------- Print assist (audit laporan) ---------- */
+@media print {
+    .sidebar,
+    .topbar,
+    #sidebarBackdrop,
+    .topbar-toggle,
+    .topbar-hide,
+    .d-mobile,
+    .no-print {
+        display: none !important;
+    }
+
+    body.sidebar-collapsed .main-content,
+    body.sidebar-hidden .main-content,
+    .main-content {
+        margin-left: 0 !important;
+        width: 100% !important;
+    }
+
+    .stats-grid,
+    .page-content {
+        padding: 0 !important;
     }
 }

@@ -2,8 +2,14 @@
 require_once __DIR__ . '/../helpers/session.php';
 require_login();
 require_once dirname(__DIR__, 2) . '/app/Config/database.php';
+require_once __DIR__ . '/../helpers/rencana_aksi.php';
+ra_ensure_schema($mysqli);
 
 $rhkCols = [];
+if (function_exists('asn_schema_is_current') && asn_schema_is_current()) {
+    $rhkCols['bulan'] = true;
+    $raTableExists = true;
+} else {
 $rhkColsRes = $mysqli->query('DESCRIBE rencana_hasil_kerja');
 if ($rhkColsRes) {
     while ($r = $rhkColsRes->fetch_assoc()) $rhkCols[$r['Field']] = true;
@@ -37,6 +43,7 @@ if (!$raTableExists) {
             ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
 }
+}
 
 $uid = current_user_id();
 $msg = '';
@@ -54,6 +61,54 @@ $form = [
     'bulan' => 0,
     'tahun' => (int)date('Y'),
 ];
+
+/** Pecah teks rencana aksi menjadi daftar uraian (dukung baris bernomor). */
+function rhk_parse_aksi_lines($text)
+{
+    $text = trim(str_replace(["\r\n", "\r"], "\n", (string)$text));
+    if ($text === '') {
+        return [];
+    }
+    $lines = preg_split('/\n+/', $text) ?: [];
+    $out = [];
+    foreach ($lines as $line) {
+        $line = trim((string)$line);
+        if ($line === '') {
+            continue;
+        }
+        $line = preg_replace('/^\d+[\.\)\-]\s*/u', '', $line);
+        $line = trim((string)$line);
+        if ($line !== '') {
+            $out[] = $line;
+        }
+    }
+    return $out;
+}
+
+/** Gabung daftar uraian menjadi teks bernomor untuk disimpan. */
+function rhk_join_aksi_lines(array $lines)
+{
+    $clean = [];
+    foreach ($lines as $line) {
+        $line = trim((string)$line);
+        if ($line === '') {
+            continue;
+        }
+        $line = preg_replace('/^\d+[\.\)\-]\s*/u', '', $line);
+        $line = trim((string)$line);
+        if ($line !== '') {
+            $clean[] = $line;
+        }
+    }
+    if (empty($clean)) {
+        return '-';
+    }
+    $out = [];
+    foreach ($clean as $i => $line) {
+        $out[] = ($i + 1) . '. ' . $line;
+    }
+    return implode("\n", $out);
+}
 
 /* Query string filter aktif (tahun + bulan) agar tetap tersimpan saat redirect */
 function rhk_filter_qs() {
@@ -193,9 +248,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         );
     } elseif (isset($_POST['simpan_rencana_aksi'])) {
         $rhkId = (int)($_POST['rhk_id'] ?? 0);
-        $indikator = trim((string)($_POST['indikator'] ?? ''));
         $bulanIni = (int)date('n');
         $tahunIni = (int)date('Y');
+
+        $rawIndikator = $_POST['indikator'] ?? [];
+        $rawIds = $_POST['aksi_id'] ?? [];
+        if (!is_array($rawIndikator)) {
+            $rawIndikator = [(string)$rawIndikator];
+        }
+        if (!is_array($rawIds)) {
+            $rawIds = [(string)$rawIds];
+        }
+        $lines = [];
+        foreach ($rawIndikator as $i => $text) {
+            $text = ra_clean_line($text);
+            if ($text === '') {
+                continue;
+            }
+            $lines[] = [
+                'id' => (int)($rawIds[$i] ?? 0),
+                'text' => $text,
+            ];
+        }
+        $jumlahAksi = count($lines);
 
         if ($rhkId <= 0) {
             rhk_redirect('RHK tidak valid.', 'danger');
@@ -211,21 +286,77 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             rhk_redirect('RHK tidak ditemukan.', 'danger');
         }
 
-        if ($indikator === '') {
-            $indikator = '-';
+        $existing = [];
+        $stmtEx = $mysqli->prepare('SELECT ra.id FROM rencana_aksi ra INNER JOIN rencana_hasil_kerja r ON r.id = ra.rhk_id WHERE ra.rhk_id = ? AND ra.bulan = ? AND ra.tahun = ? AND r.user_id = ?');
+        $stmtEx->bind_param('iiii', $rhkId, $bulanIni, $tahunIni, $uid);
+        $stmtEx->execute();
+        $resEx = $stmtEx->get_result();
+        while ($ex = $resEx->fetch_assoc()) {
+            $existing[(int)$ex['id']] = true;
+        }
+        $stmtEx->close();
+
+        $stmtUp = $mysqli->prepare('UPDATE rencana_aksi SET indikator = ?, urutan = ?, updated_at = NOW() WHERE id = ? AND rhk_id = ? AND bulan = ? AND tahun = ?');
+        $stmtIn = $mysqli->prepare('INSERT INTO rencana_aksi (rhk_id, bulan, tahun, indikator, urutan) VALUES (?, ?, ?, ?, ?)');
+        $ok = $stmtUp && $stmtIn;
+        $keep = [];
+        if ($ok) {
+            $mysqli->begin_transaction();
+            foreach ($lines as $i => $line) {
+                $text = $line['text'];
+                $urutan = $i + 1;
+                $aksiId = (int)$line['id'];
+                if ($aksiId > 0 && isset($existing[$aksiId])) {
+                    $stmtUp->bind_param('siiiii', $text, $urutan, $aksiId, $rhkId, $bulanIni, $tahunIni);
+                    if (!$stmtUp->execute()) {
+                        $ok = false;
+                        break;
+                    }
+                    $keep[$aksiId] = true;
+                } else {
+                    $stmtIn->bind_param('iiisi', $rhkId, $bulanIni, $tahunIni, $text, $urutan);
+                    if (!$stmtIn->execute()) {
+                        $ok = false;
+                        break;
+                    }
+                    $keep[(int)$mysqli->insert_id] = true;
+                }
+            }
+            if ($ok) {
+                $stmtDel = $mysqli->prepare('DELETE FROM rencana_aksi WHERE id = ? AND rhk_id = ? AND bulan = ? AND tahun = ?');
+                if (!$stmtDel) {
+                    $ok = false;
+                } else {
+                    foreach (array_keys($existing) as $oldId) {
+                        if (isset($keep[$oldId])) {
+                            continue;
+                        }
+                        $stmtDel->bind_param('iiii', $oldId, $rhkId, $bulanIni, $tahunIni);
+                        if (!$stmtDel->execute()) {
+                            $ok = false;
+                            break;
+                        }
+                    }
+                    $stmtDel->close();
+                }
+            }
+            if ($ok) {
+                $mysqli->commit();
+            } else {
+                $mysqli->rollback();
+            }
+        }
+        if ($stmtUp) {
+            $stmtUp->close();
+        }
+        if ($stmtIn) {
+            $stmtIn->close();
         }
 
-        $stmt = $mysqli->prepare(
-            'INSERT INTO rencana_aksi (rhk_id, bulan, tahun, indikator, created_at, updated_at)
-             VALUES (?, ?, ?, ?, NOW(), NOW())
-             ON DUPLICATE KEY UPDATE indikator = VALUES(indikator), updated_at = NOW()'
-        );
-        $stmt->bind_param('iiis', $rhkId, $bulanIni, $tahunIni, $indikator);
-        $ok = $stmt->execute();
-        $stmt->close();
-
         rhk_redirect(
-            $ok ? 'Rencana Aksi bulan ini berhasil disimpan.' : 'Gagal menyimpan Rencana Aksi.',
+            $ok
+                ? ('Rencana Aksi bulan ini berhasil disimpan (' . $jumlahAksi . ' item).')
+                : 'Gagal menyimpan Rencana Aksi.',
             $ok ? 'success' : 'danger'
         );
     }
@@ -334,36 +465,70 @@ if ($f_bulan < 1 || $f_bulan > 12) $f_bulan = $bulanBerjalan;
 /* Rencana Aksi hanya dapat diisi/diedit pada bulan berjalan */
 $bulanAktif = ($f_bulan === $bulanBerjalan && $f_tahun === $tahunBerjalan);
 
-$stmt = $mysqli->prepare("SELECT r.*, ra.indikator AS aksi_bulan_ini, ra.id AS ra_id
+$stmt = $mysqli->prepare("SELECT r.*, ra.id AS ra_id, ra.indikator AS ra_indikator, ra.urutan AS ra_urutan
                           FROM rencana_hasil_kerja r
                           LEFT JOIN rencana_aksi ra ON ra.rhk_id = r.id AND ra.bulan = ? AND ra.tahun = r.tahun
                           WHERE r.user_id = ? AND r.tahun = ?
-                          ORDER BY r.tahun DESC, r.nama_rhk ASC");
+                          ORDER BY r.tahun DESC, r.nama_rhk ASC, ra.urutan ASC, ra.id ASC");
 $stmt->bind_param('iii', $f_bulan, $uid, $f_tahun);
 $stmt->execute();
-$listRHK = $stmt->get_result();
+$resRHK = $stmt->get_result();
+$rhkRows = [];
+while ($row = $resRHK->fetch_assoc()) {
+    $rid = (int)$row['id'];
+    if (!isset($rhkRows[$rid])) {
+        $row['aksi_items'] = [];
+        $rhkRows[$rid] = $row;
+    }
+    if (!empty($row['ra_id'])) {
+        $rhkRows[$rid]['aksi_items'][] = [
+            'id' => (int)$row['ra_id'],
+            'text' => ra_clean_line($row['ra_indikator'] ?? ''),
+        ];
+    }
+}
+$stmt->close();
 
 $raHistory = [];
+$raHistoryBucket = [];
 $stmtRa = $mysqli->prepare(
-    "SELECT ra.rhk_id, ra.bulan, ra.tahun, ra.indikator
+    "SELECT ra.rhk_id, ra.bulan, ra.tahun, ra.indikator, ra.urutan
      FROM rencana_aksi ra
      INNER JOIN rencana_hasil_kerja r ON r.id = ra.rhk_id
      WHERE r.user_id = ?
-     ORDER BY ra.tahun DESC, ra.bulan DESC"
+     ORDER BY ra.tahun DESC, ra.bulan DESC, ra.urutan ASC, ra.id ASC"
 );
 $stmtRa->bind_param('i', $uid);
 $stmtRa->execute();
 $resRa = $stmtRa->get_result();
 while ($raRow = $resRa->fetch_assoc()) {
     $rhkId = (int)$raRow['rhk_id'];
-    if (!isset($raHistory[$rhkId])) $raHistory[$rhkId] = [];
-    $raHistory[$rhkId][] = [
-        'bulan' => (int)$raRow['bulan'],
-        'tahun' => (int)$raRow['tahun'],
-        'indikator' => $raRow['indikator'],
-    ];
+    $bucketKey = $rhkId . '|' . (int)$raRow['bulan'] . '|' . (int)$raRow['tahun'];
+    if (!isset($raHistoryBucket[$bucketKey])) {
+        $raHistoryBucket[$bucketKey] = [
+            'rhk_id' => $rhkId,
+            'bulan' => (int)$raRow['bulan'],
+            'tahun' => (int)$raRow['tahun'],
+            'lines' => [],
+        ];
+    }
+    $line = ra_clean_line($raRow['indikator'] ?? '');
+    if ($line !== '') {
+        $raHistoryBucket[$bucketKey]['lines'][] = $line;
+    }
 }
 $stmtRa->close();
+foreach ($raHistoryBucket as $bucket) {
+    $joined = [];
+    foreach ($bucket['lines'] as $i => $line) {
+        $joined[] = ($i + 1) . '. ' . $line;
+    }
+    $raHistory[$bucket['rhk_id']][] = [
+        'bulan' => $bucket['bulan'],
+        'tahun' => $bucket['tahun'],
+        'indikator' => implode("\n", $joined),
+    ];
+}
 $raHistoryJSON = json_encode($raHistory);
 
 $tahunSekarang = (int)date('Y');
@@ -376,7 +541,6 @@ $tahunForm = (int)$form['tahun'];
     <div class="md-page-header">
         <div>
             <h2 class="md-page-header__title"><i class="bi bi-list-check"></i>Data Rencana Aksi</h2>
-            <p class="md-page-header__subtitle">Kelola Rencana Hasil Kerja (RHK) per tahun beserta detail Rencana Aksi</p>
         </div>
     </div>
 
@@ -433,7 +597,7 @@ $tahunForm = (int)$form['tahun'];
         </div>
     <?php endif; ?>
 
-    <?php if ($listRHK->num_rows > 0): ?>
+    <?php if (count($rhkRows) > 0): ?>
         <div class="md-sp-8 table-responsive">
             <table class="rhk-table rhk-table--compact rhk-table--aksi-list">
                 <thead>
@@ -447,11 +611,20 @@ $tahunForm = (int)$form['tahun'];
                     </tr>
                 </thead>
                 <tbody>
-                    <?php $noTbl = 1; while ($row = $listRHK->fetch_assoc()):
+                    <?php $noTbl = 1; foreach ($rhkRows as $row):
                         $rowBln = $f_bulan;
                         $targetTeks = trim((string)($row['target'] ?? ''));
-                        $indikatorShort = trim((string)($row['aksi_bulan_ini'] ?? ''));
-                        $adaAksi = !empty($indikatorShort);
+                        $aksiItems = isset($row['aksi_items']) && is_array($row['aksi_items']) ? $row['aksi_items'] : [];
+                        $aksiLines = [];
+                        foreach ($aksiItems as $aksiItem) {
+                            $teksItem = trim((string)($aksiItem['text'] ?? ''));
+                            if ($teksItem !== '') {
+                                $aksiLines[] = $teksItem;
+                            }
+                        }
+                        $indikatorRaw = implode("\n", $aksiLines);
+                        $aksiItemsJson = json_encode($aksiItems, JSON_UNESCAPED_UNICODE);
+                        $adaAksi = !empty($aksiLines);
                     ?>
                         <tr>
                             <td class="rhk-table__no"><?= $noTbl ?></td>
@@ -468,7 +641,8 @@ $tahunForm = (int)$form['tahun'];
                                         data-nama="<?= htmlspecialchars($row['nama_rhk']) ?>"
                                         data-bulan="<?= $rowBln ?>"
                                         data-tahun="<?= (int)$row['tahun'] ?>"
-                                        data-aksi="<?= htmlspecialchars($indikatorShort) ?>"
+                                        data-aksi="<?= htmlspecialchars($indikatorRaw) ?>"
+                                        data-aksi-items="<?= htmlspecialchars((string)$aksiItemsJson, ENT_QUOTES, 'UTF-8') ?>"
                                         onclick="return openRencanaAksiModal(this)">
                                     <?php if ($bulanAktif): ?>
                                         <i class="bi bi-plus-lg"></i> Tambah Rencana Aksi
@@ -479,7 +653,9 @@ $tahunForm = (int)$form['tahun'];
                             </td>
                             <td class="rhk-table__aksi">
                                 <?php if ($adaAksi): ?>
-                                    <div class="rhk-aksi-item"><strong>1.</strong> <?= htmlspecialchars($indikatorShort) ?></div>
+                                    <?php foreach ($aksiLines as $idxAksi => $teksAksi): ?>
+                                        <div class="rhk-aksi-item"><strong><?= ($idxAksi + 1) ?>.</strong> <?= htmlspecialchars($teksAksi) ?></div>
+                                    <?php endforeach; ?>
                                     <div class="rhk-table__badge-row">
                                         <span class="rhk-badge--trajectory">
                                             <i class="bi bi-graph-up-arrow"></i> Trajectory
@@ -513,6 +689,7 @@ $tahunForm = (int)$form['tahun'];
                                             data-bulan="<?= $rowBln ?>"
                                             data-tahun="<?= (int)$row['tahun'] ?>"
                                             data-aksi=""
+                                            data-aksi-items="[]"
                                             onclick="return openRencanaAksiModal(this)">
                                         <?php if ($bulanAktif): ?>
                                             <i class="bi bi-plus-lg"></i> Tambah
@@ -523,18 +700,14 @@ $tahunForm = (int)$form['tahun'];
                                 <?php endif; ?>
                             </td>
                         </tr>
-                    <?php $noTbl++; endwhile; ?>
+                    <?php $noTbl++; endforeach; ?>
                 </tbody>
             </table>
         </div>
     <?php else: ?>
         <div class="md-empty md-sp-8">
             <div class="md-empty__icon mb-4"><i class="bi bi-folder-x"></i></div>
-            <div class="md-empty__title mb-2">Belum ada RHK untuk tahun ini</div>
-            <div class="md-empty__desc text-muted mx-auto" style="max-width: 520px;">
-                Tahun <strong><?= (int)$f_tahun ?></strong>
-                belum memiliki Rencana Hasil Kerja.
-            </div>
+            <div class="md-empty__title mb-2">Belum ada RHK tahun <?= (int)$f_tahun ?></div>
         </div>
     <?php endif; ?>
 
@@ -570,9 +743,6 @@ if ($mRT !== null) {
                         </div>
                         <div class="flex-grow-1 min-w-0">
                             <h5 class="md-modal__title" id="rhkFormModalLabel">Tambah Rencana Aksi</h5>
-                            <div class="md-modal__subtitle" id="rhkFormModalSubtitle">
-                                Lengkapi data RHK dan Rencana Aksi periode aktif
-                            </div>
                         </div>
                     </div>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
@@ -603,8 +773,7 @@ if ($mRT !== null) {
                                         <label class="md-label md-label--req" for="rhkModalNama">Nama Rencana Hasil Kerja (RHK)</label>
                                         <div class="md-label-group">
                                             <i class="bi bi-journal-text md-label-group__icon" aria-hidden="true"></i>
-                                            <input type="text" name="nama_rhk" id="rhkModalNama" class="md-input md-label-group__text" required maxlength="255"
-                                                   placeholder="Contoh: Pelaksanaan Pembelajaran Tatap Muka">
+                                            <input type="text" name="nama_rhk" id="rhkModalNama" class="md-input md-label-group__text" required maxlength="255">
                                         </div>
                                     </div>
                                 </div>
@@ -633,8 +802,7 @@ if ($mRT !== null) {
                                         <label class="md-label md-label--req" for="rhkModalTarget">Target</label>
                                         <div class="md-label-group">
                                             <i class="bi bi-bullseye md-label-group__icon" aria-hidden="true"></i>
-                                            <input type="text" name="target" id="rhkModalTarget" class="md-input md-label-group__text" required maxlength="255"
-                                                   placeholder="Contoh: 34 jam tatap muka / bulan">
+                                            <input type="text" name="target" id="rhkModalTarget" class="md-input md-label-group__text" required maxlength="255">
                                         </div>
                                     </div>
                                 </div>
@@ -643,8 +811,7 @@ if ($mRT !== null) {
                                         <label class="md-label md-label--req" for="rhkModalOutput">Output</label>
                                         <div class="md-label-group">
                                             <i class="bi bi-graph-up-arrow md-label-group__icon" aria-hidden="true"></i>
-                                            <input type="text" name="output" id="rhkModalOutput" class="md-input md-label-group__text" required maxlength="255"
-                                                   placeholder="Contoh: RPP, jurnal, dan nilai hasil belajar">
+                                            <input type="text" name="output" id="rhkModalOutput" class="md-input md-label-group__text" required maxlength="255">
                                         </div>
                                     </div>
                                 </div>
@@ -674,7 +841,7 @@ if ($mRT !== null) {
                             <i class="bi bi-list-check"></i>
                         </div>
                         <div class="flex-grow-1 min-w-0">
-                            <h5 class="md-modal__title" id="rencanaAksiModalLabel">Kelola Rencana Aksi</h5>
+                            <h5 class="md-modal__title" id="rencanaAksiModalLabel">Rencana Aksi</h5>
                             <div class="md-modal__subtitle" id="rencanaAksiModalSubtitle"></div>
                         </div>
                     </div>
@@ -688,21 +855,23 @@ if ($mRT !== null) {
                         <div class="md-callout md-callout--info md-sp-4" id="raInfoCallout">
                             <i class="bi bi-info-circle"></i>
                             <div>
-                                Rencana Aksi hanya dapat diisi/diedit pada <strong>bulan berjalan</strong>. Riwayat bulan sebelumnya bersifat <strong>read-only</strong>.
+                                Hanya bulan berjalan yang bisa diubah.
                             </div>
                         </div>
 
-                        <!-- Section 1: Rencana Aksi Bulan Ini -->
+                        <!-- Section 1: Rencana Aksi Bulan Ini (bisa beberapa item) -->
                         <div class="md-form-section">
-                            <div class="md-form-section__title">
-                                <i class="bi bi-list-check" aria-hidden="true"></i> Rencana Aksi
-                                <span class="md-badge md-badge--primary md-badge--pill md-badge--sm" id="raBulanLabel"></span>
+                            <div class="md-form-section__title d-flex align-items-center justify-content-between gap-2 flex-wrap">
+                                <span>
+                                    <i class="bi bi-list-check" aria-hidden="true"></i> Rencana Aksi
+                                    <span class="md-badge md-badge--primary md-badge--pill md-badge--sm" id="raBulanLabel"></span>
+                                </span>
+                                <button type="button" class="md-btn md-btn--ghost md-btn--sm" id="raAddBtn">
+                                    <i class="bi bi-plus-lg"></i>Tambah Item
+                                </button>
                             </div>
-                            <div class="md-field">
-                                <label class="md-label" for="raIndikator">Uraian Rencana Aksi</label>
-                                <textarea name="indikator" id="raIndikator" class="md-textarea" rows="5"
-                                          placeholder="Tuliskan rencana aksi untuk bulan ini..."></textarea>
-                            </div>
+                            <div id="raIndikatorList" class="ra-indikator-list"></div>
+                            <div class="md-hint md-mt-2">Isi satu atau lebih rencana aksi. Gunakan tombol <strong>Tambah Item</strong> untuk menambah baris.</div>
                         </div>
 
                         <!-- Section 2: Riwayat -->
@@ -742,7 +911,6 @@ if ($mRT !== null) {
         var fTarget = document.getElementById('rhkModalTarget');
         var fOutput = document.getElementById('rhkModalOutput');
         var titleEl = document.getElementById('rhkFormModalLabel');
-        var subEl = document.getElementById('rhkFormModalSubtitle');
         var submitLabel = document.getElementById('rhkModalSubmitLabel');
         var iconTile = document.getElementById('rhkModalIconTile');
         var iconTileIcon = iconTile ? iconTile.querySelector('i') : null;
@@ -755,7 +923,6 @@ if ($mRT !== null) {
         function setMode(mode) {
             var isEdit = (mode === 'edit');
             if (titleEl) titleEl.textContent = isEdit ? 'Edit RHK' : 'Tambah RHK';
-            if (subEl) subEl.textContent = isEdit ? 'Perbarui detail RHK tahun aktif' : 'Lengkapi data RHK untuk tahun aktif';
             if (submitLabel) submitLabel.textContent = isEdit ? 'Perbarui Data' : 'Simpan Data';
             if (iconTileIcon) iconTileIcon.className = isEdit ? 'bi bi-journal-check' : 'bi bi-journal-plus';
             if (iconTile) iconTile.setAttribute('aria-label', isEdit ? 'Edit RHK' : 'Tambah RHK');
@@ -803,6 +970,102 @@ if ($mRT !== null) {
             return false;
         };
 
+        function parseAksiLines(text) {
+            text = String(text || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n').trim();
+            if (!text) return [];
+            return text.split(/\n+/).map(function (line) {
+                return String(line || '').replace(/^\d+[\.\)\-]\s*/, '').trim();
+            }).filter(Boolean);
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function renumberAksiRows() {
+            var list = document.getElementById('raIndikatorList');
+            if (!list) return;
+            var rows = list.querySelectorAll('.ra-indikator-row');
+            rows.forEach(function (row, idx) {
+                var label = row.querySelector('.ra-indikator-row__label');
+                if (label) label.textContent = 'Item ' + (idx + 1);
+                var removeBtn = row.querySelector('.ra-indikator-row__remove');
+                if (removeBtn) removeBtn.style.visibility = rows.length > 1 ? 'visible' : 'hidden';
+            });
+        }
+
+        function addAksiRow(item, editable) {
+            var list = document.getElementById('raIndikatorList');
+            if (!list) return null;
+            var value = '';
+            var aksiId = '';
+            if (item && typeof item === 'object') {
+                value = item.text || '';
+                aksiId = item.id ? String(item.id) : '';
+            } else {
+                value = item || '';
+            }
+            var row = document.createElement('div');
+            row.className = 'ra-indikator-row md-field';
+            row.innerHTML =
+                '<div class="d-flex align-items-center justify-content-between gap-2 mb-1">' +
+                '<label class="md-label mb-0 ra-indikator-row__label">Item</label>' +
+                '<button type="button" class="md-btn md-btn--ghost md-btn--sm ra-indikator-row__remove" title="Hapus item">' +
+                '<i class="bi bi-trash"></i></button></div>' +
+                '<input type="hidden" name="aksi_id[]" value="' + escapeHtml(aksiId) + '">' +
+                '<textarea name="indikator[]" class="md-textarea ra-indikator-input" rows="3"></textarea>';
+            list.appendChild(row);
+            var ta = row.querySelector('textarea');
+            if (ta) {
+                ta.value = value || '';
+                ta.disabled = !editable;
+                if (!editable) {
+                    ta.setAttribute('placeholder', 'Rencana aksi hanya dapat diedit pada bulan berjalan.');
+                }
+            }
+            var removeBtn = row.querySelector('.ra-indikator-row__remove');
+            if (removeBtn) {
+                removeBtn.disabled = !editable;
+                removeBtn.addEventListener('click', function () {
+                    if (!editable) return;
+                    var rows = list.querySelectorAll('.ra-indikator-row');
+                    if (rows.length <= 1) {
+                        if (ta) ta.value = '';
+                        return;
+                    }
+                    row.remove();
+                    renumberAksiRows();
+                });
+            }
+            renumberAksiRows();
+            return ta;
+        }
+
+        function renderAksiRows(items, editable) {
+            var list = document.getElementById('raIndikatorList');
+            if (!list) return;
+            list.innerHTML = '';
+            var rows = (items && items.length) ? items : [{ id: '', text: '' }];
+            var first = null;
+            rows.forEach(function (item, idx) {
+                var ta = addAksiRow(item, editable);
+                if (idx === 0) first = ta;
+            });
+            return first;
+        }
+
+        var raAddBtn = document.getElementById('raAddBtn');
+        if (raAddBtn) {
+            raAddBtn.addEventListener('click', function () {
+                var ta = addAksiRow('', true);
+                if (ta) setTimeout(function () { ta.focus(); }, 50);
+            });
+        }
+
         window.openRencanaAksiModal = function (btn) {
             var raModal = document.getElementById('rencanaAksiModal');
             if (!raModal || !btn) return false;
@@ -811,14 +1074,25 @@ if ($mRT !== null) {
             var bln = parseInt(btn.getAttribute('data-bulan') || '0', 10);
             var thn = parseInt(btn.getAttribute('data-tahun') || '0', 10);
             var aksi = btn.getAttribute('data-aksi') || '';
+            var aksiItems = [];
+            try {
+                aksiItems = JSON.parse(btn.getAttribute('data-aksi-items') || '[]');
+            } catch (eItems) {
+                aksiItems = [];
+            }
+            if (!Array.isArray(aksiItems) || aksiItems.length === 0) {
+                aksiItems = parseAksiLines(aksi).map(function (line) {
+                    return { id: 0, text: line };
+                });
+            }
 
             var subEl = document.getElementById('rencanaAksiModalSubtitle');
             var rhkIdInput = document.getElementById('raRHKId');
-            var indInput = document.getElementById('raIndikator');
             var bulanLabel = document.getElementById('raBulanLabel');
             var historyList = document.getElementById('raHistoryList');
             var submitBtn = document.getElementById('raSubmitBtn');
             var infoCallout = document.getElementById('raInfoCallout');
+            var addBtn = document.getElementById('raAddBtn');
 
             if (subEl) subEl.textContent = nama;
             if (rhkIdInput) rhkIdInput.value = String(rhkId);
@@ -827,25 +1101,18 @@ if ($mRT !== null) {
             }
 
             var isBulanAktif = (bln === RA_BULAN_INI && thn === RA_TAHUN_INI);
-            if (indInput) {
-                indInput.value = aksi || '';
-                indInput.disabled = !isBulanAktif;
-                if (isBulanAktif) {
-                    indInput.setAttribute('placeholder', 'Tuliskan rencana aksi untuk bulan ini...');
-                } else {
-                    indInput.setAttribute('placeholder', 'Rencana aksi hanya dapat diedit pada bulan berjalan.');
-                }
-            }
+            var firstInput = renderAksiRows(aksiItems, isBulanAktif);
             if (submitBtn) submitBtn.disabled = !isBulanAktif;
+            if (addBtn) addBtn.style.display = isBulanAktif ? '' : 'none';
             if (infoCallout) {
                 if (isBulanAktif) {
                     infoCallout.classList.remove('md-callout--warning');
                     infoCallout.classList.add('md-callout--info');
-                    infoCallout.querySelector('div').innerHTML = 'Rencana Aksi hanya dapat diisi/diedit pada <strong>bulan berjalan</strong>. Riwayat bulan sebelumnya bersifat <strong>read-only</strong>.';
+                    infoCallout.querySelector('div').innerHTML = 'Bisa ditambah untuk bulan berjalan. Bulan sebelumnya tidak bisa diubah.';
                 } else {
                     infoCallout.classList.remove('md-callout--info');
                     infoCallout.classList.add('md-callout--warning');
-                    infoCallout.querySelector('div').innerHTML = 'RHK ini untuk periode <strong>' + (RA_NAMA_BULAN[bln] || '') + ' ' + thn + '</strong>. Rencana Aksi hanya dapat diedit pada bulan berjalan (' + (RA_NAMA_BULAN[RA_BULAN_INI] || '') + ' ' + RA_TAHUN_INI + ').';
+                    infoCallout.querySelector('div').innerHTML = 'Periode <strong>' + (RA_NAMA_BULAN[bln] || '') + ' ' + thn + '</strong>. Hanya bisa diubah pada ' + (RA_NAMA_BULAN[RA_BULAN_INI] || '') + ' ' + RA_TAHUN_INI + '.';
                 }
             }
 
@@ -859,20 +1126,24 @@ if ($mRT !== null) {
                         var isCurrent = (e.bulan === RA_BULAN_INI && e.tahun === RA_TAHUN_INI);
                         var badgeClass = isCurrent ? 'md-badge--success' : 'md-badge--subtle';
                         var icon = isCurrent ? 'bi bi-pencil-square' : 'bi bi-lock';
+                        var lines = parseAksiLines(e.indikator || '');
+                        var body = lines.length
+                            ? lines.map(function (line, i) {
+                                return '<div class="rhk-aksi-item"><strong>' + (i + 1) + '.</strong> ' + escapeHtml(line) + '</div>';
+                            }).join('')
+                            : '<div class="text-break small">-</div>';
                         html += '<div class="md-list md-list--bordered md-sp-2">' +
                             '<div class="d-flex align-items-center justify-content-between gap-2 mb-2 flex-wrap">' +
                             '<span class="md-badge ' + badgeClass + ' md-badge--pill md-badge--sm"><i class="' + icon + '"></i> ' + (RA_NAMA_BULAN[e.bulan] || '') + ' ' + e.tahun + '</span>' +
                             (isCurrent ? '<span class="md-badge md-badge--primary md-badge--pill md-badge--sm"><i class="bi bi-geo-alt"></i> Bulan Ini</span>' : '') +
-                            '</div>' +
-                            '<div class="text-break small">' + (e.indikator || '-') + '</div>' +
-                            '</div>';
+                            '</div>' + body + '</div>';
                     });
                     historyList.innerHTML = html;
                 }
             }
 
             (new bootstrap.Modal(raModal)).show();
-            if (indInput && isBulanAktif) setTimeout(function () { indInput.focus(); }, 250);
+            if (firstInput && isBulanAktif) setTimeout(function () { firstInput.focus(); }, 250);
             return false;
         };
 
@@ -899,4 +1170,4 @@ if ($mRT !== null) {
     })();
     </script>
 
-<?php $stmt->close(); require_once __DIR__ . '/../Views/layouts/footer.php'; ?>
+<?php require_once __DIR__ . '/../Views/layouts/footer.php'; ?>

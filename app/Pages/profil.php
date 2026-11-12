@@ -29,8 +29,13 @@ if (!function_exists('profil_hitung')) {
     }
 }
 
-$adaTabelRencanaAksi = profil_tabel_ada($mysqli, 'rencana_aksi');
-$adaTabelCapaian     = profil_tabel_ada($mysqli, 'rhk_bulanan_capaian');
+if (function_exists('asn_schema_is_current') && asn_schema_is_current()) {
+    $adaTabelRencanaAksi = true;
+    $adaTabelCapaian = true;
+} else {
+    $adaTabelRencanaAksi = profil_tabel_ada($mysqli, 'rencana_aksi');
+    $adaTabelCapaian = profil_tabel_ada($mysqli, 'rhk_bulanan_capaian');
+}
 
 $stmt = $mysqli->prepare('SELECT * FROM users WHERE id=? LIMIT 1');
 $stmt->bind_param('i', $uid); $stmt->execute();
@@ -79,6 +84,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt->bind_param('i', $uid); $stmt->execute();
             $user = $stmt->get_result()->fetch_assoc();
             $stmt->close();
+            if ($ok && is_array($user)) {
+                $_SESSION['asn_user'] = [
+                    'id' => (int)$uid,
+                    'nama' => (string)($user['nama'] ?? ''),
+                    'nip' => (string)($user['nip'] ?? ''),
+                    'jabatan' => (string)($user['jabatan'] ?? ''),
+                ];
+                $_SESSION['username'] = (string)($user['username'] ?? '');
+            }
         }
     } elseif (isset($_POST['ubah_password'])) {
         $old = $_POST['password_lama'] ?? '';
@@ -154,8 +168,7 @@ $totalSemuaData = $totalLaporan + $totalBukti + $totalRHK + $totalAksi + $totalC
 
 <div class="md-page-header">
     <div>
-        <h2 class="md-page-header__title"><i class="bi bi-person-badge"></i>Profil Pengguna</h2>
-        <p class="md-page-header__subtitle">Kelola data diri dan keamanan akun</p>
+        <h2 class="md-page-header__title"><i class="bi bi-person-badge"></i>Profil</h2>
     </div>
 </div>
 
@@ -178,7 +191,6 @@ $totalSemuaData = $totalLaporan + $totalBukti + $totalRHK + $totalAksi + $totalC
             <div class="md-card__header">
                 <div>
                     <h5 class="md-card__title"><i class="bi bi-person-vcard me-2"></i>Data Diri</h5>
-                    <p class="md-card__subtitle">Informasi identitas dan foto profil</p>
                 </div>
             </div>
             <div class="md-card__body">
@@ -289,7 +301,6 @@ $totalSemuaData = $totalLaporan + $totalBukti + $totalRHK + $totalAksi + $totalC
             <div class="md-card__header">
                 <div>
                     <h5 class="md-card__title"><i class="bi bi-shield-lock me-2"></i>Ubah Password</h5>
-                    <p class="md-card__subtitle">Gunakan kombinasi yang kuat dan mudah diingat</p>
                 </div>
             </div>
             <div class="md-card__body">
@@ -333,7 +344,6 @@ $totalSemuaData = $totalLaporan + $totalBukti + $totalRHK + $totalAksi + $totalC
             <div class="md-card__header">
                 <div>
                     <h5 class="md-card__title"><i class="bi bi-info-circle me-2"></i>Informasi Akun</h5>
-                    <p class="md-card__subtitle">Ringkasan status akun Anda</p>
                 </div>
             </div>
             <div class="md-card__body">
@@ -354,8 +364,7 @@ $totalSemuaData = $totalLaporan + $totalBukti + $totalRHK + $totalAksi + $totalC
     <div class="md-card__accent md-card__accent--danger"></div>
     <div class="md-card__header">
         <div>
-            <h5 class="md-card__title"><i class="bi bi-exclamation-octagon me-2"></i>Zona Berbahaya</h5>
-            <p class="md-card__subtitle">Hapus seluruh data laporan dan rencana kerja secara permanen</p>
+            <h5 class="md-card__title"><i class="bi bi-exclamation-octagon me-2"></i>Hapus Data</h5>
         </div>
     </div>
     <div class="md-card__body">
@@ -403,8 +412,7 @@ $totalSemuaData = $totalLaporan + $totalBukti + $totalRHK + $totalAksi + $totalC
                 <div class="modal-header">
                     <span class="md-icon-tile md-icon-tile--danger" aria-hidden="true"><i class="bi bi-exclamation-octagon"></i></span>
                     <div>
-                        <h5 class="md-modal__title" id="modalHapusSemuaLabel">Konfirmasi Hapus Semuanya</h5>
-                        <p class="md-modal__subtitle">Periksa ringkasan data sebelum melanjutkan</p>
+                        <h5 class="md-modal__title" id="modalHapusSemuaLabel">Hapus semua data</h5>
                     </div>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
                 </div>

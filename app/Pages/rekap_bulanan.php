@@ -96,6 +96,9 @@ $namaBulan = ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli'
 $labelBulan = $namaBulan[$bulan] . ' ' . $tahun;
 
 function ensure_rhk_schema_ready($mysqli) {
+    if (function_exists('asn_schema_is_current') && asn_schema_is_current()) {
+        return;
+    }
     $rhkCols = [];
     $rhkColsRes = $mysqli->query('DESCRIBE rencana_hasil_kerja');
     if ($rhkColsRes) {
@@ -143,6 +146,7 @@ ensure_rhk_schema_ready($mysqli);
 (function ($mysqli) {
     static $done = false;
     if ($done) return; $done = true;
+    if (function_exists('asn_schema_is_current') && asn_schema_is_current()) return;
     @$mysqli->query("CREATE TABLE IF NOT EXISTS rhk_bulanan_capaian (
         user_id INT NOT NULL,
         rhk_id INT NOT NULL,
@@ -190,14 +194,15 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && ($_POST['aksi'] ?? '') === 
 }
 
 $stmt = $mysqli->prepare('SELECT r.id AS rhk_id, r.nama_rhk, r.indikator,
+                                 ra.id AS rencana_aksi_id, ra.urutan AS ra_urutan,
                                  COALESCE(NULLIF(ra.indikator,\'\'), NULLIF(r.indikator,\'\'), r.nama_rhk) AS label_rencana_aksi,
                                  lh.id, lh.tanggal, lh.uraian_kegiatan, lh.jam_mulai, lh.jam_selesai, lh.jumlah_kegiatan, lh.hasil
                           FROM laporan_harian lh
                           LEFT JOIN rencana_hasil_kerja r ON lh.rhk_id = r.id
-                          LEFT JOIN rencana_aksi ra ON ra.rhk_id = r.id AND ra.bulan = ? AND ra.tahun = ?
+                          LEFT JOIN rencana_aksi ra ON ra.id = lh.rencana_aksi_id
                           WHERE lh.user_id = ? AND lh.tanggal BETWEEN ? AND ?
-                          ORDER BY r.nama_rhk ASC, lh.tanggal ASC');
-$stmt->bind_param('iiiss', $bulan, $tahun, $uid, $startDate, $endDate);
+                          ORDER BY r.nama_rhk ASC, ra.urutan ASC, ra.id ASC, lh.tanggal ASC');
+$stmt->bind_param('iss', $uid, $startDate, $endDate);
 $stmt->execute();
 $res = $stmt->get_result();
 $grouped = [];
@@ -220,26 +225,27 @@ while ($row = $res->fetch_assoc()) {
     if ($rhkIdI > 0 && !in_array($rhkIdI, $grouped[$keyL1]['rhk_ids'], true)) {
         $grouped[$keyL1]['rhk_ids'][] = $rhkIdI;
     }
-    $keyRA = trim((string)($row['label_rencana_aksi'] ?? ''));
-    if ($keyRA === '') {
-        $keyRA = trim((string)($row['indikator'] ?? ''));
-    }
-    if ($keyRA === '') {
-        $keyRA = trim((string)($row['nama_rhk'] ?? ''));
-    }
-    if ($keyRA === '') {
-        $keyRA = '-';
+    $raIdI = (int)($row['rencana_aksi_id'] ?? 0);
+    $keyRA = $raIdI > 0 ? 'ra-' . $raIdI : 'ra-0';
+    $namaAksi = trim((string)($row['label_rencana_aksi'] ?? ''));
+    if ($namaAksi === '') {
+        $namaAksi = $raIdI > 0 ? '-' : '(Tanpa rencana aksi)';
     }
     if (!isset($grouped[$keyL1]['rencana_aksi'][$keyRA])) {
         $grouped[$keyL1]['rencana_aksi'][$keyRA] = [
-            'name' => $keyRA,
-            'items' => []
+            'name' => $raIdI > 0 ? ra_display_name($namaAksi, $row['ra_urutan'] ?? 0) : '(Tanpa rencana aksi)',
+            'items' => [],
+            'urutan' => $raIdI > 0 ? (int)($row['ra_urutan'] ?? 0) : 0,
+            'id' => $raIdI
         ];
     }
     $grouped[$keyL1]['rencana_aksi'][$keyRA]['items'][] = $row;
     $grouped[$keyL1]['total']++;
 }
 $stmt->close();
+if (function_exists('ra_merge_month_groups')) {
+    ra_merge_month_groups($grouped, ra_list_for_month($mysqli, $uid, $bulan, $tahun), 'rencana_aksi', 'name');
+}
 
 /* ============================================================
    3) PRELOAD Capaian RHK untuk BULAN & TAHUN ini (semua group)
@@ -299,8 +305,8 @@ $previewPrintUrl = $isPreviewMode ? rekap_append_query($previewSourceUrl, ['view
 <?php
 $pdfPreview = [
     'active' => true,
-    'title' => 'Preview Rekap Kegiatan ASN',
-    'subtitle' => $previewSubtitle !== '' ? $previewSubtitle : 'Dokumen rekap siap ditinjau, dicetak, atau diunduh.',
+    'title' => 'Pratinjau Rekap',
+    'subtitle' => $previewSubtitle,
     'viewer_url' => $previewViewerUrl,
     'download_url' => $previewDownloadUrl,
     'print_url' => $previewPrintUrl
@@ -325,32 +331,34 @@ require __DIR__ . '/../Views/partial/pdf_preview_panel.php';
 </div>
 
 <div class="md-filter-bar md-mt-0">
-    <form method="GET" action="" class="w-100 md-filter-form">
-        <div class="md-field md-filter-form__field">
-            <label class="md-label">Bulan</label>
-            <div class="md-label-group">
-                <span class="md-label-group__icon"><i class="bi bi-calendar-month"></i></span>
-                <select name="bulan" id="filter-bulan" class="md-select md-label-group__text">
-                    <?php for ($b = 1; $b <= 12; $b++): ?>
-                        <option value="<?= $b ?>" <?= $bulan == $b ? 'selected' : '' ?>>
-                            <?= $namaBulan[$b] ?>
-                        </option>
-                    <?php endfor; ?>
-                </select>
+    <form method="GET" action="" class="md-filter-form md-filter-form--compact">
+        <div class="md-filter-form__period">
+            <div class="md-field md-filter-form__field md-filter-form__field--bulan">
+                <label class="md-label" for="filter-bulan">Bulan</label>
+                <div class="md-label-group">
+                    <span class="md-label-group__icon"><i class="bi bi-calendar-month"></i></span>
+                    <select name="bulan" id="filter-bulan" class="md-select md-label-group__text">
+                        <?php for ($b = 1; $b <= 12; $b++): ?>
+                            <option value="<?= $b ?>" <?= $bulan == $b ? 'selected' : '' ?>>
+                                <?= $namaBulan[$b] ?>
+                            </option>
+                        <?php endfor; ?>
+                    </select>
+                </div>
+            </div>
+            <div class="md-field md-filter-form__field md-filter-form__field--tahun">
+                <label class="md-label" for="filter-tahun">Tahun</label>
+                <div class="md-label-group">
+                    <span class="md-label-group__icon"><i class="bi bi-calendar-check"></i></span>
+                    <select name="tahun" id="filter-tahun" class="md-select md-label-group__text">
+                        <?php for ($y = (int)date('Y') - 5; $y <= (int)date('Y') + 1; $y++): ?>
+                            <option value="<?= $y ?>" <?= $tahun == $y ? 'selected' : '' ?>><?= $y ?></option>
+                        <?php endfor; ?>
+                    </select>
+                </div>
             </div>
         </div>
-        <div class="md-field md-filter-form__field md-filter-form__field--tahun">
-            <label class="md-label">Tahun</label>
-            <div class="md-label-group">
-                <span class="md-label-group__icon"><i class="bi bi-calendar-check"></i></span>
-                <select name="tahun" id="filter-tahun" class="md-select md-label-group__text">
-                    <?php for ($y = (int)date('Y') - 5; $y <= (int)date('Y') + 1; $y++): ?>
-                        <option value="<?= $y ?>" <?= $tahun == $y ? 'selected' : '' ?>><?= $y ?></option>
-                    <?php endfor; ?>
-                </select>
-            </div>
-        </div>
-        <div class="md-filter-form__actions align-self-end">
+        <div class="md-filter-form__actions">
             <noscript>
                 <button type="submit" class="md-btn md-btn--primary md-btn--sm">
                     <i class="bi bi-funnel"></i>Cari Data
@@ -372,8 +380,7 @@ $_onclickPdf = 'return openPreviewLaporan(' . json_encode($_pdfUrl, JSON_UNESCAP
     <div class="md-cta__group">
         <span class="md-cta__icon"><i class="bi bi-file-earmark-pdf"></i></span>
         <div class="md-cta__text">
-            <h5 class="md-cta__title">Cetak Dokumen Rekap Bulanan</h5>
-            <p class="md-cta__sub">Periode <?= htmlspecialchars($labelBulan) ?> — Download format PDF</p>
+            <h5 class="md-cta__title">Cetak PDF</h5>
         </div>
     </div>
     <a href="#" class="md-cta__btn" onclick='<?= htmlspecialchars($_onclickPdf, ENT_QUOTES, 'UTF-8') ?>'>
@@ -396,8 +403,7 @@ $_onclickPdf = 'return openPreviewLaporan(' . json_encode($_pdfUrl, JSON_UNESCAP
 <?php if (empty($grouped)): ?>
     <div class="md-empty">
         <div class="md-empty__icon"><i class="bi bi-calendar-x"></i></div>
-        <h5 class="md-empty__title">Tidak ada laporan pada periode ini</h5>
-        <p class="md-empty__desc">Belum ada data laporan kegiatan untuk bulan <?= htmlspecialchars($labelBulan) ?>. Silakan buat laporan harian terlebih dahulu.</p>
+        <h5 class="md-empty__title">Belum ada laporan bulan <?= htmlspecialchars($labelBulan) ?></h5>
         <button type="button" class="md-btn md-btn--primary" data-bs-toggle="modal" data-bs-target="#tambahLaporanModal">
             <i class="bi bi-plus-lg"></i>Buat Laporan Baru
         </button>
@@ -511,6 +517,13 @@ $_onclickPdf = 'return openPreviewLaporan(' . json_encode($_pdfUrl, JSON_UNESCAP
 
         <!-- === LIST KEGIATAN (md-list native, stacked per item) === -->
         <ul class="md-list md-sp-6">
+            <?php if ($countItemsRA === 0): ?>
+            <li class="md-list__item">
+                <div class="md-list__main">
+                    <p class="md-list__desc">Belum ada laporan pada rencana aksi ini.</p>
+                </div>
+            </li>
+            <?php endif; ?>
             <?php $noKeg = 1; foreach ($itemsRA as $row):
                 $mulai = substr((string)($row['jam_mulai'] ?? ''), 0, 5);
                 $selesai = substr((string)($row['jam_selesai'] ?? ''), 0, 5);
@@ -611,8 +624,7 @@ $_onclickPdf = 'return openPreviewLaporan(' . json_encode($_pdfUrl, JSON_UNESCAP
         if (!$foundAnyLampiran): ?>
             <div class="md-empty md-empty--sm">
                 <div class="md-empty__icon"><i class="bi bi-images"></i></div>
-                <h5 class="md-empty__title">Belum ada bukti dokumentasi</h5>
-                <p class="md-empty__desc">Tidak ada foto bukti yang diunggah pada periode ini.</p>
+                <h5 class="md-empty__title">Belum ada bukti</h5>
             </div>
         <?php else: ?>
             <ul class="md-list">
@@ -675,23 +687,13 @@ $_onclickPdf = 'return openPreviewLaporan(' . json_encode($_pdfUrl, JSON_UNESCAP
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
                 </div>
                 <div class="modal-body md-modal__body">
-                    <div class="md-form-tip md-mb-4">
-                        <span class="md-form-tip__icon" aria-hidden="true"><i class="bi bi-info-circle"></i></span>
-                        <div class="md-form-tip__text">
-                            Output / Hasil disimpan per Rencana Hasil Kerja (RHK) &amp; periode bulan aktif (<strong><?= htmlspecialchars($labelBulan) ?></strong>).
-                        </div>
-                    </div>
                     <div class="md-form-section">
                         <div class="md-form-section__title"><i class="bi bi-trophy" aria-hidden="true"></i> Capaian RHK</div>
                         <div class="md-field">
                             <label class="md-label md-label--req" for="cap_output">Isi Output / Hasil Capaian RHK</label>
                             <textarea name="output_hasil" id="cap_output" rows="7"
                                       class="md-textarea"
-                                      placeholder="Contoh:
-1. Total 150 jam tatap muka terlaksana 100% tanpa hambatan
-2. 32 siswa lulus ujian kompetensi kejuruan dengan nilai rata-rata 88,5
-3. 1 berkas laporan tahunan kegiatan PMM sudah dikirim ke atasan...
-Isi secara ringkas, jelas, dan terukur."></textarea>
+                                      placeholder="Output bulan ini"></textarea>
                         </div>
                     </div>
                 </div>
@@ -761,22 +763,9 @@ Isi secara ringkas, jelas, dan terukur."></textarea>
 /* Opsi Rencana Aksi untuk modal "Tambah Data Laporan Harian" (periode bulan/tahun aktif) */
 $today = (new DateTime())->format('Y-m-d');
 $listRHK = [];
-$__stmtRHK = $mysqli->prepare('SELECT DISTINCT r.id, TRIM(ra.indikator) AS label
-                             FROM rencana_hasil_kerja r
-                             INNER JOIN rencana_aksi ra ON ra.rhk_id = r.id AND ra.bulan = ? AND ra.tahun = ?
-                             WHERE r.user_id = ? AND (r.bulan = ? OR r.bulan = 0) AND r.tahun = ?
-                               AND NULLIF(TRIM(ra.indikator), \'\') IS NOT NULL
-                             ORDER BY label ASC, r.nama_rhk ASC, r.id DESC');
-if ($__stmtRHK) {
-    $__stmtRHK->bind_param('iiiii', $bulan, $tahun, $uid, $bulan, $tahun);
-    if ($__stmtRHK->execute()) {
-        $__resRHK = $__stmtRHK->get_result();
-        while ($__rowRHK = $__resRHK->fetch_assoc()) {
-            $listRHK[] = $__rowRHK;
-        }
-    }
-    $__stmtRHK->close();
-}
+$listRHK = function_exists('ra_options_for_period')
+    ? ra_options_for_period($mysqli, $uid, $bulan, $tahun)
+    : [];
 
 require __DIR__ . '/../Views/partial/modal_tambah_laporan.php';
 ?>

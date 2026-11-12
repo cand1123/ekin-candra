@@ -2,6 +2,8 @@
 require_once __DIR__ . '/../helpers/session.php';
 require_login();
 require_once dirname(__DIR__, 2) . '/app/Config/database.php';
+require_once __DIR__ . '/../helpers/rencana_aksi.php';
+ra_ensure_schema($mysqli);
 
 $renderPdf = isset($_GET['output']) && $_GET['output'] === 'pdf';
 $downloadPdf = $renderPdf && isset($_GET['download']) && $_GET['download'] === '1';
@@ -100,11 +102,13 @@ if ($mode === 'single') {
 
 $sql = "SELECT lh.id AS laporan_id, lh.tanggal, lh.jam_mulai, lh.jam_selesai,
                lh.uraian_kegiatan, lh.hasil, lh.jumlah_kegiatan,
-               COALESCE(rhk.nama_rhk, '-') AS nama_rhk
+               COALESCE(rhk.nama_rhk, '-') AS nama_rhk,
+               COALESCE(NULLIF(ra.indikator, ''), '') AS nama_aksi
         FROM laporan_harian lh
         LEFT JOIN rencana_hasil_kerja rhk ON lh.rhk_id = rhk.id
+        LEFT JOIN rencana_aksi ra ON ra.id = lh.rencana_aksi_id
         WHERE {$whereSql}
-        ORDER BY lh.tanggal ASC, lh.jam_mulai ASC";
+        ORDER BY lh.tanggal ASC, lh.jam_mulai ASC, ra.urutan ASC, lh.id ASC";
 
 $stmtLap = $mysqli->prepare($sql);
 if ($whereTypes && $whereParams) {
@@ -154,8 +158,10 @@ if ($mode === 'single' && isset($first['tanggal'])) {
     $tahun_laporan = (int)explode('-', $first['tanggal'])[0];
 }
 
-$logoPath = 'assets/images/logo_kemsos.png';
-$logoSrc  = file_exists(dirname(__DIR__, 2) . '/public/' . $logoPath) ? imgToBase64($logoPath) : '';
+$logoKiriPath = 'assets/images/sr-image.png';
+$logoKananPath = 'assets/images/logo_kemsos.png';
+$logoKiriSrc = file_exists(dirname(__DIR__, 2) . '/public/' . $logoKiriPath) ? imgToBase64($logoKiriPath) : '';
+$logoKananSrc = file_exists(dirname(__DIR__, 2) . '/public/' . $logoKananPath) ? imgToBase64($logoKananPath) : '';
 $ttdPath = 'assets/images/ttd-candra.png';
 $ttdSrc = file_exists(dirname(__DIR__, 2) . '/public/' . $ttdPath) ? imgToBase64($ttdPath) : '';
 
@@ -170,21 +176,27 @@ $stmtLap->close();
     <style>
         @page {
             size: A4 portrait;
-            margin: 12mm 12mm 14mm 12mm;
+            margin: 15mm 15mm 18mm 15mm;
         }
         @media print {
             .no-print { display: none !important; }
-            body { background: none; }
+            body { background: none; color: #222; }
             .page-break { margin-top: 0; }
-            @page { margin: 12mm 12mm 14mm 12mm; size: A4 portrait; }
+            @page { margin: 15mm 15mm 18mm 15mm; size: A4 portrait; }
             html, body { width: 100%; margin: 0; padding: 0; }
+            thead { display: table-header-group; }
+            tfoot { display: table-footer-group; }
+            h1, h2, h3, .title-laporan {
+                page-break-after: avoid;
+                break-after: avoid;
+            }
         }
         * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; box-sizing: border-box; }
         html, body { width: 100%; }
         body {
             font-family: Arial, Helvetica, sans-serif;
             font-size: 10pt;
-            color: #000;
+            color: #222;
             line-height: 1.35;
             margin: 0;
             padding: 0;
@@ -193,75 +205,107 @@ $stmtLap->close();
         }
         .page {
             width: 100%;
-            padding: 0 14px;
+            padding: 0;
+            margin: 0;
         }
         .page-break { page-break-before: always; break-before: page; margin-top: 0; }
         .header-container {
             text-align: center;
-            margin: 0 0 16px 0;
+            margin: 0 0 12px 0;
             width: 100%;
-            border-bottom: none;
-            padding: 10px 0;
             background-color: #D9D9D9;
+            border: 1px solid #D9D9D9;
+            padding: 10px 0;
+        }
+        .header-logos {
+            text-align: center;
+            margin: 0 0 6px 0;
+            padding: 0 12px;
+            font-size: 0;
+        }
+        .header-text {
+            text-align: center;
+            padding: 0 12px;
         }
         .logo-instansi {
-            width: 60px;
-            height: auto;
-            margin-bottom: 8px;
+            height: 52px;
+            width: auto;
+            max-width: 70px;
             display: inline-block;
+            margin: 0 12px;
+            vertical-align: middle;
         }
         .instansi-line {
             font-size: 11pt;
             font-weight: bold;
             text-transform: uppercase;
             letter-spacing: 0.3px;
-            line-height: 1.2;
+            line-height: 1.3;
+            margin: 0;
         }
         .unitkerja-line {
             font-size: 9.5pt;
-            margin-top: 4px;
+            margin: 3px 0 0 0;
             text-transform: uppercase;
-            line-height: 1.2;
+            line-height: 1.3;
         }
         .periode-laporan {
             font-size: 9.5pt;
-            margin-top: 8px;
-            line-height: 1.2;
-        }
-        .title-laporan {
-            font-size: 10.5pt;
-            font-weight: bold;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            line-height: 1.4;
-            margin: 8px auto 0 auto;
-            padding: 2px 0 6px 0;
-            display: inline-block;
-            position: relative;
-            white-space: nowrap;
-        }
-        .title-laporan::after {
-            content: "";
-            position: absolute;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            border-bottom: 1.5px solid #000;
-        }
-        .table-biodata {
-            margin: 14px 0 12px 0;
-            border-collapse: collapse;
-            border-spacing: 0;
-            font-size: 10pt;
-            width: 100%;
-        }
-        .table-biodata td {
-            padding: 1.5px 5px;
-            vertical-align: top;
+            margin-top: 3px;
             line-height: 1.3;
         }
-        .table-biodata td.label { width: 110px; padding-left: 0; }
-        .table-biodata td.separator { width: 12px; text-align: center; padding: 1.5px 0; }
+        .title-laporan {
+            font-size: 13pt;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 0.2px;
+            line-height: 1.3;
+            margin: 6px 0 0 0;
+            padding: 0;
+            display: block;
+            width: 100%;
+            border-bottom: none;
+            white-space: nowrap;
+            page-break-after: avoid;
+            break-after: avoid;
+        }
+        .table-biodata {
+            margin: 12px 0 12px 0;
+            border-collapse: collapse;
+            border-spacing: 0;
+            font-size: 10.5pt;
+            width: 100%;
+            color: #000;
+            border: 1px solid #000;
+        }
+        .table-biodata td {
+            padding: 2px 6px;
+            vertical-align: top;
+            line-height: 1.3;
+            border: none;
+        }
+        .table-biodata td.label {
+            width: 120px;
+            padding-right: 2px;
+            padding-left: 8px;
+            white-space: nowrap;
+        }
+        .table-biodata td.separator {
+            width: 12px;
+            text-align: center;
+            padding-left: 0;
+            padding-right: 6px;
+        }
+        .table-biodata td.value {
+            width: auto;
+            padding-right: 8px;
+        }
+        .table-biodata tr:first-child td {
+            padding-top: 5px;
+        }
+        .table-biodata tr:last-child td {
+            padding-bottom: 5px;
+        }
         .table-data {
             width: 100% !important;
             table-layout: fixed;
@@ -270,20 +314,53 @@ $stmtLap->close();
             margin: 5px 0 0 0;
             font-size: 9.5pt;
         }
+        .table-data thead {
+            display: table-header-group;
+        }
         .table-data th, .table-data td {
             border: 1px solid #000;
-            padding: 4px 5px;
+            padding: 6px 8px;
             vertical-align: top;
             word-wrap: break-word;
             overflow-wrap: break-word;
         }
+        .table-data col.col-no { width: 8%; }
+        .table-data col.col-tgl { width: 16%; }
+        .table-data col.col-doc { width: 42%; }
+        .table-data .col-no,
+        .table-data .col-tgl {
+            white-space: nowrap;
+            word-wrap: normal;
+            overflow-wrap: normal;
+            word-break: normal;
+            padding-left: 4px;
+            padding-right: 4px;
+        }
         .table-data th {
             font-weight: bold;
             text-align: center;
-            background-color: #fff;
+            background-color: #f3f4f6;
             page-break-inside: avoid;
+            text-transform: uppercase;
+            letter-spacing: 0;
+            vertical-align: middle;
+            white-space: nowrap;
+            word-wrap: normal;
+            overflow-wrap: normal;
+            word-break: normal;
         }
-        .table-data td.text-center { text-align: center; }
+        .table-data td.text-center,
+        .table-data td.col-center { text-align: center; }
+        .table-data td.text-end,
+        .table-data td.col-num { text-align: right; }
+        .table-data td.text-start,
+        .table-data td.col-text { text-align: left; }
+        .table-data tr.total td,
+        .table-data tr.grand-total td {
+            font-weight: bold;
+            background: #f8fafc;
+            border-bottom: 2px solid #000;
+        }
         .date-group {
             background: #f8f9fa;
             font-weight: bold;
@@ -324,10 +401,9 @@ $stmtLap->close();
         .clear { clear: both; }
         .bukti-list { margin: 0; padding-left: 18px; font-size: 9pt; }
         .bukti-list li { margin-bottom: 1px; }
+        /* Dompdf-safe block stack (audit §5 — avoid flex/grid) */
         .doc-grid {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 6px 6px;
+            display: block;
             margin: 0;
             padding: 0;
             width: 100%;
@@ -364,9 +440,10 @@ $stmtLap->close();
         }
         .doc-img-missing {
             height: 5.6cm;
-            display: flex;
-            align-items: center;
-            justify-content: center;
+            display: table-cell;
+            width: 100%;
+            text-align: center;
+            vertical-align: middle;
             color: #000;
             font-size: 8pt;
             font-style: italic;
@@ -429,28 +506,69 @@ $stmtLap->close();
     <?php endif; ?>
 
     <div class="header-container">
-        <?php if ($logoSrc): ?>
-            <img src="<?= $logoSrc ?>" alt="Logo" class="logo-instansi">
-        <?php endif; ?>
-        <div class="instansi-line"><?= htmlspecialchars($user['instansi']) ?></div>
-        <div class="unitkerja-line"><?= htmlspecialchars($user['unit_kerja']) ?></div>
-        <div class="title-laporan">LAPORAN HARIAN ASN P3K SEKOLAH RAKYAT</div>
+        <div class="header-logos">
+            <?php if ($logoKiriSrc): ?>
+                <img src="<?= $logoKiriSrc ?>" alt="Logo Sekolah Rakyat" class="logo-instansi">
+            <?php endif; ?>
+            <?php if ($logoKananSrc): ?>
+                <img src="<?= $logoKananSrc ?>" alt="Logo Kementerian Sosial" class="logo-instansi">
+            <?php endif; ?>
+        </div>
+        <div class="header-text">
+            <div class="instansi-line"><?= htmlspecialchars($user['instansi'] ?? '-') ?></div>
+            <div class="unitkerja-line"><?= htmlspecialchars($user['unit_kerja'] ?? '-') ?></div>
+            <div class="title-laporan">LAPORAN HARIAN ASN P3K SEKOLAH RAKYAT</div>
+        </div>
     </div>
 
-    <table class="table-biodata">
-        <tr><td class="label">Nama</td><td class="separator">:</td><td><?= htmlspecialchars($user['nama']) ?></td></tr>
-        <tr><td class="label">NIP</td><td class="separator">:</td><td><?= htmlspecialchars($user['nip']) ?></td></tr>
-        <tr><td class="label">Jabatan</td><td class="separator">:</td><td><?= htmlspecialchars($user['jabatan']) ?></td></tr>
-        <tr><td class="label">Unit Kerja</td><td class="separator">:</td><td><?= htmlspecialchars($user['unit_kerja']) ?></td></tr>
+    <table class="table-biodata" cellpadding="0" cellspacing="0">
+        <tr>
+            <td class="label">Nama</td>
+            <td class="separator">:</td>
+            <td class="value"><?= htmlspecialchars($user['nama'] ?? '-') ?></td>
+        </tr>
+        <tr>
+            <td class="label">NIP</td>
+            <td class="separator">:</td>
+            <td class="value"><?= htmlspecialchars($user['nip'] ?? '-') ?></td>
+        </tr>
+        <tr>
+            <td class="label">Jabatan</td>
+            <td class="separator">:</td>
+            <td class="value"><?= htmlspecialchars($user['jabatan'] ?? '-') ?></td>
+        </tr>
+        <tr>
+            <td class="label">Unit Kerja</td>
+            <td class="separator">:</td>
+            <td class="value"><?= htmlspecialchars($user['unit_kerja'] ?? '-') ?></td>
+        </tr>
     </table>
 
     <table class="table-data">
+        <colgroup>
+            <?php if ($mode === 'month'): ?>
+            <col class="col-no" width="8%" style="width:8%">
+            <col class="col-tgl" width="16%" style="width:16%">
+            <col width="34%" style="width:34%">
+            <col class="col-doc" width="42%" style="width:42%">
+            <?php else: ?>
+            <col class="col-no" width="8%" style="width:8%">
+            <col width="50%" style="width:50%">
+            <col class="col-doc" width="42%" style="width:42%">
+            <?php endif; ?>
+        </colgroup>
         <thead>
             <tr>
-                <th style="width: 5%;">No</th>
-                <?php if ($mode === 'month'): ?><th style="width: 15%;">Tanggal</th><?php endif; ?>
-                <th style="width: 40%;">Kegiatan</th>
-                <th style="width: 40%;">Dokumentasi</th>
+                <?php if ($mode === 'month'): ?>
+                <th class="col-no" width="8%" style="width:8%">NO</th>
+                <th class="col-tgl" width="16%" style="width:16%">TANGGAL</th>
+                <th width="34%" style="width:34%">KEGIATAN</th>
+                <th width="42%" style="width:42%">DOKUMENTASI</th>
+                <?php else: ?>
+                <th class="col-no" width="8%" style="width:8%">NO</th>
+                <th width="50%" style="width:50%">KEGIATAN</th>
+                <th width="42%" style="width:42%">DOKUMENTASI</th>
+                <?php endif; ?>
             </tr>
         </thead>
         <tbody>
@@ -460,11 +578,14 @@ $stmtLap->close();
                     $listBukti = $buktiMap[$lpid] ?? [];
                 ?>
                     <tr>
-                        <td class="text-center"><?= $no++ ?></td>
+                        <td class="text-center col-no"><?= $no++ ?></td>
                         <?php if ($mode === 'month'): ?>
-                            <td class="text-center"><?= (new DateTime($row['tanggal']))->format('d/m/Y') ?></td>
+                            <td class="text-center col-tgl"><?= (new DateTime($row['tanggal']))->format('d/m/Y') ?></td>
                         <?php endif; ?>
                         <td>
+                            <?php if (trim((string)($row['nama_aksi'] ?? '')) !== ''): ?>
+                                <div class="td-semibold"><?= htmlspecialchars(ra_clean_line($row['nama_aksi'])) ?></div>
+                            <?php endif; ?>
                             <?= nl2br(htmlspecialchars($row['uraian_kegiatan'])) ?>
                             <?php if (!empty($row['jumlah_kegiatan']) && (int)$row['jumlah_kegiatan'] > 1): ?>
                                 <br><small>Jumlah: <?= (int)$row['jumlah_kegiatan'] ?> kegiatan</small>
@@ -539,4 +660,7 @@ if ($renderPdf) {
     exit;
 }
 
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+header('Pragma: no-cache');
+header('Expires: 0');
 echo $__reportHtml;

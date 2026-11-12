@@ -124,6 +124,45 @@ function asn_pg_connect_error($value = null)
     return $error;
 }
 
+function asn_on_vercel()
+{
+    return getenv('VERCEL') === '1' || (isset($_SERVER['VERCEL']) && (string)$_SERVER['VERCEL'] === '1');
+}
+
+function asn_schema_stamp_path()
+{
+    $dir = dirname(__DIR__, 2) . '/storage';
+    if (!is_dir($dir)) {
+        @mkdir($dir, 0755, true);
+    }
+    if (is_dir($dir) && is_writable($dir)) {
+        return $dir . '/schema.version';
+    }
+    return sys_get_temp_dir() . '/asn-candra-schema.version';
+}
+
+function asn_schema_is_current()
+{
+    $path = asn_schema_stamp_path();
+    if (!is_file($path)) {
+        return false;
+    }
+    return trim((string)@file_get_contents($path)) === '5';
+}
+
+function asn_schema_mark_current()
+{
+    @file_put_contents(asn_schema_stamp_path(), '5');
+}
+
+function asn_asset_href($webPath)
+{
+    $webPath = ltrim(str_replace('\\', '/', (string)$webPath), '/');
+    $full = dirname(__DIR__, 2) . '/public/' . $webPath;
+    $ver = is_file($full) ? (string)filemtime($full) : '1';
+    return $webPath . '?v=' . $ver;
+}
+
 function asn_pg_connect()
 {
     static $db = null;
@@ -149,9 +188,21 @@ function asn_pg_connect()
         . ' user=' . asn_conn_escape($cfg['username'])
         . ' password=' . asn_conn_escape($cfg['password'])
         . ' sslmode=' . asn_conn_escape($cfg['sslmode'])
-        . ' connect_timeout=10'
-        . ' options=' . asn_conn_escape('-c search_path=public');
-    $link = @pg_connect($conn);
+        . ' connect_timeout=8'
+        . ' options=' . asn_conn_escape('-c search_path=public -c TimeZone=Asia/Jakarta');
+    $link = false;
+    if (!asn_on_vercel() && function_exists('pg_pconnect')) {
+        $link = @pg_pconnect($conn);
+    }
+    if (!$link) {
+        $link = @pg_connect($conn);
+    }
+    if ($link && function_exists('pg_connection_status') && pg_connection_status($link) !== PGSQL_CONNECTION_OK) {
+        @pg_connection_reset($link);
+        if (pg_connection_status($link) !== PGSQL_CONNECTION_OK) {
+            $link = @pg_connect($conn);
+        }
+    }
     if (!$link) {
         $failed = true;
         $last = error_get_last();
@@ -159,7 +210,6 @@ function asn_pg_connect()
         asn_pg_connect_error($message);
         return false;
     }
-    @pg_query($link, "SET TIME ZONE 'Asia/Jakarta'");
     $db = $link;
     return $db;
 }
@@ -198,11 +248,20 @@ if (!$db) {
     exit;
 }
 
-@pg_query($db, 'CREATE TABLE IF NOT EXISTS public.php_sessions (
-    id VARCHAR(128) PRIMARY KEY,
-    data TEXT NOT NULL,
-    expires_at TIMESTAMPTZ NOT NULL
-)');
-@pg_query($db, 'CREATE INDEX IF NOT EXISTS idx_php_sessions_expires ON public.php_sessions (expires_at)');
+if (asn_on_vercel() && !asn_schema_is_current()) {
+    @pg_query($db, 'CREATE TABLE IF NOT EXISTS public.php_sessions (
+        id VARCHAR(128) PRIMARY KEY,
+        data TEXT NOT NULL,
+        expires_at TIMESTAMPTZ NOT NULL
+    )');
+    @pg_query($db, 'CREATE INDEX IF NOT EXISTS idx_php_sessions_expires ON public.php_sessions (expires_at)');
+}
 
 $mysqli = new AsnMysqli($db);
+
+if (!asn_schema_is_current()) {
+    if (!function_exists('ra_ensure_schema')) {
+        require_once dirname(__DIR__) . '/helpers/rencana_aksi.php';
+    }
+    ra_ensure_schema($mysqli);
+}

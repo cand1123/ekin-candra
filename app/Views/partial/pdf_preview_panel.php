@@ -134,5 +134,5 @@ if ($__pdfPrintUrl === '') {
     </div>
 </section>
 <?php if ($__pdfViewerUrl !== ''): ?>
-<script defer src="assets/vendor/pdfjs/pdf.min.js?v=<?= time() ?>"></script>
+<script defer src="<?= asn_asset_href('assets/vendor/pdfjs/pdf.min.js') ?>"></script>
 <?php endif; ?>

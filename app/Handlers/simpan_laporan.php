@@ -2,6 +2,8 @@
 require_once dirname(__DIR__) . '/helpers/session.php';
 require_login();
 require_once dirname(__DIR__, 2) . '/app/Config/database.php';
+require_once dirname(__DIR__) . '/helpers/rencana_aksi.php';
+ra_ensure_schema($mysqli);
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Location: laporan_harian.php');
@@ -13,14 +15,63 @@ $aksi = $_POST['aksi'] ?? 'tambah';
 $laporan_id = (int)($_POST['laporan_id'] ?? 0);
 
 $tanggal = $_POST['tanggal'] ?? '';
-$rhk_id = (int)($_POST['rhk_id'] ?? 0);
+$rencana_aksi_id = (int)($_POST['rencana_aksi_id'] ?? 0);
+$rhk_dari_form = (int)($_POST['rhk_id'] ?? 0);
 $uraian = trim($_POST['uraian_kegiatan'] ?? '');
 $jam_mulai = $_POST['jam_mulai'] ?? '00:00';
 $jam_selesai = $_POST['jam_selesai'] ?? '00:00';
 $jumlah = max(1, (int)($_POST['jumlah_kegiatan'] ?? 1));
 $hasil = trim($_POST['hasil'] ?? '');
 
-if (empty($tanggal) || $rhk_id <= 0 || empty($uraian)) {
+$rhk_id = 0;
+if (preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)$tanggal)) {
+    $dtAksi = DateTime::createFromFormat('Y-m-d', (string)$tanggal);
+    if ($dtAksi) {
+        $bulanAksi = (int)$dtAksi->format('n');
+        $tahunAksi = (int)$dtAksi->format('Y');
+        if ($rencana_aksi_id > 0) {
+            $stmtAksi = $mysqli->prepare('SELECT ra.id, ra.rhk_id
+                                          FROM rencana_aksi ra
+                                          INNER JOIN rencana_hasil_kerja r ON r.id = ra.rhk_id
+                                          WHERE ra.id = ? AND r.user_id = ? AND ra.bulan = ? AND ra.tahun = ?
+                                          LIMIT 1');
+            if ($stmtAksi) {
+                $stmtAksi->bind_param('iiii', $rencana_aksi_id, $uid, $bulanAksi, $tahunAksi);
+                $stmtAksi->execute();
+                $rowAksi = $stmtAksi->get_result()->fetch_assoc();
+                $stmtAksi->close();
+                if ($rowAksi) {
+                    $rhk_id = (int)$rowAksi['rhk_id'];
+                    $rencana_aksi_id = (int)$rowAksi['id'];
+                } else {
+                    $rencana_aksi_id = 0;
+                }
+            }
+        } elseif ($rhk_dari_form > 0) {
+            $stmtAksi = $mysqli->prepare('SELECT ra.id, ra.rhk_id
+                                          FROM rencana_aksi ra
+                                          INNER JOIN rencana_hasil_kerja r ON r.id = ra.rhk_id
+                                          WHERE ra.rhk_id = ? AND r.user_id = ? AND ra.bulan = ? AND ra.tahun = ?
+                                          ORDER BY ra.urutan ASC, ra.id ASC');
+            if ($stmtAksi) {
+                $stmtAksi->bind_param('iiii', $rhk_dari_form, $uid, $bulanAksi, $tahunAksi);
+                $stmtAksi->execute();
+                $resAksi = $stmtAksi->get_result();
+                $rowsAksi = [];
+                while ($rowAksi = $resAksi->fetch_assoc()) {
+                    $rowsAksi[] = $rowAksi;
+                }
+                $stmtAksi->close();
+                if (count($rowsAksi) === 1) {
+                    $rhk_id = (int)$rowsAksi[0]['rhk_id'];
+                    $rencana_aksi_id = (int)$rowsAksi[0]['id'];
+                }
+            }
+        }
+    }
+}
+
+if (empty($tanggal) || $rhk_id <= 0 || $rencana_aksi_id <= 0 || empty($uraian)) {
     if ($aksi === 'edit' && $laporan_id > 0) {
         header('Location: edit_laporan.php?id=' . $laporan_id . '&error=1');
     } else {
@@ -104,16 +155,16 @@ $uploadErrors = [];
 $uploadedCount = 0;
 try {
     if ($aksi === 'edit' && $laporan_id > 0) {
-        $stmt = $mysqli->prepare('UPDATE laporan_harian SET rhk_id=?, tanggal=?, uraian_kegiatan=?, jam_mulai=?, jam_selesai=?, jumlah_kegiatan=?, hasil=? WHERE id=? AND user_id=?');
-        $stmt->bind_param('issssiisi', $rhk_id, $tanggal, $uraian, $jam_mulai, $jam_selesai, $jumlah, $hasil, $laporan_id, $uid);
+        $stmt = $mysqli->prepare('UPDATE laporan_harian SET rhk_id=?, rencana_aksi_id=?, tanggal=?, uraian_kegiatan=?, jam_mulai=?, jam_selesai=?, jumlah_kegiatan=?, hasil=? WHERE id=? AND user_id=?');
+        $stmt->bind_param('iissssisii', $rhk_id, $rencana_aksi_id, $tanggal, $uraian, $jam_mulai, $jam_selesai, $jumlah, $hasil, $laporan_id, $uid);
         if (!$stmt->execute()) {
             throw new Exception('Gagal memperbarui data: ' . $stmt->error);
         }
         $stmt->close();
         $newId = $laporan_id;
     } else {
-        $stmt = $mysqli->prepare('INSERT INTO laporan_harian (user_id, rhk_id, tanggal, uraian_kegiatan, jam_mulai, jam_selesai, jumlah_kegiatan, hasil) VALUES (?,?,?,?,?,?,?,?)');
-        $stmt->bind_param('iissssis', $uid, $rhk_id, $tanggal, $uraian, $jam_mulai, $jam_selesai, $jumlah, $hasil);
+        $stmt = $mysqli->prepare('INSERT INTO laporan_harian (user_id, rhk_id, rencana_aksi_id, tanggal, uraian_kegiatan, jam_mulai, jam_selesai, jumlah_kegiatan, hasil) VALUES (?,?,?,?,?,?,?,?,?)');
+        $stmt->bind_param('iiissssis', $uid, $rhk_id, $rencana_aksi_id, $tanggal, $uraian, $jam_mulai, $jam_selesai, $jumlah, $hasil);
         if (!$stmt->execute()) {
             throw new Exception('Gagal menyimpan data: ' . $stmt->error);
         }
@@ -253,7 +304,7 @@ try {
     }
 
     $mysqli->commit();
-    $params = ['status' => 'sukses'];
+    $params = ['status' => 'sukses', 'tanggal' => $tanggal];
     if ($uploadedCount > 0) $params['up_ok'] = $uploadedCount;
     if (!empty($uploadErrors)) {
         $params['up_warn'] = 1;
@@ -264,7 +315,7 @@ try {
 
 } catch (Exception $e) {
     $mysqli->rollback();
-    $params = ['error' => 2, 'msg' => $e->getMessage()];
+    $params = ['error' => 2, 'msg' => $e->getMessage(), 'tanggal' => $tanggal];
     if ($uploadedCount > 0) $params['up_ok'] = $uploadedCount;
     if (!empty($uploadErrors)) {
         $params['up_warn'] = 1;
@@ -272,6 +323,7 @@ try {
     }
     if ($aksi === 'edit' && $laporan_id > 0) {
         $params['id'] = $laporan_id;
+        unset($params['tanggal']);
         header('Location: edit_laporan.php?' . http_build_query($params));
     } else {
         $params['tambah'] = 1; /* buka kembali modal Tambah Laporan di halaman daftar */

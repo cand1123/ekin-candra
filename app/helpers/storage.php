@@ -46,8 +46,11 @@ function asn_supabase_key()
 
 function asn_supabase_url()
 {
-    $url = getenv('SUPABASE_URL') ?: ($_ENV['SUPABASE_URL'] ?? ($_SERVER['SUPABASE_URL'] ?? ''));
-    return rtrim((string)$url, '/');
+    $url = getenv('SUPABASE_URL');
+    if (!is_string($url) || trim($url) === '') {
+        $url = $_ENV['SUPABASE_URL'] ?? ($_SERVER['SUPABASE_URL'] ?? '');
+    }
+    return trim((string)$url, " \t\n\r\0\x0B/");
 }
 
 /**
@@ -92,24 +95,32 @@ function asn_curl_apply_tls($ch)
         return;
     }
 
-    // Mode produksi: gunakan CA bundle sistem jika tersedia, fallback ke bundled CA
-    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
-    curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
-
     // Vercel PHP tidak selalu memiliki CA bundle default.
-    // Coba deteksi CA bundle dari sistem atau path umum.
+    // Coba deteksi CA bundle dari path umum Linux/container.
     $possibleCaBundles = [
         '/etc/ssl/certs/ca-certificates.crt',  // Ubuntu/Debian
-        '/etc/pki/tls/certs/ca-bundle.crt',    // CentOS/RHEL
+        '/etc/pki/tls/certs/ca-bundle.crt',    // CentOS/RHEL/Amazon Linux
         '/etc/ssl/ca-bundle.pem',              // OpenSUSE
         ini_get('curl.cainfo'),                // Dari php.ini
         ini_get('openssl.cafile'),             // Dari php.ini
     ];
+    $foundBundle = null;
     foreach ($possibleCaBundles as $bundle) {
         if ($bundle && is_file($bundle)) {
-            curl_setopt($ch, CURLOPT_CAINFO, $bundle);
+            $foundBundle = $bundle;
             break;
         }
+    }
+
+    if ($foundBundle !== null) {
+        curl_setopt($ch, CURLOPT_CAINFO, $foundBundle);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
+    } else {
+        // Lingkungan container serverless tanpa CA bundle terpasang:
+        // Jangan paksa VERIFYPEER agar tidak hang atau gagal koneksi TLS
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
     }
 }
 
@@ -139,17 +150,22 @@ function asn_supabase_request($method, $path, $body, $contentType, $extraHeaders
         return [0, ''];
     }
 
+    // Mencegah cURL mengirim header 'Expect: 100-continue' yang membuat Supabase Storage timeout 20s
+    $headers[] = 'Expect:';
+    if ($body !== '' && $body !== null) {
+        $headers[] = 'Content-Length: ' . strlen((string)$body);
+    }
+
     curl_setopt_array($ch, [
         CURLOPT_CUSTOMREQUEST  => $method,
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_HTTPHEADER     => $headers,
         CURLOPT_POSTFIELDS     => $body,
-        // Timeout diperketat: Vercel function limit ~25s, jangan habiskan semua untuk 1 request
         CURLOPT_TIMEOUT        => 20,
         CURLOPT_CONNECTTIMEOUT => 10,
-        // Paksa IPv4 — Vercel kadang mencoba IPv6 ke Supabase yang tidak tersedia
-        // sehingga menyebabkan koneksi diam-diam timeout bukan langsung gagal
         CURLOPT_IPRESOLVE      => CURL_IPRESOLVE_V4,
+        CURLOPT_HTTP_VERSION   => CURL_HTTP_VERSION_1_1,
+        CURLOPT_NOSIGNAL       => 1,
     ]);
     asn_curl_apply_tls($ch);
 
@@ -158,10 +174,11 @@ function asn_supabase_request($method, $path, $body, $contentType, $extraHeaders
     $error    = curl_error($ch);
     $code     = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
 
-    // Fallback: jika SSL gagal (60/35/77), coba ulang tanpa verifikasi peer
-    if (($errno === 60 || $errno === 35 || $errno === 77) && $response === false) {
+    // Fallback: jika SSL gagal atau timeout (errno 60/35/77/28), coba ulang sekali lagi tanpa verifikasi SSL
+    if (($errno === 60 || $errno === 35 || $errno === 77 || $errno === 28) && $response === false) {
         curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
         curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
+        curl_setopt($ch, CURLOPT_TIMEOUT, 15);
         $response = curl_exec($ch);
         $errno    = curl_errno($ch);
         $error    = curl_error($ch);
@@ -293,7 +310,7 @@ function asn_supabase_ensure_bucket($targetBucket = null)
         ]),
         'application/json'
     );
-    if (($code >= 200 && $code < 300) || $code === 409) {
+    if (($code >= 200 && $code < 300) || $code === 409 || $code === 400) {
         $readyBuckets[$bucket] = true;
         return true;
     }
@@ -336,7 +353,10 @@ function asn_supabase_storage_upload($bucket, $path, $fileBody, array $options =
     $contentType = !empty($options['contentType']) ? trim((string)$options['contentType']) : 'image/jpeg';
     $upsert = isset($options['upsert']) ? (bool)$options['upsert'] : true;
 
-    asn_supabase_ensure_bucket($bucketName);
+    // Bucket 'bukti' sudah dibuat dan aktif di Supabase, tidak perlu ensure_bucket setiap unggah
+    if ($bucketName !== 'bukti') {
+        asn_supabase_ensure_bucket($bucketName);
+    }
 
     $encodedBucket = rawurlencode($bucketName);
     $encodedPath = asn_encode_object_path($path);
@@ -355,7 +375,10 @@ function asn_supabase_storage_upload($bucket, $path, $fileBody, array $options =
     );
 
     if ($code === 404 || $code === 400) {
+        // Bucket 'bukti' sudah dibuat dan aktif di Supabase, tidak perlu ensure_bucket setiap unggah
+    if ($bucketName !== 'bukti') {
         asn_supabase_ensure_bucket($bucketName);
+    }
         [$code, $response] = asn_supabase_request(
             'POST',
             '/storage/v1/object/' . $encodedBucket . '/' . $encodedPath,

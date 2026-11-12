@@ -953,18 +953,21 @@ textarea.form-control {
     color: var(--asn-text);
 }
 .modal-header .btn-close {
-    background-color: transparent;
+    box-sizing: border-box;
+    background-color: #fff;
+    background-size: 12px;
     border: 1px solid var(--asn-border);
+    border-radius: 8px;
     width: 32px;
     height: 32px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     padding: 0;
-    opacity: 0.8;
-    filter: brightness(0.3);
+    opacity: 1;
+    filter: none;
 }
-.modal-header .btn-close:hover { opacity: 1; filter: brightness(0); border-color: var(--asn-danger); }
+.modal-header .btn-close:hover { opacity: 1; filter: none; background-color: #f3f4f6; border-color: var(--asn-danger); }
 
 .modal-body { padding: 1.25rem; }
 .modal-footer {
@@ -2795,7 +2798,7 @@ input[type="date"].md-input::-moz-calendar-picker-indicator { color: transparent
     outline: 0;
     border-color: var(--md-primary);
     background: #FFFFFF;
-    box-shadow: 0 0 0 3px rgba(71, 121, 199, 0.12);
+    box-shadow: 0 0 0 3px rgba(29, 107, 69, 0.16);
 }
 
 .md-input:disabled,
@@ -2815,7 +2818,7 @@ input[type="date"].md-input::-moz-calendar-picker-indicator { color: transparent
     color: var(--md-text) !important;
     opacity: 0.95;
     cursor: progress !important;
-    box-shadow: 0 0 0 3px rgba(71, 121, 199, 0.10) !important;
+    box-shadow: 0 0 0 3px rgba(29, 107, 69, 0.12) !important;
 }
 .md-select.is-loading {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%234779C7' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3E%3C/svg%3E") !important;
@@ -2977,11 +2980,7 @@ input[type="date"].md-input::-moz-calendar-picker-indicator { color: transparent
        bg: var(--md-bg-elevated), padding 16 20, border soft.
    ------------------------------------------------------------ */
 .md-filter-bar {
-    display: flex;
-    align-items: stretch;
-    justify-content: flex-start;
-    gap: var(--md-sp-3);
-    flex-wrap: wrap;
+    display: block;
     background: var(--md-bg-elevated);
     border: 1px solid var(--md-border);
     box-shadow: 0 1px 2px 0 rgba(15,23,42,0.04), 0 1px 3px 0 rgba(15,23,42,0.03);
@@ -3001,7 +3000,6 @@ input[type="date"].md-input::-moz-calendar-picker-indicator { color: transparent
     flex-wrap: wrap;
 }
 
-/* Tinggi INPUT SERAGAM 38px untuk semua field filter (align baseline rapih) */
 .md-filter-form .md-input,
 .md-filter-form .md-select {
     height: 38px;
@@ -3011,31 +3009,30 @@ input[type="date"].md-input::-moz-calendar-picker-indicator { color: transparent
     font-size: var(--md-fs-base);
 }
 
-/* Inline filter FORM di dalam md-filter-bar: form jadi horizontal flex langsung, TIDAK ADA SCROLL */
-.md-filter-bar form.w-100.md-filter-form {
-    display: flex;
-    align-items: flex-end;
-    justify-content: flex-start;
-    gap: var(--md-sp-3);
-    flex-wrap: nowrap;
-    overflow-x: hidden;
-    overflow-y: visible;
+.md-filter-bar .md-filter-form,
+.md-filter-bar form.md-filter-form {
+    display: grid;
+    grid-template-columns: auto minmax(180px, 1fr) auto;
+    align-items: end;
+    gap: var(--md-sp-3) var(--md-sp-4);
     width: 100%;
+    margin: 0;
     padding: 0;
-    -webkit-overflow-scrolling: auto;
-    scrollbar-width: none;
 }
-.md-filter-bar form.w-100.md-filter-form::-webkit-scrollbar { display: none !important; width: 0; height: 0; }
+
+.md-filter-form__period {
+    display: grid;
+    grid-template-columns: minmax(150px, 180px) minmax(130px, 160px) minmax(100px, 120px);
+    gap: var(--md-sp-3);
+    align-items: end;
+    min-width: 0;
+}
 
 .md-filter-form__field {
     display: flex;
     flex-direction: column;
     margin-bottom: 0;
-    flex-grow: 0;
-    flex-shrink: 1;
     min-width: 0;
-    flex-basis: auto;
-    max-width: 100%;
 }
 .md-filter-form__field .md-label {
     font-size: var(--md-fs-xs);
@@ -3043,104 +3040,266 @@ input[type="date"].md-input::-moz-calendar-picker-indicator { color: transparent
     letter-spacing: 0.2px;
     margin-bottom: 6px;
     color: var(--md-text-sub);
+    white-space: nowrap;
 }
-/* (1) TANGGAL — basis 200px, max 230px, min 180px (tidak boleh sempit banget) */
-.md-filter-form__field:first-child { flex-basis: 200px; max-width: 230px; min-width: 180px; }
-/* (2) BULAN — basis 160px, max 185px, min 145px */
-.md-filter-form__field:not(:first-child):not(.md-filter-form__field--tahun):not(.md-filter-form__field--search) {
-    flex-basis: 160px;
-    max-width: 185px;
-    min-width: 145px;
+.md-filter-form__field .md-label-group {
+    width: 100%;
+    min-width: 0;
 }
-/* (3) TAHUN — basis 125px, max 145px, min 115px (4 digit + chevron) */
-.md-filter-form__field--tahun { flex-basis: 125px; max-width: 145px; min-width: 115px; }
-/* (4) PENCARIAN — flex grow 1, MIN WIDTH 320px (tidak boleh kepotong placeholder panjang) */
-.md-filter-form__field--search { flex-grow: 1; flex-shrink: 1; flex-basis: 360px; min-width: 320px; max-width: 100%; }
 
-/* Separator "ATAU" — PILL soft (bukan cuma teks ngambang) */
-.md-filter-form__sep {
-    flex-shrink: 0;
-    line-height: 38px;
-    align-self: end;
-    margin-bottom: 0;
-    padding: 0 14px;
-    height: 38px;
-    min-width: 56px;
-    max-width: 56px;
-    text-align: center;
-    justify-content: center !important;
-    align-items: center;
-    background: var(--md-bg);
-    border: 1px dashed var(--md-border-strong);
-    color: var(--md-text-muted);
-    font-weight: 600;
-    font-size: var(--md-fs-xs);
-    letter-spacing: 0.6px;
-    text-transform: lowercase;
+.md-filter-form__field--search {
+    min-width: 0;
 }
-.md-filter-form__sep::before { content: "/"; display: none; }
-.md-filter-form__sep::after { content: ""; display: none; }
 
 .md-filter-form__actions {
     display: flex;
-    align-items: flex-end;
+    align-items: center;
     gap: var(--md-sp-2);
     flex-wrap: nowrap;
     flex-shrink: 0;
     padding-bottom: 0;
-    margin-top: 0 !important;
-    min-width: 275px;
-    max-width: 320px;
+    margin: 0;
 }
-.md-filter-bar form.w-100.md-filter-form label.md-label {
-    white-space: nowrap;
+
+.md-filter-form__sep { display: none; }
+
+.md-filter-form--compact {
+    grid-template-columns: auto auto;
+    justify-content: start;
+}
+.md-filter-form--compact .md-filter-form__period {
+    grid-template-columns: minmax(140px, 180px) minmax(100px, 120px);
+}
+
+.md-filter-bar--day {
+    padding: var(--md-sp-3) var(--md-sp-4);
+}
+.md-filter-form--date-only {
+    grid-template-columns: minmax(280px, 1fr) auto;
+    justify-content: stretch;
+    align-items: center;
+    gap: var(--md-sp-3) var(--md-sp-4);
+}
+.md-day-picker {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    align-items: stretch;
+    min-width: 0;
+    width: 100%;
+    max-width: 520px;
+    background: var(--primary-50);
+    border: 1px solid var(--md-border-strong);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.85);
     overflow: hidden;
-    text-overflow: ellipsis;
 }
-/* Desktop ≥992px: PASTI 1 BARIS, TANPA SCROLL, lebar field proporsional */
-@media (min-width: 992px) {
-    .md-filter-bar form.w-100.md-filter-form {
-        flex-wrap: nowrap;
-        overflow-x: hidden !important;
-        overflow-y: visible;
-    }
-    .md-filter-form__field:first-child { flex-basis: 220px; max-width: 245px; min-width: 190px; } /* Tanggal */
-    .md-filter-form__field:not(:first-child):not(.md-filter-form__field--tahun):not(.md-filter-form__field--search) {
-        flex-basis: 170px; max-width: 195px; min-width: 150px; /* Bulan */
-    }
-    .md-filter-form__field--tahun { flex-basis: 130px; max-width: 150px; min-width: 115px; } /* Tahun */
-    .md-filter-form__field--search { flex-basis: auto; flex-grow: 1; min-width: 340px; } /* Pencarian fill sisa, TIDAK kepotong placeholder */
-    .md-filter-form__actions { flex-wrap: nowrap; min-width: 290px; }
+.md-day-picker__nav {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--md-secondary-text);
+    background: var(--md-bg-elevated);
+    border: 0;
+    border-right: 1px solid var(--md-border);
+    text-decoration: none;
+    font-size: 1.15rem;
+    transition: background-color 140ms ease, color 140ms ease;
 }
-/* Tablet ≤991.98px: IZINKAN WRAP 2 baris, TAPI TIDAK ADA SCROLL HORIZONTAL */
-@media (max-width: 991.98px) {
+.md-day-picker__nav:last-child {
+    border-right: 0;
+    border-left: 1px solid var(--md-border);
+}
+.md-day-picker__nav:hover {
+    background: var(--md-secondary);
+    color: var(--md-primary-600);
+}
+.md-day-picker__main {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--md-sp-3);
+    min-width: 0;
+    padding: 10px 14px;
+    cursor: pointer;
+    margin: 0;
+}
+.md-day-picker__icon {
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--md-primary);
+    color: var(--md-primary-on);
+    font-size: 1.05rem;
+}
+.md-day-picker__copy {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+}
+.md-day-picker__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: var(--md-text-sub);
+}
+.md-day-picker__pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 7px;
+    background: var(--md-secondary);
+    color: var(--md-secondary-text);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+}
+.md-day-picker__day {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--md-text);
+    line-height: 1.25;
+}
+.md-day-picker__date {
+    font-size: var(--md-fs-sm);
+    color: var(--md-text-muted);
+    line-height: 1.3;
+}
+.md-day-picker__input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    cursor: pointer;
+    z-index: 2;
+}
+.md-day-picker__main:hover {
+    background: rgba(29, 107, 69, 0.08);
+}
+.md-filter-form--date-only .md-filter-form__actions {
+    align-items: center;
+}
+.md-list-day-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--md-sp-3);
+    flex-wrap: wrap;
+    margin-top: var(--md-sp-3);
+    padding: var(--md-sp-2) 0;
+}
+.md-list-day-nav .md-btn {
+    gap: 6px;
+}
+
+@media (max-width: 1199.98px) {
+    .md-filter-bar .md-filter-form,
+    .md-filter-bar form.md-filter-form {
+        grid-template-columns: 1fr auto;
+    }
+    .md-filter-form__period {
+        grid-column: 1 / -1;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .md-filter-form__field--search {
+        grid-column: 1;
+    }
+    .md-filter-form__actions {
+        grid-column: 2;
+        justify-content: flex-end;
+    }
+    .md-filter-form--compact {
+        grid-template-columns: 1fr auto;
+        align-items: end;
+    }
+    .md-filter-form--compact .md-filter-form__period {
+        grid-column: auto;
+        grid-template-columns: minmax(140px, 200px) minmax(100px, 130px);
+    }
+    .md-filter-form--compact .md-filter-form__actions {
+        grid-column: auto;
+    }
+    .md-filter-form--date-only {
+        grid-template-columns: 1fr;
+    }
+    .md-filter-form--date-only .md-day-picker,
+    .md-filter-form--date-only .md-filter-form__actions {
+        grid-column: auto;
+        max-width: none;
+        width: 100%;
+    }
+    .md-filter-form--date-only .md-filter-form__actions {
+        justify-content: flex-end;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .md-day-picker {
+        grid-template-columns: 40px minmax(0, 1fr) 40px;
+    }
+    .md-day-picker__main {
+        padding: 10px 12px;
+        gap: var(--md-sp-2);
+    }
+    .md-day-picker__icon {
+        width: 36px;
+        height: 36px;
+        font-size: 0.95rem;
+    }
+    .md-list-day-nav {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .md-list-day-nav .md-btn {
+        justify-content: center;
+    }
+}
+
+@media (max-width: 767.98px) {
     .md-filter-bar {
         padding: var(--md-sp-4);
     }
-    .md-filter-bar form.w-100.md-filter-form {
-        flex-wrap: wrap;
+    .md-filter-bar .md-filter-form,
+    .md-filter-bar form.md-filter-form {
+        grid-template-columns: 1fr;
         gap: var(--md-sp-3);
-        overflow-x: hidden !important;
     }
-    .md-filter-form__field {
-        min-width: 145px;
-        flex-basis: calc(50% - 8px);
-        flex-shrink: 1;
+    .md-filter-form__period {
+        grid-column: auto;
+        grid-template-columns: 1fr 1fr;
     }
-    .md-filter-form__field:first-child { flex-basis: calc(50% - 8px); max-width: none; min-width: 145px; }
-    .md-filter-form__field:not(:first-child):not(.md-filter-form__field--tahun):not(.md-filter-form__field--search) {
-        flex-basis: calc(50% - 8px); max-width: none; min-width: 145px;
+    .md-filter-form__field--tanggal {
+        grid-column: 1 / -1;
     }
-    .md-filter-form__field--tahun { flex-basis: calc(50% - 8px); max-width: none; min-width: 145px; }
-    .md-filter-form__field--search { flex-basis: 100%; min-width: 100%; flex-grow: 1; flex-shrink: 0; }
-    .md-filter-form__actions { min-width: auto; width: 100%; justify-content: flex-end; flex-wrap: wrap; }
-    .md-filter-form__sep { display: none !important; }
+    .md-filter-form__field--search,
+    .md-filter-form__actions {
+        grid-column: auto;
+        width: 100%;
+    }
+    .md-filter-form__actions {
+        justify-content: stretch;
+    }
+    .md-filter-form__actions .md-btn {
+        flex: 1 1 auto;
+        justify-content: center;
+    }
 }
-/* Mobile ≤ 575.98px: 2 kolom filter, search 1 kolom penuh, actions kanan */
+
 @media (max-width: 575.98px) {
-    .md-filter-form__field { min-width: calc(50% - 0.375rem); flex-basis: calc(50% - 0.375rem); }
-    .md-filter-form__field--search { flex-basis: 100%; min-width: 100%; }
-    .md-filter-form__actions { width: 100%; justify-content: flex-end; flex-wrap: wrap; }
+    .md-filter-form__period {
+        grid-template-columns: 1fr;
+    }
+    .md-filter-form__field--tanggal {
+        grid-column: auto;
+    }
 }
 
 /* ------------------------------------------------------------
@@ -3265,6 +3424,68 @@ input[type="date"].md-input::-moz-calendar-picker-indicator { color: transparent
     letter-spacing: 0.04em;
     text-transform: uppercase;
     opacity: 0.95;
+}
+
+/* Compact list — baris ringkas untuk laporan harian */
+.md-list--compact .md-list__item {
+    align-items: center;
+    gap: var(--md-sp-3);
+    padding: var(--md-sp-3) var(--md-sp-4);
+}
+.md-list--compact .md-list__trailing-date {
+    min-width: 44px;
+    padding: 6px 2px;
+}
+.md-list--compact .md-list__trailing-day {
+    font-size: var(--md-fs-md);
+}
+.md-list--compact .md-list__row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--md-sp-2);
+}
+.md-list--compact .md-list__title {
+    margin: 0;
+    font-size: var(--md-fs-base);
+    line-height: 1.35;
+}
+.md-list--compact .md-list__desc {
+    margin-top: 2px;
+    -webkit-line-clamp: 1;
+    font-size: var(--md-fs-xs);
+    line-height: 1.4;
+}
+.md-list--compact .md-list__meta {
+    margin-top: 4px;
+    gap: 6px;
+    color: var(--md-text-muted);
+    font-size: var(--md-fs-xs);
+}
+.md-list--compact .md-list__meta-link {
+    color: var(--md-primary);
+    text-decoration: none;
+    font-weight: 600;
+}
+.md-list--compact .md-list__meta-link:hover {
+    text-decoration: underline;
+}
+.md-list--compact .md-list__actions {
+    padding-top: 0;
+    gap: 2px;
+}
+.md-list--compact .md-btn-icon {
+    width: 32px;
+    height: 32px;
+    font-size: 14px;
+}
+.md-list--compact .md-btn-icon--danger {
+    color: var(--md-danger-text);
+}
+.md-list--compact .md-btn-icon--danger:hover {
+    background: var(--md-danger-bg);
+    border-color: transparent;
+    color: var(--md-danger-text);
 }
 
 /* Lampiran gambar bukti kegiatan — thumbnail responsif */
@@ -3537,18 +3758,51 @@ input[type="date"].md-input::-moz-calendar-picker-indicator { color: transparent
     gap: var(--md-sp-3);
 }
 .md-modal .btn-close {
+    box-sizing: border-box;
     width: 34px;
     height: 34px;
-    background-color: var(--md-bg);
+    padding: 0;
+    background-color: #fff;
+    background-size: 12px;
     border: 1px solid var(--md-border);
+    border-radius: 10px;
     opacity: 1;
-    filter: brightness(0.3);
-    transition: background-color 150ms ease, filter 150ms ease;
+    filter: none;
+    transition: background-color 150ms ease, border-color 150ms ease;
 }
 .md-modal .btn-close:hover {
-    background-color: var(--md-bg-elevated);
-    filter: brightness(0);
+    background-color: #f3f4f6;
+    filter: none;
     border-color: var(--md-primary);
+}
+
+/* Sheet modal (Tambah Laporan) — shared structure; mobile layout in legacy-responsive.css */
+.md-modal--sheet .md-modal__form {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    height: 100%;
+}
+.md-modal--sheet .md-modal__handle {
+    display: none;
+}
+.md-modal--sheet .md-modal__eyebrow {
+    margin: 0 0 2px;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    color: var(--md-text-muted);
+    line-height: 1.2;
+}
+.md-modal--sheet .md-modal__heading {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+.md-modal--sheet .md-modal__header--sheet {
+    position: relative;
+}
+.md-modal--sheet .md-modal__cta {
+    letter-spacing: 0.02em;
 }
 
 /* Info panel tip di form modal (hanya 1, BUKAN info panel 3 lapis) */
@@ -4130,6 +4384,20 @@ input[type="date"].md-input::-moz-calendar-picker-indicator { color: transparent
     font-style: italic;
     font-size: var(--md-fs-xs);
 }
+.ra-indikator-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--md-sp-3);
+}
+.ra-indikator-row {
+    margin-bottom: 0;
+    padding: var(--md-sp-3);
+    border: 1px solid var(--md-border);
+    background: var(--md-bg);
+}
+.ra-indikator-row .md-textarea {
+    width: 100%;
+}
 .rhk-btn {
     display: inline-flex;
     align-items: center;
@@ -4539,7 +4807,7 @@ input[type="date"].md-input::-moz-calendar-picker-indicator { color: transparent
 .md-upload:focus-visible {
     outline: 0;
     border-color: var(--md-primary);
-    box-shadow: 0 0 0 3px rgba(71, 121, 199, 0.12);
+    box-shadow: 0 0 0 3px rgba(29, 107, 69, 0.16);
 }
 .md-upload__icon {
     font-size: var(--md-fs-3xl);
@@ -4593,4 +4861,375 @@ input[type="date"].md-input::-moz-calendar-picker-indicator { color: transparent
 }
 
 /* End of MD DESIGN SYSTEM v=MD-REVAMP-2 (ADD-ON FINAL) */
+
+/* ============================================================
+   MOBILE BOTTOM SHEET — #tambahLaporanModal (clean, no scrollbar)
+   ============================================================ */
+@media (max-width: 767.98px) {
+    #tambahLaporanModal.md-modal--sheet {
+        padding: 0 !important;
+        align-items: flex-end !important;
+    }
+
+    #tambahLaporanModal.md-modal--sheet .modal-dialog,
+    #tambahLaporanModal.md-modal--sheet .md-modal__dialog {
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        height: min(96vh, 100dvh);
+        max-height: min(96vh, 100dvh);
+        align-items: flex-end !important;
+        min-height: 0 !important;
+        transform: none;
+    }
+
+    #tambahLaporanModal.md-modal--sheet.show .modal-dialog,
+    #tambahLaporanModal.md-modal--sheet.showing .modal-dialog {
+        transform: none;
+    }
+
+    #tambahLaporanModal.md-modal--sheet .modal-content {
+        border: 0 !important;
+        border-radius: 22px 22px 0 0 !important;
+        box-shadow: 0 -8px 32px rgba(15, 23, 42, 0.14) !important;
+        height: 100%;
+        max-height: min(96vh, 100dvh);
+        overflow: hidden;
+        background: #fff;
+    }
+
+    #tambahLaporanModal.md-modal--sheet .md-modal__form {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        max-height: min(96vh, 100dvh);
+        min-height: 0;
+    }
+
+    #tambahLaporanModal.md-modal--sheet .modal-header,
+    #tambahLaporanModal.md-modal--sheet .md-modal__header--sheet {
+        flex-shrink: 0;
+        flex-wrap: wrap;
+        align-items: flex-start !important;
+        gap: 0.35rem 0.75rem !important;
+        padding: 0.65rem 1.15rem 0.85rem !important;
+        border-bottom: 0 !important;
+        background: #fff !important;
+    }
+
+    #tambahLaporanModal.md-modal--sheet .md-modal__handle {
+        display: block;
+        width: 40px;
+        height: 4px;
+        border-radius: 999px;
+        background: #D6DEEA;
+        margin: 0 auto 0.55rem;
+        flex: 0 0 100%;
+    }
+
+    #tambahLaporanModal.md-modal--sheet .md-modal__tile {
+        display: none !important;
+    }
+
+    #tambahLaporanModal.md-modal--sheet .md-modal__eyebrow {
+        font-size: 11.5px !important;
+        color: var(--md-text-muted) !important;
+    }
+
+    #tambahLaporanModal.md-modal--sheet .md-modal__title {
+        font-size: 1.35rem !important;
+        font-weight: 700 !important;
+        letter-spacing: -0.02em !important;
+        margin: 0 !important;
+        line-height: 1.2 !important;
+        color: var(--md-text) !important;
+    }
+
+    #tambahLaporanModal.md-modal--sheet .md-modal__subtitle {
+        display: none !important;
+    }
+
+    #tambahLaporanModal.md-modal--sheet .btn-close {
+        width: 36px !important;
+        height: 36px !important;
+        margin: 0 !important;
+        border-radius: 999px !important;
+        border: 0 !important;
+        background-color: var(--md-bg) !important;
+        box-shadow: var(--md-shadow-xs);
+    }
+
+    #tambahLaporanModal.md-modal--sheet .modal-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto !important;
+        overflow-x: hidden;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+        padding: 0.35rem 1.15rem 1.1rem !important;
+        background: #fff !important;
+    }
+    #tambahLaporanModal.md-modal--sheet .modal-body::-webkit-scrollbar {
+        display: none;
+        width: 0;
+        height: 0;
+    }
+
+    #tambahLaporanModal.md-modal--sheet .md-form-section {
+        margin-bottom: 1.15rem;
+    }
+    #tambahLaporanModal.md-modal--sheet .md-form-section + .md-form-section {
+        margin-top: 0.25rem;
+        padding-top: 0.85rem;
+        border-top: 1px solid #EEF2F7;
+    }
+    #tambahLaporanModal.md-modal--sheet .md-form-section__title {
+        font-size: 12px !important;
+        font-weight: 600 !important;
+        color: var(--md-text-muted) !important;
+        letter-spacing: 0.01em;
+        margin-bottom: 0.75rem !important;
+    }
+    #tambahLaporanModal.md-modal--sheet .md-form-section__title i {
+        color: var(--md-secondary-text);
+        opacity: 0.85;
+    }
+
+    #tambahLaporanModal.md-modal--sheet .md-label {
+        font-size: 12px !important;
+        font-weight: 500 !important;
+        color: var(--md-text-muted) !important;
+        margin-bottom: 0.4rem !important;
+    }
+
+    #tambahLaporanModal.md-modal--sheet .md-label-group,
+    #tambahLaporanModal.md-modal--sheet .md-input,
+    #tambahLaporanModal.md-modal--sheet .md-select,
+    #tambahLaporanModal.md-modal--sheet .md-textarea {
+        border: 1px solid #EEF2F7 !important;
+        border-radius: 12px !important;
+        background: #fff !important;
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05) !important;
+    }
+    #tambahLaporanModal.md-modal--sheet .md-label-group {
+        overflow: hidden;
+    }
+    #tambahLaporanModal.md-modal--sheet .md-label-group__icon {
+        background: transparent !important;
+        color: var(--md-secondary-text) !important;
+        border: 0 !important;
+    }
+    #tambahLaporanModal.md-modal--sheet .md-label-group__text,
+    #tambahLaporanModal.md-modal--sheet .md-input,
+    #tambahLaporanModal.md-modal--sheet .md-select {
+        min-height: 46px !important;
+        border: 0 !important;
+        box-shadow: none !important;
+        background: transparent !important;
+    }
+    #tambahLaporanModal.md-modal--sheet .md-textarea {
+        min-height: 110px !important;
+        padding: 12px 14px !important;
+    }
+    #tambahLaporanModal.md-modal--sheet .md-input:focus,
+    #tambahLaporanModal.md-modal--sheet .md-select:focus,
+    #tambahLaporanModal.md-modal--sheet .md-textarea:focus,
+    #tambahLaporanModal.md-modal--sheet .md-label-group:focus-within {
+        border-color: var(--md-secondary-hi) !important;
+        box-shadow: 0 2px 12px rgba(29, 107, 69, 0.16) !important;
+    }
+
+    #tambahLaporanModal.md-modal--sheet .md-upload {
+        border-radius: 12px !important;
+        border-style: dashed !important;
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+        background: #F8FAFD !important;
+    }
+
+    #tambahLaporanModal.md-modal--sheet .modal-footer,
+    #tambahLaporanModal.md-modal--sheet .md-modal__footer--sheet {
+        flex-shrink: 0;
+        flex-direction: column-reverse !important;
+        align-items: stretch !important;
+        justify-content: stretch !important;
+        gap: 0.55rem !important;
+        padding: 0.85rem 1.15rem calc(0.95rem + env(safe-area-inset-bottom, 0px)) !important;
+        border-top: 0 !important;
+        background: #fff !important;
+        box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.05);
+    }
+    #tambahLaporanModal.md-modal--sheet .md-modal__cta,
+    #tambahLaporanModal.md-modal--sheet .modal-footer .md-btn--primary {
+        width: 100% !important;
+        justify-content: center !important;
+        min-height: 48px !important;
+        border-radius: 12px !important;
+        border: 0 !important;
+        background: var(--md-secondary) !important;
+        color: var(--md-secondary-text) !important;
+        box-shadow: none !important;
+        font-weight: 700 !important;
+        font-size: 13.5px !important;
+        letter-spacing: 0.04em !important;
+        text-transform: uppercase;
+    }
+    #tambahLaporanModal.md-modal--sheet .md-modal__cta:hover,
+    #tambahLaporanModal.md-modal--sheet .modal-footer .md-btn--primary:hover {
+        background: var(--md-secondary-hi) !important;
+        color: var(--md-primary-600) !important;
+    }
+    #tambahLaporanModal.md-modal--sheet .modal-footer .md-btn--ghost {
+        width: 100% !important;
+        justify-content: center !important;
+        min-height: 42px !important;
+        border-radius: 12px !important;
+        border: 0 !important;
+        background: transparent !important;
+        color: var(--md-text-muted) !important;
+        box-shadow: none !important;
+        font-weight: 500 !important;
+    }
+}
+
+/* ============================================================
+   REPORT / PRINT AUDIT HELPERS
+   Alignment, wrapping, empty state, chrome hide on print
+   ============================================================ */
+
+.col-text,
+.md-table td.col-text,
+.table td.col-text {
+    text-align: left;
+}
+
+.col-num,
+.md-table td.col-num,
+.table td.col-num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.col-center,
+.md-table td.col-center,
+.table td.col-center,
+.table td.col-date,
+.table td.col-status,
+.table td.col-id {
+    text-align: center;
+}
+
+.table td.col-wrap,
+.md-table td.col-wrap {
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    word-break: break-word;
+    white-space: normal;
+}
+
+.table tr.total td,
+.table tr.grand-total td,
+.md-table tr.total td,
+.md-table tr.grand-total td {
+    font-weight: 700;
+    background: #f8fafc;
+    border-top: 2px solid #cbd5e1;
+    border-bottom: 2px solid #1e293b;
+}
+
+.md-empty--table {
+    display: block;
+    width: 100%;
+    padding: 28px 16px;
+    text-align: center;
+    color: #334155;
+}
+
+.md-empty--table .md-empty__title {
+    margin: 0 0 6px;
+    color: #0f172a;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.md-empty--table .md-empty__desc {
+    margin: 0;
+    color: #64748b;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+@media print {
+    .md-bottom-nav,
+    .md-fab,
+    .dash-bottom-nav,
+    .dash-floating-pill,
+    .md-filter-bar,
+    .md-filter-form,
+    .md-page-actions,
+    .no-print,
+    .table-actions,
+    .btn,
+    .md-btn {
+        display: none !important;
+    }
+
+    .md-card,
+    .md-panel,
+    .card {
+        box-shadow: none !important;
+        border: 1px solid #ccc !important;
+        background: #fff !important;
+    }
+
+    .md-table,
+    .table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+    }
+
+    .md-table thead,
+    .table thead {
+        display: table-header-group;
+    }
+
+    .md-table th,
+    .md-table td,
+    .table th,
+    .table td {
+        padding: 6px 8px !important;
+        border: 1px solid #ccc !important;
+        color: #222 !important;
+        vertical-align: top;
+        word-wrap: break-word;
+        overflow-wrap: break-word;
+    }
+
+    .md-table thead th,
+    .table thead th {
+        background: #f3f4f6 !important;
+        font-weight: 700;
+    }
+
+    .md-section__title,
+    .md-card__title,
+    h1, h2, h3, h4, h5, h6 {
+        color: #222 !important;
+        break-after: avoid;
+        page-break-after: avoid;
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    .md-empty,
+    .md-empty--table {
+        color: #222 !important;
+    }
+
+    .md-empty__desc {
+        color: #444 !important;
+    }
+}
 

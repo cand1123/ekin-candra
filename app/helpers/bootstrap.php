@@ -61,3 +61,8 @@ if (!function_exists('e')) {
         return htmlspecialchars($str ?? '', ENT_QUOTES, 'UTF-8');
     }
 }
+
+require_once __DIR__ . '/rencana_aksi.php';
+if (isset($mysqli) && $mysqli) {
+    ra_ensure_schema($mysqli);
+}

@@ -211,8 +211,10 @@ $kepala_nip = $_POST['kepala_nip'] ?? "198104082010011015";
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0f172a">
     <title>Laporan Perjalanan Dinas - Presisi Tanda Tangan</title>
+    <link rel="icon" type="image/png" href="<?= function_exists('asn_asset_href') ? asn_asset_href('assets/images/favicon-64.png') : 'assets/images/favicon-64.png' ?>">
     <style>
         * { box-sizing: border-box; }
         body {
@@ -322,10 +324,10 @@ $kepala_nip = $_POST['kepala_nip'] ?? "198104082010011015";
             min-height: 1.1cm;
         }
 
-        .btn-add { background: #059669; color: white; border: none; padding: 8px 14px; font-size: 12px; border-radius: 6px; cursor: pointer; width: 100%; }
+        .btn-add { background: #1d6b45; color: white; border: none; padding: 8px 14px; font-size: 12px; border-radius: 6px; cursor: pointer; width: 100%; }
         .btn-remove { background: #ef4444; color: white; border: none; padding: 4px 8px; font-size: 11px; border-radius: 4px; cursor: pointer; }
-        .btn-submit { background: #2563eb; color: #fff; border: none; padding: 12px 20px; font-size: 14px; border-radius: 8px; cursor: pointer; width: 100%; }
-        .btn-print { background: #2563eb; color: white; border: none; padding: 8px 18px; font-size: 13px; border-radius: 6px; cursor: pointer; }
+        .btn-submit { background: #1d6b45; color: #fff; border: none; padding: 12px 20px; font-size: 14px; border-radius: 8px; cursor: pointer; width: 100%; }
+        .btn-print { background: #1d6b45; color: white; border: none; padding: 8px 18px; font-size: 13px; border-radius: 6px; cursor: pointer; }
 
         .header-actions { display: flex; align-items: center; gap: 10px; }
         .btn-ghost { background: transparent; color: #ffffff; border: 1px solid rgba(255,255,255,0.4); padding: 8px 14px; font-size: 13px; border-radius: 6px; cursor: pointer; }
@@ -638,6 +640,122 @@ $kepala_nip = $_POST['kepala_nip'] ?? "198104082010011015";
             word-break: break-word;
         }
 
+        .m-back,
+        .m-switch { display: none; }
+
+        @media (max-width: 900px) {
+            body {
+                background: #f8fafc;
+            }
+
+            .m-back {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                color: #e2e8f0;
+                font-size: 13px;
+                font-weight: 600;
+                text-decoration: none;
+            }
+
+            .header-bar {
+                position: sticky;
+                top: 0;
+                z-index: 20;
+                flex-direction: column;
+                align-items: stretch;
+                gap: 10px;
+                padding: calc(12px + env(safe-area-inset-top, 0px)) 14px 12px;
+            }
+
+            .header-bar h1 {
+                font-size: 16px;
+                line-height: 1.35;
+            }
+
+            .header-actions {
+                display: grid;
+                grid-template-columns: 1fr;
+            }
+
+            .header-actions .btn-ghost { display: none; }
+
+            .btn-print,
+            .btn-submit,
+            .btn-add {
+                min-height: 44px;
+                font-size: 14px;
+            }
+
+            .m-switch {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 6px;
+                padding: 4px;
+                border-radius: 12px;
+                background: rgba(255, 255, 255, 0.08);
+            }
+
+            .m-switch button {
+                min-height: 40px;
+                border: 0;
+                border-radius: 9px;
+                background: transparent;
+                color: #cbd5e1;
+                font-size: 13px;
+                font-weight: 650;
+                cursor: pointer;
+            }
+
+            .m-switch button.is-on {
+                background: #ffffff;
+                color: #0f172a;
+            }
+
+            .main-container {
+                display: block;
+                height: auto;
+                padding: 0;
+                gap: 0;
+            }
+
+            .form-section,
+            .preview-section {
+                height: calc(100dvh - 168px);
+                min-height: 320px;
+                border-radius: 0;
+                box-shadow: none;
+            }
+
+            body[data-pane="form"] .preview-section { display: none; }
+            body[data-pane="preview"] .form-section { display: none; }
+
+            .form-section { padding: 16px 14px 28px; }
+            .preview-section { padding: 12px 0 24px; }
+
+            .preview-stack {
+                width: 100%;
+                min-width: 0;
+                align-items: center;
+            }
+
+            .paper {
+                width: 210mm;
+                max-width: none;
+                zoom: 0.46;
+                margin: 0 auto 12px;
+            }
+
+            .form-group input,
+            .form-group textarea,
+            .form-group select {
+                font-size: 16px;
+            }
+
+            .date-range { flex-wrap: wrap; }
+            .date-range input[type="date"] { min-width: 140px; }
+        }
+
         @media print {
             body {
                 padding: 0;
@@ -646,14 +764,16 @@ $kepala_nip = $_POST['kepala_nip'] ?? "198104082010011015";
                 -webkit-print-color-adjust: exact;
                 print-color-adjust: exact;
             }
-            .header-bar, .form-section { display: none !important; }
-            .preview-section { background: none; padding: 0; overflow: visible; display: block; }
+            .header-bar, .form-section, .m-back, .m-switch { display: none !important; }
+            .preview-section,
+            body[data-pane] .preview-section { background: none; padding: 0; overflow: visible; display: block !important; }
             .main-container { display: block; padding: 0; height: auto; }
             .preview-stack { display: block; }
             /* Geometri cetak disamakan dengan pratinjau:
                margin @page (15/20/20/20) menggantikan padding .paper di layar,
                sehingga area isi sama persis (170mm) dan tidak memicu penskalaan printer. */
             .paper {
+                zoom: 1;
                 box-shadow: none;
                 border: none;
                 width: auto;
@@ -667,10 +787,15 @@ $kepala_nip = $_POST['kepala_nip'] ?? "198104082010011015";
         }
     </style>
 </head>
-<body>
+<body data-pane="form">
 
 <div class="header-bar">
-    <h1>Laporan Perjalanan Dinas - Format Baku Tanda Tangan</h1>
+    <a class="m-back" href="dashboard.php">← Beranda</a>
+    <h1>Laporan Perjalanan Dinas</h1>
+    <div class="m-switch" role="tablist" aria-label="Panel perjalanan dinas">
+        <button type="button" id="paneForm" class="is-on" onclick="setMobilePane('form')">Isi Data</button>
+        <button type="button" id="panePreview" onclick="setMobilePane('preview')">Pratinjau</button>
+    </div>
     <div class="header-actions">
         <button type="button" class="btn-ghost" id="toggleFormBtn" onclick="toggleFormPanel()">
             <span id="toggleFormLabel">Sembunyikan Form</span>
@@ -734,7 +859,7 @@ $kepala_nip = $_POST['kepala_nip'] ?? "198104082010011015";
                     <?php foreach ($petugas_list as $index => $p): ?>
                     <div class="petugas-box">
                         <div class="petugas-header">
-                            <span style="font-weight: bold; font-size: 12px; color: #2563eb;">Petugas #<span class="petugas-index"><?= $index + 1; ?></span></span>
+                            <span style="font-weight: bold; font-size: 12px; color: #1d6b45;">Petugas #<span class="petugas-index"><?= $index + 1; ?></span></span>
                             <?php if ($index > 0): ?>
                                 <button type="button" class="btn-remove" onclick="removePetugas(this)">Hapus</button>
                             <?php endif; ?>
@@ -799,7 +924,7 @@ $kepala_nip = $_POST['kepala_nip'] ?? "198104082010011015";
                     <?php foreach ($dokumentasi_list as $index => $dokumentasi): ?>
                     <div class="petugas-box">
                         <div class="petugas-header">
-                            <span style="font-weight: bold; font-size: 12px; color: #2563eb;">Dokumentasi #<span class="dokumentasi-index"><?= $index + 1; ?></span></span>
+                            <span style="font-weight: bold; font-size: 12px; color: #1d6b45;">Dokumentasi #<span class="dokumentasi-index"><?= $index + 1; ?></span></span>
                             <?php if ($index > 0): ?>
                                 <button type="button" class="btn-remove" onclick="removeDokumentasi(this)">Hapus</button>
                             <?php endif; ?>
@@ -1014,6 +1139,14 @@ $kepala_nip = $_POST['kepala_nip'] ?? "198104082010011015";
 </div>
 
 <script>
+function setMobilePane(pane) {
+    document.body.dataset.pane = pane === 'preview' ? 'preview' : 'form';
+    var formBtn = document.getElementById('paneForm');
+    var previewBtn = document.getElementById('panePreview');
+    if (formBtn) formBtn.classList.toggle('is-on', document.body.dataset.pane === 'form');
+    if (previewBtn) previewBtn.classList.toggle('is-on', document.body.dataset.pane === 'preview');
+}
+
 function toggleFormPanel() {
     const container = document.querySelector('.main-container');
     const label = document.getElementById('toggleFormLabel');
@@ -1033,7 +1166,7 @@ function addPetugas() {
     box.className = 'petugas-box';
     box.innerHTML = `
         <div class="petugas-header">
-            <span style="font-weight: bold; font-size: 12px; color: #2563eb;">Petugas #<span class="petugas-index">${count}</span></span>
+            <span style="font-weight: bold; font-size: 12px; color: #1d6b45;">Petugas #<span class="petugas-index">${count}</span></span>
             <button type="button" class="btn-remove" onclick="removePetugas(this)">Hapus</button>
         </div>
         <div class="form-group">
@@ -1158,7 +1291,7 @@ function addDokumentasi() {
     box.className = 'petugas-box';
     box.innerHTML = `
         <div class="petugas-header">
-            <span style="font-weight: bold; font-size: 12px; color: #2563eb;">Dokumentasi #<span class="dokumentasi-index">${count}</span></span>
+            <span style="font-weight: bold; font-size: 12px; color: #1d6b45;">Dokumentasi #<span class="dokumentasi-index">${count}</span></span>
             <button type="button" class="btn-remove" onclick="removeDokumentasi(this)">Hapus</button>
         </div>
         <div class="form-group">

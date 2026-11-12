@@ -12,17 +12,17 @@ if (!isset($today) || !$today) { $today = (new DateTime())->format('Y-m-d'); }
 if (!isset($listRHK) || !is_array($listRHK)) { $listRHK = []; }
 $__errTambah = isset($_GET['error']) ? (int)$_GET['error'] : 0;
 ?>
-<div class="modal fade md-modal" id="tambahLaporanModal" tabindex="-1" aria-labelledby="tambahLaporanModalLabel" aria-hidden="true">
+<div class="modal fade md-modal md-modal--sheet" id="tambahLaporanModal" tabindex="-1" aria-labelledby="tambahLaporanModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable md-modal__dialog md-modal__dialog--lg">
         <div class="modal-content">
-            <form method="POST" action="simpan_laporan.php" enctype="multipart/form-data" data-guard-submit>
+            <form method="POST" action="simpan_laporan.php" enctype="multipart/form-data" data-guard-submit class="md-modal__form">
                 <input type="hidden" name="MAX_FILE_SIZE" value="5242880">
                 <input type="hidden" name="aksi" value="tambah">
-                <div class="modal-header">
-                    <span class="md-icon-tile md-icon-tile--primary" aria-hidden="true"><i class="bi bi-plus-circle"></i></span>
-                    <div>
-                        <h5 class="md-modal__title" id="tambahLaporanModalLabel">Tambah Data Laporan Harian</h5>
-                        <p class="md-modal__subtitle">Isi data kegiatan harian dengan lengkap</p>
+                <div class="modal-header md-modal__header--sheet">
+                    <span class="md-modal__handle" aria-hidden="true"></span>
+                    <span class="md-icon-tile md-icon-tile--primary md-modal__tile" aria-hidden="true"><i class="bi bi-plus-circle"></i></span>
+                    <div class="md-modal__heading">
+                        <h5 class="md-modal__title" id="tambahLaporanModalLabel">Tambah Laporan</h5>
                     </div>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
                 </div>
@@ -64,7 +64,7 @@ $__errTambah = isset($_GET['error']) ? (int)$_GET['error'] : 0;
                                     <label class="md-label md-label--req" for="mdRHK">Rencana Aksi</label>
                                     <div class="md-label-group">
                                         <span class="md-label-group__icon" aria-hidden="true"><i class="bi bi-list-check"></i></span>
-                                        <select name="rhk_id" id="mdRHK" class="md-select md-label-group__text" required
+                                        <select name="rencana_aksi_id" id="mdRHK" class="md-select md-label-group__text" required
                                                 data-empty-href="rhk.php?aksi=tambah">
                                             <option value="">-- Pilih Rencana Aksi --</option>
                                             <?php foreach ($listRHK as $r):
@@ -90,7 +90,7 @@ $__errTambah = isset($_GET['error']) ? (int)$_GET['error'] : 0;
                             <div class="col-md-12">
                                 <div class="md-field">
                                     <label class="md-label md-label--req" for="mdUraian">Kegiatan Harian</label>
-                                    <textarea name="uraian_kegiatan" id="mdUraian" class="md-textarea" rows="4" required placeholder="Jelaskan secara rinci kegiatan yang dilakukan..."></textarea>
+                                    <textarea name="uraian_kegiatan" id="mdUraian" class="md-textarea" rows="4" required placeholder="Uraian kegiatan"></textarea>
                                 </div>
                             </div>
                             <div class="col-12 col-md-4">
@@ -145,12 +145,12 @@ $__errTambah = isset($_GET['error']) ? (int)$_GET['error'] : 0;
                         </div>
                     </div>
                 </div>
-                <div class="modal-footer">
+                <div class="modal-footer md-modal__footer--sheet">
                     <button type="button" class="md-btn md-btn--ghost" data-bs-dismiss="modal">
-                        <i class="bi bi-x-circle" aria-hidden="true"></i> Batal
+                        Batal
                     </button>
-                    <button type="submit" name="simpan" class="md-btn md-btn--primary">
-                        <i class="bi bi-save" aria-hidden="true"></i> Simpan Data
+                    <button type="submit" name="simpan" class="md-btn md-btn--primary md-modal__cta">
+                        Simpan Data
                     </button>
                 </div>
             </form>

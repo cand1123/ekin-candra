@@ -2,6 +2,8 @@
 require_once __DIR__ . '/../helpers/session.php';
 require_login();
 require_once dirname(__DIR__, 2) . '/app/Config/database.php';
+require_once __DIR__ . '/../helpers/rencana_aksi.php';
+ra_ensure_schema($mysqli);
 
 $renderPdf = isset($_GET['output']) && $_GET['output'] === 'pdf';
 $downloadPdf = $renderPdf && isset($_GET['download']) && $_GET['download'] === '1';
@@ -88,6 +90,8 @@ if (!$user) {
 $sqlLaporan = <<<SQL
 SELECT r.id AS rhk_id,
        r.nama_rhk,
+       ra.id AS rencana_aksi_id,
+       ra.urutan AS ra_urutan,
        COALESCE(NULLIF(ra.indikator, ''), r.indikator) AS indikator,
        lh.id,
        lh.tanggal,
@@ -98,17 +102,18 @@ SELECT r.id AS rhk_id,
        lh.hasil
 FROM laporan_harian lh
 LEFT JOIN rencana_hasil_kerja r ON lh.rhk_id = r.id
-LEFT JOIN rencana_aksi ra ON ra.rhk_id = r.id AND ra.bulan = ? AND ra.tahun = ?
+LEFT JOIN rencana_aksi ra ON ra.id = lh.rencana_aksi_id
 WHERE lh.user_id = ? AND lh.tanggal BETWEEN ? AND ?
 ORDER BY COALESCE(NULLIF(r.nama_rhk, ''), '(Tidak ada RHK)') ASC,
-         COALESCE(NULLIF(ra.indikator, ''), NULLIF(r.indikator, ''), '(Tanpa Rencana Aksi)') ASC,
+         ra.urutan ASC,
+         ra.id ASC,
          lh.tanggal ASC,
          lh.jam_mulai ASC,
          lh.id ASC
 SQL;
 
 $stmtLaporan = $mysqli->prepare($sqlLaporan);
-$stmtLaporan->bind_param('iiiss', $bulan, $tahun, $uid, $startDate, $endDate);
+$stmtLaporan->bind_param('iss', $uid, $startDate, $endDate);
 $stmtLaporan->execute();
 $resultLaporan = $stmtLaporan->get_result();
 
@@ -139,19 +144,23 @@ while ($row = $resultLaporan->fetch_assoc()) {
         $grouped[$key]['rhk_ids'][] = $rhkId;
     }
 
-    $aksiKey = $namaAksi !== '' && $namaAksi !== '-'
-        ? mb_strtolower($namaAksi, 'UTF-8')
-        : '(tanpa rencana aksi)';
+    $raId = (int)($row['rencana_aksi_id'] ?? 0);
+    $aksiKey = $raId > 0 ? 'ra-' . $raId : 'ra-0';
     if (!isset($grouped[$key]['aksi_groups'][$aksiKey])) {
         $grouped[$key]['aksi_groups'][$aksiKey] = [
-            'nama' => $namaAksi !== '' && $namaAksi !== '-' ? $namaAksi : '(Tanpa Rencana Aksi)',
+            'nama' => $raId > 0
+                ? ra_display_name($namaAksi, $row['ra_urutan'] ?? 0)
+                : '(Tanpa Rencana Aksi)',
             'items' => [],
+            'urutan' => $raId > 0 ? (int)($row['ra_urutan'] ?? 0) : 0,
+            'id' => $raId,
         ];
     }
     $grouped[$key]['aksi_groups'][$aksiKey]['items'][] = $row;
     $grouped[$key]['items'][] = $row;
 }
 $stmtLaporan->close();
+ra_merge_month_groups($grouped, ra_list_for_month($mysqli, $uid, $bulan, $tahun), 'aksi_groups', 'nama');
 
 $capaianMap = [];
 $stmtCapaian = $mysqli->prepare("SELECT rhk_id, output_hasil FROM rhk_bulanan_capaian WHERE user_id = ? AND bulan = ? AND tahun = ?");
@@ -198,8 +207,10 @@ if ($allLaporanIds) {
     $stmtBukti->close();
 }
 
-$logoPath = 'assets/images/logo_kemsos.png';
-$logoSrc  = file_exists(dirname(__DIR__, 2) . '/public/' . $logoPath) ? imgToBase64($logoPath) : '';
+$logoKiriPath = 'assets/images/sr-image.png';
+$logoKananPath = 'assets/images/logo_kemsos.png';
+$logoKiriSrc = file_exists(dirname(__DIR__, 2) . '/public/' . $logoKiriPath) ? imgToBase64($logoKiriPath) : '';
+$logoKananSrc = file_exists(dirname(__DIR__, 2) . '/public/' . $logoKananPath) ? imgToBase64($logoKananPath) : '';
 $ttdPath = 'assets/images/ttd-candra.png';
 $ttdSrc = file_exists(dirname(__DIR__, 2) . '/public/' . $ttdPath) ? imgToBase64($ttdPath) : '';
 $ttdTanggal = tgl_hari_ini();
@@ -214,14 +225,20 @@ $tahunLaporan = $tahun;
     <style>
         @page {
             size: A4 portrait;
-            margin: 12mm 12mm 14mm 12mm;
+            margin: 15mm 15mm 18mm 15mm;
         }
         @media print {
             .no-print { display: none !important; }
-            body { background: none; }
+            body { background: none; color: #222; }
             .page-break { margin-top: 0; }
-            @page { margin: 12mm 12mm 14mm 12mm; size: A4 portrait; }
+            @page { margin: 15mm 15mm 18mm 15mm; size: A4 portrait; }
             html, body { width: 100%; margin: 0; padding: 0; }
+            thead { display: table-header-group; }
+            tfoot { display: table-footer-group; }
+            h1, h2, h3, .title-laporan, .rhk-output-label, .dasar-kegiatan__title {
+                page-break-after: avoid;
+                break-after: avoid;
+            }
         }
         html, body {
             width: 100%;
@@ -229,7 +246,7 @@ $tahunLaporan = $tahun;
         body {
             font-family: Arial, Helvetica, sans-serif;
             font-size: 10pt;
-            color: #000;
+            color: #222;
             line-height: 1.35;
             margin: 0;
             padding: 0;
@@ -240,10 +257,12 @@ $tahunLaporan = $tahun;
         }
         * {
             box-shadow: none !important;
+            box-sizing: border-box;
         }
         .page {
             width: 100%;
-            padding: 0 14px;
+            padding: 0;
+            margin: 0;
         }
         .clear {
             clear: both;
@@ -255,102 +274,148 @@ $tahunLaporan = $tahun;
         }
         .header-container {
             text-align: center;
-            margin: 0 0 16px 0;
+            margin: 0 0 12px 0;
             width: 100%;
-            border-bottom: none;
-            padding: 10px 0;
             background-color: #D9D9D9;
+            border: 1px solid #D9D9D9;
+            padding: 10px 0;
         }
         .header-container-lampiran {
             margin: 0 0 12px 0;
-            padding: 10px 0;
         }
         .header-container-lampiran .title-laporan {
             margin: 0 auto;
-            padding: 0;
+            padding: 0 0 2px 0;
             background: transparent;
+            border-bottom: none;
         }
-        .header-main-row {
-            width: 100%;
-            margin-bottom: 4px;
+        .header-logos {
             text-align: center;
+            margin: 0 0 6px 0;
+            padding: 0 12px;
+            font-size: 0;
         }
-        .header-logo-top {
-            width: 100%;
+        .header-text {
             text-align: center;
-            margin-bottom: 4px;
-            padding-bottom: 0;
-        }
-        .header-text-center {
-            width: 100%;
-            text-align: center;
-            line-height: 1.2;
+            padding: 0 12px;
         }
         .logo-instansi {
-            width: 70px;
-            height: auto;
+            height: 52px;
+            width: auto;
+            max-width: 70px;
             display: inline-block;
-        }
-        .logo-kemsos {
-            width: 60px;
-            height: auto;
-            max-width: 60px;
-            max-height: 60px;
-            display: block;
-            margin: 0 auto;
+            margin: 0 12px;
+            vertical-align: middle;
         }
         .instansi-line {
             font-size: 11pt;
             font-weight: bold;
             text-transform: uppercase;
             letter-spacing: 0.3px;
-            line-height: 1.2;
+            line-height: 1.3;
+            margin: 0;
         }
         .unitkerja-line {
             font-size: 9.5pt;
-            margin-top: 4px;
+            margin: 3px 0 0 0;
             text-transform: uppercase;
-            line-height: 1.2;
+            line-height: 1.3;
         }
         .title-laporan {
-            font-size: 10.5pt;
+            font-size: 13pt;
             font-weight: bold;
             text-transform: uppercase;
-            letter-spacing: 0.5px;
-            line-height: 1.4;
-            margin: 8px auto 0 auto;
-            padding: 2px 0 6px 0;
-            display: inline-block;
+            letter-spacing: 0.2px;
+            line-height: 1.3;
+            margin: 6px 0 0 0;
+            padding: 0;
+            display: block;
+            width: 100%;
+            border-bottom: none;
             white-space: nowrap;
-        }
-        .title-laporan--lined {
-            border-bottom: 1.5px solid #000;
+            page-break-after: avoid;
+            break-after: avoid;
         }
         .periode-laporan {
             font-size: 9.5pt;
             margin-top: 8px;
             line-height: 1.2;
         }
-        .table-biodata {
-            margin: 14px 0 12px 0;
+        .dasar-kegiatan {
+            margin: 16px 0 18px 0;
+            font-size: 10pt;
+            color: #000;
+            line-height: 1.45;
+            page-break-inside: avoid;
+        }
+        .dasar-kegiatan__title {
+            font-size: 11pt;
+            font-weight: bold;
+            margin: 0 0 8px 0;
+            text-transform: none;
+        }
+        .dasar-kegiatan__intro {
+            margin: 0 0 8px 0;
+            text-align: justify;
+        }
+        .dasar-kegiatan__table {
+            width: 100%;
             border-collapse: collapse;
             border-spacing: 0;
+            margin: 0;
             font-size: 10pt;
+        }
+        .dasar-kegiatan__table td {
+            border: none;
+            padding: 2px 0 4px 0;
+            vertical-align: top;
+            line-height: 1.45;
+        }
+        .dasar-kegiatan__table td.num {
+            width: 22px;
+            text-align: right;
+            padding-right: 8px;
+            white-space: nowrap;
+        }
+        .dasar-kegiatan__table td.txt {
+            text-align: justify;
+        }
+        .table-biodata {
+            margin: 12px 0 12px 0;
+            border-collapse: collapse;
+            border-spacing: 0;
+            font-size: 10.5pt;
             width: 100%;
+            color: #000;
+            border: 1px solid #000;
         }
         .table-biodata td {
-            padding: 1.5px 5px;
+            padding: 2px 6px;
             vertical-align: top;
             line-height: 1.3;
+            border: none;
         }
         .table-biodata td.label {
-            width: 110px;
-            padding-left: 0;
+            width: 120px;
+            padding-right: 2px;
+            padding-left: 8px;
+            white-space: nowrap;
         }
         .table-biodata td.separator {
             width: 12px;
             text-align: center;
-            padding: 1.5px 0;
+            padding-left: 0;
+            padding-right: 6px;
+        }
+        .table-biodata td.value {
+            width: auto;
+            padding-right: 8px;
+        }
+        .table-biodata tr:first-child td {
+            padding-top: 5px;
+        }
+        .table-biodata tr:last-child td {
+            padding-bottom: 5px;
         }
         table.table-data {
             width: 100% !important;
@@ -360,10 +425,13 @@ $tahunLaporan = $tahun;
             margin: 5px 0 0 0;
             font-size: 9.5pt;
         }
+        table.table-data thead {
+            display: table-header-group;
+        }
         table.table-data th,
         table.table-data td {
             border: 1px solid #000;
-            padding: 4px 5px;
+            padding: 6px 8px;
             vertical-align: top;
             word-wrap: break-word;
             overflow-wrap: break-word;
@@ -371,11 +439,22 @@ $tahunLaporan = $tahun;
         table.table-data th {
             font-weight: bold;
             text-align: center;
-            background-color: #fff;
+            background-color: #f3f4f6;
             page-break-inside: avoid;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            vertical-align: middle;
         }
         table.table-data td.text-center {
             text-align: center;
+        }
+        table.table-data td.text-end,
+        table.table-data td.col-num {
+            text-align: right;
+        }
+        table.table-data td.text-start,
+        table.table-data td.col-text {
+            text-align: left;
         }
         .rhk-block {
             background-color: transparent;
@@ -389,27 +468,38 @@ $tahunLaporan = $tahun;
             break-inside: auto;
             box-shadow: none !important;
         }
+        /* Dompdf-safe: table layout instead of flex (audit §5) */
         .rhk-label-row {
-            display: flex;
+            display: table;
+            width: 100%;
+            table-layout: fixed;
             margin-bottom: 6px;
             font-weight: bold;
+            page-break-inside: avoid;
+            break-inside: avoid;
         }
         .rhk-label-row .lbl-cell {
+            display: table-cell;
             width: 80px;
             color: #000000;
-            flex-shrink: 0;
+            vertical-align: top;
+            white-space: nowrap;
         }
         .rhk-label-row .val-cell {
-            flex: 1;
+            display: table-cell;
+            width: auto;
             color: #000000;
             padding: 0;
             border-bottom: none;
             line-height: 1.5;
             font-size: 11pt;
             font-weight: normal;
+            vertical-align: top;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
         }
         .rhk-label-row .val-cell-full {
-            flex-basis: 100%;
+            display: table-cell;
             width: 100%;
             font-weight: bold;
             color: #000000;
@@ -432,47 +522,87 @@ $tahunLaporan = $tahun;
             font-size: 9.5pt;
             color: #000000;
         }
-        .rhk-sub-table thead th,
-        .rhk-sub-table tbody td {
+        .rhk-sub-table thead {
+            display: table-header-group;
+        }
+        .rhk-sub-table td {
             border: 1px solid #000000;
-            padding: 4px 5px;
+            padding: 6px 8px;
             word-wrap: break-word;
             overflow-wrap: break-word;
-            color: #000000;
-        }
-        .rhk-sub-table thead th {
-            background-color: #fff;
-            text-align: center;
-            font-weight: bold;
-            color: #000000;
-            page-break-inside: avoid;
-        }
-        .rhk-sub-table tbody td {
             vertical-align: top;
             line-height: 1.35;
             color: #000000;
         }
-        .rhk-sub-table tbody td.group-label-cell {
+        .rhk-sub-table td.col-head {
+            background-color: #f3f4f6;
+            text-align: center;
             font-weight: bold;
             vertical-align: middle;
+            text-transform: uppercase;
+            letter-spacing: 0.2px;
+            padding: 6px 8px;
         }
-        .rhk-sub-table tbody td.group-empty-cell {
-            background-color: #fff;
+        .rhk-sub-table col.col-no,
+        table.attachment-table col.col-no {
+            width: 8%;
         }
-        .rhk-sub-table tbody td.rhk-group-cell {
+        .rhk-sub-table col.col-tgl,
+        table.attachment-table col.col-tgl {
+            width: 18%;
+        }
+        .rhk-sub-table col.col-isi,
+        table.attachment-table col.col-isi {
+            width: 74%;
+        }
+        .rhk-sub-table tr.col-sizer td {
+            height: 0;
+            padding: 0;
+            border: 0;
+            line-height: 0;
+            font-size: 0;
+        }
+        .rhk-sub-table td.col-no,
+        .rhk-sub-table td.col-tgl,
+        table.table-data .col-no,
+        table.table-data .col-tgl,
+        table.attachment-table .col-no,
+        table.attachment-table .col-tgl {
+            white-space: nowrap;
+            word-wrap: normal;
+            overflow-wrap: normal;
+            word-break: normal;
+            text-align: center;
+            vertical-align: middle;
+            padding-left: 4px;
+            padding-right: 4px;
+        }
+        .rhk-sub-table td.rhk-group-cell {
             font-weight: bold;
             font-size: 10.5pt;
             padding: 7px 8px;
             background-color: #f3f4f6;
+            text-align: left;
+            vertical-align: middle;
         }
-        .rhk-sub-table tbody td.aksi-group-cell {
+        .rhk-sub-table td.group-label-cell {
+            font-weight: bold;
+            vertical-align: middle;
+        }
+        .rhk-sub-table td.group-empty-cell {
+            background-color: #fff;
+        }
+        .rhk-sub-table td.aksi-group-cell {
             font-weight: bold;
             padding: 6px 8px;
             background-color: #fafafa;
+            text-align: left;
+            vertical-align: middle;
         }
-        .rhk-sub-table tbody td.output-group-cell {
+        .rhk-sub-table td.output-group-cell {
             padding: 7px 8px;
             line-height: 1.55;
+            vertical-align: top;
         }
         .text-center {
             text-align: center !important;
@@ -555,6 +685,9 @@ $tahunLaporan = $tahun;
             margin: 8px 0 0 0;
             color: #000000;
         }
+        table.attachment-table thead {
+            display: table-header-group;
+        }
         table.attachment-table th,
         table.attachment-table td {
             border: 1px solid #000000;
@@ -567,18 +700,20 @@ $tahunLaporan = $tahun;
         table.attachment-table th {
             text-align: center;
             font-weight: bold;
-            background-color: #fff;
+            background-color: #f3f4f6;
             page-break-inside: avoid;
             color: #000000;
+            text-transform: uppercase;
+            letter-spacing: 0;
+            vertical-align: middle;
+            white-space: nowrap;
+            word-wrap: normal;
+            overflow-wrap: normal;
+            word-break: normal;
         }
         table.attachment-table td.text-center {
             text-align: center;
             color: #000000;
-        }
-        table.attachment-table th:first-child,
-        table.attachment-table td:first-child {
-            width: 44px;
-            text-align: center;
         }
         .foto-label {
             display: inline-block;
@@ -612,9 +747,10 @@ $tahunLaporan = $tahun;
         }
         .thumb-img-missing {
             height: 5.6cm;
-            display: flex;
-            align-items: center;
-            justify-content: center;
+            display: table-cell;
+            width: 100%;
+            text-align: center;
+            vertical-align: middle;
             color: #000;
             font-size: 8.5pt;
             font-style: italic;
@@ -630,10 +766,9 @@ $tahunLaporan = $tahun;
             word-break: break-all;
             line-height: 1.2;
         }
+        /* Dompdf-safe block stack (audit §5 — avoid flex/grid) */
         .doc-grid {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 6px 6px;
+            display: block;
             margin: 0;
             padding: 0;
             width: 100%;
@@ -665,9 +800,10 @@ $tahunLaporan = $tahun;
         }
         .doc-img-missing {
             height: 5.2cm;
-            display: flex;
-            align-items: center;
-            justify-content: center;
+            display: table-cell;
+            width: 100%;
+            text-align: center;
+            vertical-align: middle;
             color: #000;
             font-size: 8pt;
             font-style: italic;
@@ -730,47 +866,101 @@ $tahunLaporan = $tahun;
     <div class="page">
 
         <div class="header-container">
-            <div class="header-main-row">
-                <div class="header-logo-top">
-                    <?php if ($logoSrc): ?>
-                        <img src="<?= $logoSrc ?>" class="logo-kemsos" alt="Logo Kementerian Sosial">
-                    <?php endif; ?>
-                </div>
-                <div class="header-text-center">
-                    <div class="instansi-line"><?= htmlspecialchars($user['instansi'] ?? '-') ?></div>
-                    <div class="unitkerja-line"><?= htmlspecialchars($user['unit_kerja'] ?? '-') ?></div>
-                    <div class="title-laporan title-laporan--lined">LAPORAN BULAN <?= strtoupper($namaBulanPanjang[$bulan]) ?> ASN P3K SEKOLAH RAKYAT</div>
-                </div>
+            <div class="header-logos">
+                <?php if ($logoKiriSrc): ?>
+                    <img src="<?= $logoKiriSrc ?>" alt="Logo Sekolah Rakyat" class="logo-instansi">
+                <?php endif; ?>
+                <?php if ($logoKananSrc): ?>
+                    <img src="<?= $logoKananSrc ?>" alt="Logo Kementerian Sosial" class="logo-instansi">
+                <?php endif; ?>
+            </div>
+            <div class="header-text">
+                <div class="instansi-line"><?= htmlspecialchars($user['instansi'] ?? '-') ?></div>
+                <div class="unitkerja-line"><?= htmlspecialchars($user['unit_kerja'] ?? '-') ?></div>
+                <div class="title-laporan">LAPORAN BULAN <?= strtoupper($namaBulanPanjang[$bulan]) ?> ASN P3K SEKOLAH RAKYAT</div>
             </div>
         </div>
 
         <table class="table-biodata" cellpadding="0" cellspacing="0">
-            <tr><td class="label">Nama</td><td class="separator">:</td><td><?= htmlspecialchars($user['nama'] ?? '-') ?></td></tr>
-            <tr><td class="label">NIP</td><td class="separator">:</td><td><?= htmlspecialchars($user['nip'] ?? '-') ?></td></tr>
-            <tr><td class="label">Jabatan</td><td class="separator">:</td><td><?= htmlspecialchars($user['jabatan'] ?? '-') ?></td></tr>
-            <tr><td class="label">Unit Kerja</td><td class="separator">:</td><td><?= htmlspecialchars($user['unit_kerja'] ?? '-') ?></td></tr>
+            <tr>
+                <td class="label">Nama</td>
+                <td class="separator">:</td>
+                <td class="value"><?= htmlspecialchars($user['nama'] ?? '-') ?></td>
+            </tr>
+            <tr>
+                <td class="label">NIP</td>
+                <td class="separator">:</td>
+                <td class="value"><?= htmlspecialchars($user['nip'] ?? '-') ?></td>
+            </tr>
+            <tr>
+                <td class="label">Jabatan</td>
+                <td class="separator">:</td>
+                <td class="value"><?= htmlspecialchars($user['jabatan'] ?? '-') ?></td>
+            </tr>
+            <tr>
+                <td class="label">Unit Kerja</td>
+                <td class="separator">:</td>
+                <td class="value"><?= htmlspecialchars($user['unit_kerja'] ?? '-') ?></td>
+            </tr>
         </table>
+
+        <div class="dasar-kegiatan">
+            <div class="dasar-kegiatan__title">Dasar Hukum</div>
+            <p class="dasar-kegiatan__intro">Yang menjadi dasar dari kegiatan ini adalah:</p>
+            <table class="dasar-kegiatan__table" cellpadding="0" cellspacing="0">
+                <tr>
+                    <td class="num">1.</td>
+                    <td class="txt">Undang-Undang Nomor 20 Tahun 2023 tentang Aparatur Sipil Negara;</td>
+                </tr>
+                <tr>
+                    <td class="num">2.</td>
+                    <td class="txt">Peraturan Pemerintah Nomor 30 Tahun 2019 tentang Penilaian Kinerja Pegawai Negeri Sipil;</td>
+                </tr>
+                <tr>
+                    <td class="num">3.</td>
+                    <td class="txt">Peraturan Menteri Pendayagunaan Aparatur Negara dan Reformasi Birokrasi Nomor 6 Tahun 2022 tentang Pengelolaan Kinerja Pegawai Aparatur Sipil Negara;</td>
+                </tr>
+                <tr>
+                    <td class="num">4.</td>
+                    <td class="txt">Peraturan Menteri Sosial Nomor 7 Tahun 2015 tentang Petunjuk Pelaksanaan Tunjangan Kinerja Pegawai di Lingkungan Kementerian Sosial;</td>
+                </tr>
+                <tr>
+                    <td class="num">5.</td>
+                    <td class="txt">Peraturan Menteri Sosial Nomor 28 Tahun 2019 tentang Pengelolaan Jabatan Fungsional di Lingkungan Kementerian Sosial;</td>
+                </tr>
+                <tr>
+                    <td class="num">6.</td>
+                    <td class="txt">Surat Edaran Kepala Badan Kepegawaian Negara Nomor 1 Tahun 2023 tentang Tata Cara Teknis Pengelolaan Kinerja Pegawai Aparatur Sipil Negara.</td>
+                </tr>
+            </table>
+        </div>
+
         <?php if (empty($grouped)): ?>
-            <table class="rhk-sub-table" cellpadding="0" cellspacing="0">
-                <thead>
-                    <tr>
-                        <th style="width: 7%;">NO</th>
-                        <th style="width: 18%;">TANGGAL</th>
-                        <th style="width: 75%;">KEGIATAN</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td colspan="3" class="text-center" style="padding: 18px; color: #666;">
-                            Belum ada laporan untuk periode <?= htmlspecialchars($labelBulan) ?>.
-                        </td>
-                    </tr>
-                </tbody>
+            <table class="rhk-sub-table" cellpadding="0" cellspacing="0" width="100%">
+                <colgroup>
+                    <col class="col-no" width="8%" style="width:8%">
+                    <col class="col-tgl" width="18%" style="width:18%">
+                    <col class="col-isi" width="74%" style="width:74%">
+                </colgroup>
+                <tr class="col-sizer">
+                    <td style="width:8%"></td>
+                    <td style="width:18%"></td>
+                    <td style="width:74%"></td>
+                </tr>
+                <tr>
+                    <td class="col-head col-no" style="width:8%">NO</td>
+                    <td class="col-head col-tgl" style="width:18%">TANGGAL</td>
+                    <td class="col-head" style="width:74%">KEGIATAN</td>
+                </tr>
+                <tr>
+                    <td colspan="3" class="text-center" style="padding: 18px; color: #666;">
+                        Belum ada laporan untuk periode <?= htmlspecialchars($labelBulan) ?>.
+                    </td>
+                </tr>
             </table>
         <?php else: ?>
             <?php foreach ($grouped as $g): ?>
                 <?php
-                $noRow = 1;
                 $items = $g['items'];
                 $rhkIdsCap = isset($g['rhk_ids']) && is_array($g['rhk_ids']) ? $g['rhk_ids'] : [];
                 $capaParts = [];
@@ -784,42 +974,58 @@ $tahunLaporan = $tahun;
                 $capaian = count($capaParts) > 0 ? implode("\n\n", $capaParts) : null;
                 ?>
                 <div class="rhk-block">
-                    <table class="rhk-sub-table" cellpadding="0" cellspacing="0">
-                        <thead>
+                    <table class="rhk-sub-table" cellpadding="0" cellspacing="0" width="100%">
+                        <colgroup>
+                            <col class="col-no" width="8%" style="width:8%">
+                            <col class="col-tgl" width="18%" style="width:18%">
+                            <col class="col-isi" width="74%" style="width:74%">
+                        </colgroup>
+                        <tr class="col-sizer">
+                            <td style="width:8%"></td>
+                            <td style="width:18%"></td>
+                            <td style="width:74%"></td>
+                        </tr>
+                        <tr>
+                            <td colspan="3" class="rhk-group-cell">
+                                <?= htmlspecialchars($g['nama'] ?? '-') ?>
+                            </td>
+                        </tr>
+                        <?php foreach ($g['aksi_groups'] as $aksiGroup): ?>
+                            <?php $noRow = 1; ?>
                             <tr>
-                                <th style="width: 7%;">NO</th>
-                                <th style="width: 18%;">TANGGAL</th>
-                                <th style="width: 75%;">KEGIATAN</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td colspan="3" class="rhk-group-cell">RHK: <?= htmlspecialchars($g['nama'] ?? '-') ?></td>
-                            </tr>
-                            <?php foreach ($g['aksi_groups'] as $aksiGroup): ?>
-                                <tr>
-                                    <td colspan="3" class="aksi-group-cell">Rencana Aksi: <?= htmlspecialchars($aksiGroup['nama']) ?></td>
-                                </tr>
-                                <?php foreach ($aksiGroup['items'] as $row): ?>
-                                    <?php $tglInd = tanggal_indonesia((string)($row['tanggal'] ?? '')); ?>
-                                    <tr>
-                                        <td class="text-center group-label-cell"><?= $noRow++ ?></td>
-                                        <td class="text-center group-label-cell"><?= htmlspecialchars($tglInd) ?></td>
-                                        <td><?= nl2br(htmlspecialchars($row['uraian_kegiatan'] ?? '')) ?></td>
-                                    </tr>
-                                <?php endforeach; ?>
-                            <?php endforeach; ?>
-                            <tr>
-                                <td colspan="3" class="output-group-cell">
-                                    <strong>Output:</strong>
-                                    <?php if (!empty($capaian)): ?>
-                                        <?= nl2br(htmlspecialchars($capaian)) ?>
-                                    <?php else: ?>
-                                        -
-                                    <?php endif; ?>
+                                <td colspan="3" class="aksi-group-cell">
+                                    <?= nl2br(htmlspecialchars($aksiGroup['nama'])) ?>
                                 </td>
                             </tr>
-                        </tbody>
+                            <tr>
+                                <td class="col-head col-no" style="width:8%">NO</td>
+                                <td class="col-head col-tgl" style="width:18%">TANGGAL</td>
+                                <td class="col-head" style="width:74%">KEGIATAN</td>
+                            </tr>
+                            <?php if (empty($aksiGroup['items'])): ?>
+                            <tr>
+                                <td colspan="3" class="text-center" style="padding: 12px; color: #666;">Belum ada laporan pada rencana aksi ini.</td>
+                            </tr>
+                            <?php endif; ?>
+                            <?php foreach ($aksiGroup['items'] as $row): ?>
+                                <?php $tglInd = tanggal_indonesia((string)($row['tanggal'] ?? '')); ?>
+                                <tr>
+                                    <td class="text-center group-label-cell col-no"><?= $noRow++ ?></td>
+                                    <td class="text-center group-label-cell col-tgl"><?= htmlspecialchars($tglInd) ?></td>
+                                    <td><?= nl2br(htmlspecialchars($row['uraian_kegiatan'] ?? '')) ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                        <?php endforeach; ?>
+                        <tr>
+                            <td colspan="3" class="output-group-cell">
+                                <strong>Output:</strong>
+                                <?php if (!empty($capaian)): ?>
+                                    <?= nl2br(htmlspecialchars($capaian)) ?>
+                                <?php else: ?>
+                                    -
+                                <?php endif; ?>
+                            </td>
+                        </tr>
                     </table>
                 </div>
             <?php endforeach; ?>
@@ -851,11 +1057,16 @@ $tahunLaporan = $tahun;
         </div>
 
         <table class="attachment-table">
+            <colgroup>
+                <col class="col-no" width="8%" style="width:8%">
+                <col class="col-tgl" width="18%" style="width:18%">
+                <col class="col-isi" width="74%" style="width:74%">
+            </colgroup>
             <thead>
                 <tr>
-                    <th style="width: 5%;">No</th>
-                    <th style="width: 20%;">Tanggal</th>
-                    <th>Dokumentasi</th>
+                    <th class="col-no" width="8%" style="width:8%">NO</th>
+                    <th class="col-tgl" width="18%" style="width:18%">TANGGAL</th>
+                    <th width="74%" style="width:74%">DOKUMENTASI</th>
                 </tr>
             </thead>
             <tbody>
@@ -919,8 +1130,8 @@ $tahunLaporan = $tahun;
                 foreach ($lampiranRows as $vb):
                 ?>
                     <tr>
-                        <td class="text-center td-semibold" style="vertical-align: middle;"><?= $nomorLampiran++ ?></td>
-                        <td class="text-center" style="vertical-align: middle;"><?= htmlspecialchars(tanggal_indonesia((string)$vb['tanggal'])) ?></td>
+                        <td class="text-center col-no"><?= $nomorLampiran++ ?></td>
+                        <td class="text-center col-tgl"><?= htmlspecialchars(tanggal_indonesia((string)$vb['tanggal'])) ?></td>
                         <td>
                             <div class="doc-item">
                                 <img src="<?= $vb['img'] ?>" class="doc-img" alt="<?= htmlspecialchars($vb['name']) ?>">
@@ -962,4 +1173,7 @@ if ($renderPdf) {
     exit;
 }
 
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+header('Pragma: no-cache');
+header('Expires: 0');
 echo $__reportHtml;

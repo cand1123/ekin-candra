@@ -18,6 +18,10 @@ define('GOOGLE_CLIENT_ID', '101348972853-nnnrbi4a2pk8gavkjtuoifn9m5cq43o9.apps.g
 function asn_login_ensure_columns($mysqli) {
     static $done = false;
     if ($done) return true;
+    if (function_exists('asn_schema_is_current') && asn_schema_is_current()) {
+        $done = true;
+        return true;
+    }
     $queries = [
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS email VARCHAR(255) DEFAULT NULL AFTER nama",
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS google_id VARCHAR(255) DEFAULT NULL AFTER email",
@@ -249,64 +253,65 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#14261c">
     <title><?= $mode === 'daftar' ? 'Daftar Akun' : 'Masuk' ?> - Sistem Laporan ASN</title>
+    <link rel="icon" type="image/png" href="<?= asn_asset_href('assets/images/favicon-64.png') ?>">
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
-    <link href="assets/css/style.css?v=<?= time() ?>" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="<?= asn_asset_href('assets/css/style.css') ?>" rel="stylesheet">
+    <link href="<?= asn_asset_href('assets/css/mobile.css') ?>" rel="stylesheet">
 </head>
 <body>
     <div class="auth-wrapper">
         <div class="auth-card">
             <div class="auth-logo">
-                <div class="auth-logo-icon" style="color: var(--asn-primary); background: var(--asn-soft-blue);">
+                <div class="auth-logo-icon" aria-hidden="true">
                     <i class="bi bi-mortarboard"></i>
                 </div>
-                <div class="text-center">
-                    <h1>Sistem Laporan ASN</h1>
-                    <p class="auth-kemdikbud-sub" style="color: var(--asn-text-muted); font-size: var(--fs-xs); margin-bottom: 0.35rem;">Kementerian Pendidikan, Kebudayaan, Riset dan Teknologi</p>
-                </div>
+                <h1>Sistem Laporan ASN</h1>
             </div>
 
             <?php if ($error): ?>
-                <div class="alert alert-danger mb-3" role="alert">
-                    <i class="bi bi-exclamation-triangle me-1"></i>
+                <div class="alert alert-danger auth-alert" role="alert">
+                    <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
                     <span><?= htmlspecialchars($error) ?></span>
                 </div>
             <?php endif; ?>
             <?php if ($success): ?>
-                <div class="alert alert-success mb-3" role="alert">
-                    <i class="bi bi-check-circle me-1"></i>
+                <div class="alert alert-success auth-alert" role="alert">
+                    <i class="bi bi-check-circle" aria-hidden="true"></i>
                     <span><?= htmlspecialchars($success) ?></span>
                 </div>
             <?php endif; ?>
 
             <?php if ($mode === 'login'): ?>
-                <div class="mb-3">
-                    <div class="auth-title">Selamat Datang Kembali</div>
-                    <div class="auth-subtitle">Silakan masuk untuk membuka dashboard & laporan pribadi Anda.</div>
+                <div class="auth-head">
+                    <h2 class="auth-title">Masuk</h2>
                 </div>
 
                 <form method="POST" action="login.php?mode=login" novalidate>
                     <input type="hidden" name="aksi" value="login">
-                    <div class="mb-3">
-                        <label for="username" class="form-label fw-semibold">Username</label>
+                    <div class="auth-field">
+                        <label for="username" class="form-label">Username</label>
                         <div class="input-group">
-                            <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-person"></i></span>
-                            <input type="text" class="form-control border-start-0 ps-0" id="username" name="username" required autofocus placeholder="Masukkan username Anda">
+                            <span class="input-group-text"><i class="bi bi-person" aria-hidden="true"></i></span>
+                            <input type="text" class="form-control" id="username" name="username" autocomplete="username" required autofocus>
                         </div>
                     </div>
-                    <div class="mb-4">
-                        <label for="password" class="form-label fw-semibold">Password</label>
+                    <div class="auth-field auth-field--last">
+                        <label for="password" class="form-label">Password</label>
                         <div class="input-group">
-                            <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-lock"></i></span>
-                            <input type="password" class="form-control border-start-0 ps-0" id="password" name="password" required placeholder="Masukkan password Anda">
-                            <button type="button" class="input-group-text bg-white border-start-0 text-muted" onclick="togglePw(this,'password')" aria-label="Tampilkan password"><i class="bi bi-eye-slash"></i></button>
+                            <span class="input-group-text"><i class="bi bi-lock" aria-hidden="true"></i></span>
+                            <input type="password" class="form-control" id="password" name="password" autocomplete="current-password" required>
+                            <button type="button" class="input-group-text pw-toggle" onclick="togglePw(this,'password')" aria-label="Tampilkan password"><i class="bi bi-eye-slash"></i></button>
                         </div>
                     </div>
-                    <button type="submit" class="btn btn-primary w-100 fw-semibold py-2">
-                        Masuk
-                    </button>
+                    <button type="submit" class="btn btn-primary w-100">Masuk</button>
                 </form>
 
                 <form method="POST" action="login.php?mode=login" id="googleForm" novalidate>
@@ -314,7 +319,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <input type="hidden" name="credential" id="google_credential" value="">
                 </form>
 
-                <div class="auth-divider my-4"><span>atau masuk dengan</span></div>
+                <div class="auth-divider"><span>atau masuk dengan</span></div>
 
                 <div id="g_id_onload"
                      data-client_id="<?= GOOGLE_CLIENT_ID ?>"
@@ -331,86 +336,77 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                          data-theme="outline"
                          data-text="signin_with"
                          data-size="large"
-                         data-logo_alignment="left">
+                         data-logo_alignment="center">
                     </div>
                 </div>
 
                 <div class="auth-switch">
-                    Belum punya akun? <a href="login.php?mode=daftar">Daftar Disini</a>
+                    Belum punya akun? <a href="login.php?mode=daftar">Daftar di sini</a>
                 </div>
             <?php else: ?>
-                <div class="mb-3">
-                    <div class="auth-title">Buat Akun Pribadi</div>
-                    <div class="auth-subtitle">Isi data diri untuk mulai mencatat & merekap laporan kegiatan ASN.</div>
+                <div class="auth-head">
+                    <h2 class="auth-title">Daftar</h2>
+                    <p class="auth-subtitle">Kolom bertanda <span class="text-danger">*</span> wajib diisi.</p>
                 </div>
                 <form method="POST" action="login.php?mode=daftar" novalidate>
                     <input type="hidden" name="aksi" value="daftar">
-                    <div class="mb-3">
-                        <label for="nama" class="form-label fw-semibold">Nama Lengkap <span class="text-danger">*</span></label>
+                    <div class="auth-field">
+                        <label for="nama" class="form-label">Nama Lengkap <span class="text-danger">*</span></label>
                         <div class="input-group">
-                            <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-person-vcard"></i></span>
-                            <input type="text" class="form-control border-start-0 ps-0" id="nama" name="nama" required autofocus placeholder="Contoh: Novian Candra K">
+                            <span class="input-group-text"><i class="bi bi-person-vcard" aria-hidden="true"></i></span>
+                            <input type="text" class="form-control" id="nama" name="nama" autocomplete="name" required autofocus>
                         </div>
                     </div>
-                    <div class="mb-3">
-                        <label for="email" class="form-label fw-semibold">Alamat Email</label>
+                    <div class="auth-field">
+                        <label for="email" class="form-label">Alamat Email</label>
                         <div class="input-group">
-                            <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-envelope"></i></span>
-                            <input type="email" class="form-control border-start-0 ps-0" id="email" name="email" placeholder="nama@kemdikbud.go.id">
+                            <span class="input-group-text"><i class="bi bi-envelope" aria-hidden="true"></i></span>
+                            <input type="email" class="form-control" id="email" name="email" autocomplete="email" placeholder="nama@kemdikbud.go.id">
                         </div>
                     </div>
-                    <div class="row g-3 mb-3">
-                        <div class="col-md-6">
-                            <label for="nip" class="form-label fw-semibold">NIP</label>
-                            <input type="text" class="form-control" id="nip" name="nip" placeholder="Opsional">
-                        </div>
-                        <div class="col-md-6">
-                            <label for="jabatan" class="form-label fw-semibold">Jabatan</label>
-                            <input type="text" class="form-control" id="jabatan" name="jabatan" placeholder="Contoh: Guru">
-                        </div>
+                    <div class="auth-field">
+                        <label for="nip" class="form-label">NIP</label>
+                        <input type="text" class="form-control" id="nip" name="nip" inputmode="numeric" autocomplete="off" placeholder="Opsional">
                     </div>
-                    <div class="row g-3 mb-3">
-                        <div class="col-md-6">
-                            <label for="unit_kerja" class="form-label fw-semibold">Unit Kerja</label>
-                            <input type="text" class="form-control" id="unit_kerja" name="unit_kerja" placeholder="Opsional">
-                        </div>
-                        <div class="col-md-6">
-                            <label for="instansi" class="form-label fw-semibold">Instansi</label>
-                            <input type="text" class="form-control" id="instansi" name="instansi" placeholder="Opsional">
-                        </div>
+                    <div class="auth-field">
+                        <label for="jabatan" class="form-label">Jabatan</label>
+                        <input type="text" class="form-control" id="jabatan" name="jabatan" autocomplete="organization-title" placeholder="Opsional">
                     </div>
-                    <div class="mb-3">
-                        <label for="username" class="form-label fw-semibold">Username <span class="text-danger">*</span></label>
+                    <div class="auth-field">
+                        <label for="unit_kerja" class="form-label">Unit Kerja</label>
+                        <input type="text" class="form-control" id="unit_kerja" name="unit_kerja" autocomplete="organization" placeholder="Opsional">
+                    </div>
+                    <div class="auth-field">
+                        <label for="instansi" class="form-label">Instansi</label>
+                        <input type="text" class="form-control" id="instansi" name="instansi" autocomplete="organization" placeholder="Opsional">
+                    </div>
+                    <div class="auth-field">
+                        <label for="username" class="form-label">Username <span class="text-danger">*</span></label>
                         <div class="input-group">
-                            <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-at"></i></span>
-                            <input type="text" class="form-control border-start-0 ps-0" id="username" name="username" required placeholder="Pilih username untuk login">
+                            <span class="input-group-text"><i class="bi bi-at" aria-hidden="true"></i></span>
+                            <input type="text" class="form-control" id="username" name="username" autocomplete="username" required>
                         </div>
                     </div>
-                    <div class="row g-3 mb-4">
-                        <div class="col-md-6">
-                            <label for="password" class="form-label fw-semibold">Password <span class="text-danger">*</span></label>
-                            <div class="input-group">
-                                <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-lock"></i></span>
-                                <input type="password" class="form-control border-start-0 ps-0" id="password" name="password" minlength="6" required placeholder="Min. 6 karakter">
-                                <button type="button" class="input-group-text bg-white border-start-0 text-muted" onclick="togglePw(this,'password')" aria-label="Tampilkan password"><i class="bi bi-eye-slash"></i></button>
-                            </div>
-                            <div class="form-text"><i class="bi bi-info-circle me-1"></i>Minimal 6 karakter.</div>
-                        </div>
-                        <div class="col-md-6">
-                            <label for="password_confirm" class="form-label fw-semibold">Konfirmasi Password <span class="text-danger">*</span></label>
-                            <div class="input-group">
-                                <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-lock"></i></span>
-                                <input type="password" class="form-control border-start-0 ps-0" id="password_confirm" name="password_confirm" minlength="6" required placeholder="Ulangi password">
-                                <button type="button" class="input-group-text bg-white border-start-0 text-muted" onclick="togglePw(this,'password_confirm')" aria-label="Tampilkan password"><i class="bi bi-eye-slash"></i></button>
-                            </div>
+                    <div class="auth-field">
+                        <label for="password" class="form-label">Password <span class="text-danger">*</span></label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-lock" aria-hidden="true"></i></span>
+                            <input type="password" class="form-control" id="password" name="password" autocomplete="new-password" minlength="6" required placeholder="Minimal 6 karakter">
+                            <button type="button" class="input-group-text pw-toggle" onclick="togglePw(this,'password')" aria-label="Tampilkan password"><i class="bi bi-eye-slash"></i></button>
                         </div>
                     </div>
-                    <button type="submit" class="btn btn-primary w-100 fw-semibold py-2">
-                        Daftar Akun
-                    </button>
+                    <div class="auth-field auth-field--last">
+                        <label for="password_confirm" class="form-label">Konfirmasi Password <span class="text-danger">*</span></label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-lock" aria-hidden="true"></i></span>
+                            <input type="password" class="form-control" id="password_confirm" name="password_confirm" autocomplete="new-password" minlength="6" required placeholder="Ulangi password">
+                            <button type="button" class="input-group-text pw-toggle" onclick="togglePw(this,'password_confirm')" aria-label="Tampilkan konfirmasi password"><i class="bi bi-eye-slash"></i></button>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Daftar Akun</button>
                 </form>
                 <div class="auth-switch">
-                    Sudah punya akun? <a href="login.php?mode=login">Masuk Disini</a>
+                    Sudah punya akun? <a href="login.php?mode=login">Masuk di sini</a>
                 </div>
             <?php endif; ?>
         </div>
@@ -438,6 +434,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     </script>
     <?php if ($mode === 'login'): ?>
+    <script>
+        (function () {
+            var btn = document.querySelector('.g_id_signin');
+            var form = document.getElementById('googleForm');
+            if (!btn || !form) return;
+            var width = Math.max(240, Math.min(400, Math.floor(form.clientWidth)));
+            btn.setAttribute('data-width', String(width));
+        })();
+    </script>
     <script src="https://accounts.google.com/gsi/client" async defer></script>
     <?php endif; ?>
 </body>

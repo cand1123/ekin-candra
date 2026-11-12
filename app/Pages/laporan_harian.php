@@ -1,18 +1,18 @@
 <?php
 $pageTitle = 'Laporan Harian - Sistem Laporan ASN';
 
-/* Jalur lama `?aksi=tambah` (form halaman penuh) dialihkan ke modal di halaman daftar
-   agar hanya ada satu tampilan penambahan laporan. Harus dijalankan sebelum output dimulai. */
+/* Jalur lama `?aksi=tambah` dialihkan ke modal di halaman daftar. */
 if (isset($_GET['aksi']) && $_GET['aksi'] === 'tambah') {
-    $__qsTambah = ['tambah' => 1];
+    $qsTambah = ['tambah' => 1];
     if (isset($_GET['error'])) {
-        $__qsTambah['error'] = (int)$_GET['error'];
+        $qsTambah['error'] = (int)$_GET['error'];
     }
-    header('Location: laporan_harian.php?' . http_build_query($__qsTambah));
+    header('Location: laporan_harian.php?' . http_build_query($qsTambah));
     exit;
 }
 
-function laporan_harian_clean_preview_text($text, $maxLength = 180) {
+function laporan_harian_clean_preview_text($text, $maxLength = 180)
+{
     $text = trim(preg_replace('/\s+/', ' ', strip_tags((string)$text)));
     if ($text === '') {
         return '';
@@ -23,7 +23,8 @@ function laporan_harian_clean_preview_text($text, $maxLength = 180) {
     return substr($text, 0, $maxLength);
 }
 
-function laporan_harian_append_query($url, array $extraParams) {
+function laporan_harian_append_query($url, array $extraParams)
+{
     $parts = parse_url((string)$url);
     if ($parts === false || empty($parts['path'])) {
         return '';
@@ -42,7 +43,8 @@ function laporan_harian_append_query($url, array $extraParams) {
     return basename($parts['path']) . (count($query) ? '?' . http_build_query($query) : '');
 }
 
-function laporan_harian_build_preview_url($rawUrl) {
+function laporan_harian_build_preview_url($rawUrl)
+{
     $parts = parse_url(trim((string)$rawUrl));
     if ($parts === false || empty($parts['path'])) {
         return '';
@@ -87,6 +89,82 @@ function laporan_harian_build_preview_url($rawUrl) {
     return '';
 }
 
+function laporan_harian_format_durasi($detik)
+{
+    $detik = max(0, (int)$detik);
+    $jam = (int)floor($detik / 3600);
+    $mnt = (int)floor(($detik - ($jam * 3600)) / 60);
+    if ($jam === 0 && $mnt === 0) {
+        return '0 menit';
+    }
+    if ($jam === 0) {
+        return $mnt . ' menit';
+    }
+    if ($mnt === 0) {
+        return $jam . ' jam';
+    }
+    return $jam . ' jam ' . $mnt . ' menit';
+}
+
+function laporan_harian_label_rencana(array $row)
+{
+    foreach (['label_rencana_aksi', 'indikator', 'nama_rhk'] as $key) {
+        $label = trim((string)($row[$key] ?? ''));
+        if ($label !== '') {
+            return $label;
+        }
+    }
+    return '-';
+}
+
+function ensure_rhk_schema_ready($mysqli)
+{
+    if (function_exists('asn_schema_is_current') && asn_schema_is_current()) {
+        return;
+    }
+    $rhkCols = [];
+    $rhkColsRes = $mysqli->query('DESCRIBE rencana_hasil_kerja');
+    if ($rhkColsRes) {
+        while ($row = $rhkColsRes->fetch_assoc()) {
+            $rhkCols[$row['Field']] = true;
+        }
+        $rhkColsRes->free();
+    }
+    if (!isset($rhkCols['bulan'])) {
+        @$mysqli->query("ALTER TABLE rencana_hasil_kerja ADD COLUMN bulan TINYINT NOT NULL DEFAULT 0 COMMENT '0=Semua Bulan, 1-12=Januari-Desember' AFTER tahun");
+        @$mysqli->query('ALTER TABLE rencana_hasil_kerja ADD INDEX idx_rhk_bulan_tahun (user_id, bulan, tahun)');
+    }
+
+    $raColsRes = $mysqli->query('DESCRIBE rencana_aksi');
+    if ($raColsRes) {
+        $raColsRes->free();
+        return;
+    }
+
+    @$mysqli->query("CREATE TABLE rencana_aksi (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        rhk_id INT NOT NULL,
+        bulan TINYINT NOT NULL,
+        tahun YEAR NOT NULL,
+        indikator TEXT NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        UNIQUE KEY uk_ra_rhk_bulan_tahun (rhk_id, bulan, tahun),
+        INDEX idx_ra_rhk (rhk_id),
+        CONSTRAINT fk_ra_rhk FOREIGN KEY (rhk_id)
+            REFERENCES rencana_hasil_kerja(id)
+            ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+}
+
+function fetch_rhk_options_for_period($mysqli, $uid, $bulanRHK, $tahunRHK)
+{
+    if (!function_exists('ra_options_for_period')) {
+        return [];
+    }
+    return ra_options_for_period($mysqli, $uid, $bulanRHK, $tahunRHK);
+}
+
 $previewSourceUrl = laporan_harian_build_preview_url($_GET['preview'] ?? '');
 $previewSubtitle = laporan_harian_clean_preview_text($_GET['preview_subtitle'] ?? '');
 $isPreviewMode = $previewSourceUrl !== '';
@@ -99,230 +177,123 @@ if ($isPreviewMode) {
 require_once __DIR__ . '/../Views/layouts/header.php';
 
 $uid = current_user_id();
-
-function ensure_rhk_schema_ready($mysqli) {
-    $rhkCols = [];
-    $rhkColsRes = $mysqli->query('DESCRIBE rencana_hasil_kerja');
-    if ($rhkColsRes) {
-        while ($row = $rhkColsRes->fetch_assoc()) {
-            $rhkCols[$row['Field']] = true;
-        }
-        $rhkColsRes->free();
-    }
-    if (!isset($rhkCols['bulan'])) {
-        @$mysqli->query("ALTER TABLE rencana_hasil_kerja ADD COLUMN bulan TINYINT NOT NULL DEFAULT 0 COMMENT '0=Semua Bulan, 1-12=Januari-Desember' AFTER tahun");
-        @$mysqli->query("ALTER TABLE rencana_hasil_kerja ADD INDEX idx_rhk_bulan_tahun (user_id, bulan, tahun)");
-    }
-
-    $raTableExists = false;
-    $raColsRes = $mysqli->query('DESCRIBE rencana_aksi');
-    if ($raColsRes) {
-        $raTableExists = true;
-        $raColsRes->free();
-    }
-    if (!$raTableExists) {
-        @$mysqli->query("CREATE TABLE rencana_aksi (
-            id INT AUTO_INCREMENT PRIMARY KEY,
-            rhk_id INT NOT NULL,
-            bulan TINYINT NOT NULL,
-            tahun YEAR NOT NULL,
-            indikator TEXT NOT NULL,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-            UNIQUE KEY uk_ra_rhk_bulan_tahun (rhk_id, bulan, tahun),
-            INDEX idx_ra_rhk (rhk_id),
-            CONSTRAINT fk_ra_rhk FOREIGN KEY (rhk_id)
-                REFERENCES rencana_hasil_kerja(id)
-                ON DELETE CASCADE
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
-    }
-}
-
 ensure_rhk_schema_ready($mysqli);
 
-function fetch_rhk_options_for_period($mysqli, $uid, $bulanRHK, $tahunRHK) {
-    $items = [];
-    $stmtR = $mysqli->prepare('SELECT DISTINCT r.id, TRIM(ra.indikator) AS label
-                               FROM rencana_hasil_kerja r
-                               INNER JOIN rencana_aksi ra ON ra.rhk_id = r.id AND ra.bulan = ? AND ra.tahun = ?
-                               WHERE r.user_id=? AND (r.bulan = ? OR r.bulan = 0) AND r.tahun = ?
-                                 AND NULLIF(TRIM(ra.indikator), \'\') IS NOT NULL
-                               ORDER BY label ASC, r.nama_rhk ASC, r.id DESC');
-    if (!$stmtR) {
-        return $items;
+$today = (new DateTime())->format('Y-m-d');
+$filter_tanggal = trim((string)($_GET['tanggal'] ?? ''));
+if ($filter_tanggal === '' || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $filter_tanggal)) {
+    $filter_tanggal = $today;
+} else {
+    $dt = DateTime::createFromFormat('Y-m-d', $filter_tanggal);
+    if (!$dt || $dt->format('Y-m-d') !== $filter_tanggal) {
+        $filter_tanggal = $today;
     }
-    $stmtR->bind_param('iiiii', $bulanRHK, $tahunRHK, $uid, $bulanRHK, $tahunRHK);
-    if ($stmtR->execute()) {
-        $resR = $stmtR->get_result();
-        while ($row = $resR->fetch_assoc()) {
-            $items[] = $row;
-        }
-    }
-    $stmtR->close();
-    return $items;
 }
 
-    $today = (new DateTime())->format('Y-m-d');
+$filterMode = 'tanggal';
+$filter_bulan = (int)DateTime::createFromFormat('Y-m-d', $filter_tanggal)->format('m');
+$filter_tahun = (int)DateTime::createFromFormat('Y-m-d', $filter_tanggal)->format('Y');
+$tanggalDefault = $filter_tanggal;
+$startDate = $filter_tanggal;
+$endDate = $filter_tanggal;
 
-    $filterMode = 'bulan';
-    $filter_bulan = (int)($_GET['bulan'] ?? (int)(new DateTime())->format('m'));
-    $filter_tahun = (int)($_GET['tahun'] ?? (int)(new DateTime())->format('Y'));
-    $filter_tanggal = trim($_GET['tanggal'] ?? '');
-    if ($filter_tanggal !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $filter_tanggal)) {
-        $dt = DateTime::createFromFormat('Y-m-d', $filter_tanggal);
-        if ($dt && $dt->format('Y-m-d') === $filter_tanggal) {
-            $filter_bulan = (int)$dt->format('m');
-            $filter_tahun = (int)$dt->format('Y');
-        }
-    }
-    if ($filter_bulan < 1 || $filter_bulan > 12) $filter_bulan = (int)(new DateTime())->format('m');
-    if ($filter_tahun < 2000 || $filter_tahun > 2100) $filter_tahun = (int)(new DateTime())->format('Y');
+$listRHK = fetch_rhk_options_for_period($mysqli, $uid, $filter_bulan, $filter_tahun);
 
-    $listRHK = fetch_rhk_options_for_period($mysqli, $uid, $filter_bulan, $filter_tahun);
+$whereClause = 'lh.user_id = ? AND lh.tanggal = ?';
+$types = 'is';
+$params = [$uid, $filter_tanggal];
 
-    $filter_q = trim($_GET['q'] ?? '');
-    if ($filter_tanggal !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $filter_tanggal)) {
-        $filterMode = 'tanggal';
-        $dt = DateTime::createFromFormat('Y-m-d', $filter_tanggal);
-        if ($dt && $dt->format('Y-m-d') === $filter_tanggal) {
-            $filter_bulan = (int)$dt->format('m');
-            $filter_tahun = (int)$dt->format('Y');
-        } else {
-            $filter_tanggal = '';
-            $filterMode = 'bulan';
-        }
-    }
-    if ($filter_bulan < 1 || $filter_bulan > 12) $filter_bulan = (int)(new DateTime())->format('m');
-    if ($filter_tahun < 2000 || $filter_tahun > 2100) $filter_tahun = (int)(new DateTime())->format('Y');
+$sql = "SELECT lh.id, lh.tanggal, lh.uraian_kegiatan, lh.jam_mulai, lh.jam_selesai, lh.jumlah_kegiatan, lh.hasil,
+               r.nama_rhk, r.indikator,
+               COALESCE(NULLIF(ra.indikator, ''), NULLIF(r.indikator, ''), r.nama_rhk) AS label_rencana_aksi,
+               (SELECT COUNT(*) FROM bukti_kegiatan bk WHERE bk.laporan_id = lh.id) AS jml_bukti
+        FROM laporan_harian lh
+        LEFT JOIN rencana_hasil_kerja r ON lh.rhk_id = r.id
+        LEFT JOIN rencana_aksi ra ON ra.id = lh.rencana_aksi_id
+        WHERE {$whereClause}
+        ORDER BY lh.tanggal DESC, lh.id DESC";
+$stmt = $mysqli->prepare($sql);
+$stmt->bind_param($types, ...$params);
+$stmt->execute();
+$result = $stmt->get_result();
 
-    $whereClause = 'lh.user_id = ?';
-    $types = 'i';
-    $params = [$uid];
+$sqlTotal = 'SELECT COUNT(*), COALESCE(SUM(jumlah_kegiatan),0) FROM laporan_harian WHERE user_id=? AND tanggal = ?';
+$typesTotal = 'is';
+$paramsTotal = [$uid, $filter_tanggal];
+$stmtTotal = $mysqli->prepare($sqlTotal);
+$stmtTotal->bind_param($typesTotal, ...$paramsTotal);
+$stmtTotal->execute();
+$stmtTotal->bind_result($totalLaporan, $totalKegiatan);
+$stmtTotal->fetch();
+$stmtTotal->close();
 
-    if ($filterMode === 'tanggal') {
-        $whereClause .= ' AND lh.tanggal = ?';
-        $types .= 's';
-        $params[] = $filter_tanggal;
-        $startDate = $filter_tanggal;
-        $endDate = $filter_tanggal;
-    } else {
-        $startDate = $filter_tahun . '-' . str_pad($filter_bulan, 2, '0', STR_PAD_LEFT) . '-01';
-        $endDate = $filter_tahun . '-' . str_pad($filter_bulan, 2, '0', STR_PAD_LEFT) . '-31';
-        $whereClause .= ' AND lh.tanggal BETWEEN ? AND ?';
-        $types .= 'ss';
-        $params[] = $startDate;
-        $params[] = $endDate;
-    }
-
-    if ($filter_q !== '') {
-        $whereClause .= ' AND (lh.uraian_kegiatan LIKE ? OR lh.hasil LIKE ? OR COALESCE(NULLIF(ra.indikator, \'\'), NULLIF(r.indikator, \'\'), r.nama_rhk) LIKE ? OR r.nama_rhk LIKE ?)';
-        $searchTerm = '%' . $filter_q . '%';
-        $types .= 'ssss';
-        $params[] = $searchTerm;
-        $params[] = $searchTerm;
-        $params[] = $searchTerm;
-        $params[] = $searchTerm;
-    }
-
-    $sql = "SELECT lh.id, lh.tanggal, lh.uraian_kegiatan, lh.jam_mulai, lh.jam_selesai, lh.jumlah_kegiatan, lh.hasil, r.nama_rhk, r.indikator,
-                              COALESCE(NULLIF(ra.indikator, ''), NULLIF(r.indikator, ''), r.nama_rhk) AS label_rencana_aksi,
-                              (SELECT COUNT(*) FROM bukti_kegiatan bk WHERE bk.laporan_id = lh.id) AS jml_bukti
-                              FROM laporan_harian lh
-                              LEFT JOIN rencana_hasil_kerja r ON lh.rhk_id = r.id
-                              LEFT JOIN rencana_aksi ra ON ra.rhk_id = r.id AND ra.bulan = MONTH(lh.tanggal) AND ra.tahun = YEAR(lh.tanggal)
-                              WHERE {$whereClause}
-                              ORDER BY lh.tanggal DESC, lh.id DESC";
-    $stmt = $mysqli->prepare($sql);
-    $stmt->bind_param($types, ...$params);
-    $stmt->execute();
-    $result = $stmt->get_result();
-
-    $sqlTotal = "SELECT COUNT(*), COALESCE(SUM(jumlah_kegiatan),0) FROM laporan_harian WHERE user_id=?";
-    if ($filterMode === 'tanggal') {
-        $sqlTotal .= ' AND tanggal = ?';
-        $typesTotal = 'is';
-        $paramsTotal = [$uid, $filter_tanggal];
-    } else {
-        $sqlTotal .= ' AND tanggal BETWEEN ? AND ?';
-        $typesTotal = 'iss';
-        $paramsTotal = [$uid, $startDate, $endDate];
-    }
-    $stmtTotal = $mysqli->prepare($sqlTotal);
-    $stmtTotal->bind_param($typesTotal, ...$paramsTotal);
-    $stmtTotal->execute();
-    $stmtTotal->bind_result($totalLaporan, $totalKegiatan);
-    $stmtTotal->fetch();
-    $stmtTotal->close();
-
-    /**
-     * HITUNG TOTAL DURASI JAM MENIT (filter mode tanggal / rentang bulan yang sama)
-     * Fallback defensive: jam_mulai / jam_selesai NULL / invalid → skip row
-     * Laporan harian = 1 hari, JIKA jam_mulai > jam_selesai → treat sebagai 0 (tidak valid / incomplete)
-     */
-    $totalDetikDurasi = 0;
-    $sqlDurasi = "SELECT jam_mulai, jam_selesai FROM laporan_harian WHERE user_id=? AND jam_mulai IS NOT NULL AND jam_selesai IS NOT NULL";
-    if ($filterMode === 'tanggal') {
-        $sqlDurasi .= ' AND tanggal = ?';
-        $typesDurasi = 'is';
-        $paramsDurasi = [$uid, $filter_tanggal];
-    } else {
-        $sqlDurasi .= ' AND tanggal BETWEEN ? AND ?';
-        $typesDurasi = 'iss';
-        $paramsDurasi = [$uid, $startDate, $endDate];
-    }
-    $stmtDurasi = $mysqli->prepare($sqlDurasi);
-    if ($stmtDurasi !== false) {
-        $stmtDurasi->bind_param($typesDurasi, ...$paramsDurasi);
-        $stmtDurasi->execute();
-        $stmtDurasi->bind_result($jm, $js);
-        while ($stmtDurasi->fetch()) {
-            $jm = trim((string)$jm);
-            $js = trim((string)$js);
-            if (preg_match('/^([01]?\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?$/', $jm, $mm)
-                && preg_match('/^([01]?\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?$/', $js, $ms)) {
-                $detikA = ((int)$mm[1] * 3600) + ((int)$mm[2] * 60) + ((int)($mm[3] ?? 0));
-                $detikB = ((int)$ms[1] * 3600) + ((int)$ms[2] * 60) + ((int)($ms[3] ?? 0));
-                if ($detikB > $detikA) $totalDetikDurasi += ($detikB - $detikA);
+$totalDetikDurasi = 0;
+$sqlDurasi = 'SELECT jam_mulai, jam_selesai FROM laporan_harian WHERE user_id=? AND tanggal = ? AND jam_mulai IS NOT NULL AND jam_selesai IS NOT NULL';
+$typesDurasi = 'is';
+$paramsDurasi = [$uid, $filter_tanggal];
+$stmtDurasi = $mysqli->prepare($sqlDurasi);
+if ($stmtDurasi !== false) {
+    $stmtDurasi->bind_param($typesDurasi, ...$paramsDurasi);
+    $stmtDurasi->execute();
+    $stmtDurasi->bind_result($jm, $js);
+    while ($stmtDurasi->fetch()) {
+        $jm = trim((string)$jm);
+        $js = trim((string)$js);
+        if (
+            preg_match('/^([01]?\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?$/', $jm, $mm)
+            && preg_match('/^([01]?\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?$/', $js, $ms)
+        ) {
+            $detikA = ((int)$mm[1] * 3600) + ((int)$mm[2] * 60) + ((int)($mm[3] ?? 0));
+            $detikB = ((int)$ms[1] * 3600) + ((int)$ms[2] * 60) + ((int)($ms[3] ?? 0));
+            if ($detikB > $detikA) {
+                $totalDetikDurasi += ($detikB - $detikA);
             }
         }
-        $stmtDurasi->close();
     }
-    function format_durasi_label($detik) {
-        $detik = max(0, (int)$detik);
-        $jam = (int)floor($detik / 3600);
-        $sisa = $detik - ($jam * 3600);
-        $mnt = (int)floor($sisa / 60);
-        if ($jam === 0 && $mnt === 0) return '0 menit';
-        if ($jam === 0) return $mnt . ' menit';
-        if ($mnt === 0) return $jam . ' jam';
-        return $jam . ' jam ' . $mnt . ' menit';
-    }
-    $labelDurasi = format_durasi_label($totalDetikDurasi);
+    $stmtDurasi->close();
+}
 
-    $tahunOptions = range((int)date('Y') - 2, (int)date('Y') + 1);
-    $namaBulan = ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-    $tanggalDefault = $filterMode === 'tanggal' ? $filter_tanggal : date('Y-m-d');
-    function nama_hari_id($tgl) {
-        $d = (int)DateTime::createFromFormat('Y-m-d', $tgl)->format('N');
-        $arr = [1=>'Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Ahad'];
-        return $arr[$d] ?? '';
-    }
+$labelDurasi = laporan_harian_format_durasi($totalDetikDurasi);
+$namaBulan = ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+$dtLap = DateTime::createFromFormat('Y-m-d', $tanggalDefault);
+$dtPrev = clone $dtLap;
+$dtPrev->modify('-1 day');
+$dtNext = clone $dtLap;
+$dtNext->modify('+1 day');
+$tanggalPrev = $dtPrev->format('Y-m-d');
+$tanggalNext = $dtNext->format('Y-m-d');
+$urlHariPrev = 'laporan_harian.php?tanggal=' . rawurlencode($tanggalPrev);
+$urlHariNext = 'laporan_harian.php?tanggal=' . rawurlencode($tanggalNext);
+$labelHariPrev = nama_hari($tanggalPrev) . ', ' . (int)$dtPrev->format('d') . ' ' . $namaBulan[(int)$dtPrev->format('m')];
+$labelHariNext = nama_hari($tanggalNext) . ', ' . (int)$dtNext->format('d') . ' ' . $namaBulan[(int)$dtNext->format('m')];
+$labelHariAktif = nama_hari($tanggalDefault);
+$labelTanggalAktif = (int)$dtLap->format('d') . ' ' . $namaBulan[(int)$dtLap->format('m')] . ' ' . $dtLap->format('Y');
+$isHariIni = ($tanggalDefault === $today);
+$sectionTitle = 'Data Laporan Tanggal ' . $labelHariAktif . ', ' . $labelTanggalAktif;
+$hdrUrl = 'cetak_laporan_harian.php?tanggal=' . rawurlencode($tanggalDefault);
+$hdrSubtitle = 'Tanggal Laporan: ' . $labelHariAktif . ', ' . $labelTanggalAktif;
+$hdrOnclick = 'return openPreviewLaporan(' . json_encode($hdrUrl, JSON_UNESCAPED_UNICODE) . ',' . json_encode($hdrSubtitle, JSON_UNESCAPED_UNICODE) . ')';
 
-    $previewViewerUrl = $isPreviewMode ? laporan_harian_append_query($previewSourceUrl, ['output' => 'pdf']) : '';
-    $previewDownloadUrl = $isPreviewMode ? laporan_harian_append_query($previewSourceUrl, ['output' => 'pdf', 'download' => 1]) : '';
-    /* Halaman HTML laporan tanpa auto-print — dipakai untuk mencetak dari toolbar viewer. */
-    $previewPrintUrl = $isPreviewMode ? laporan_harian_append_query($previewSourceUrl, ['viewer' => 1]) : '';
+$previewViewerUrl = $isPreviewMode ? laporan_harian_append_query($previewSourceUrl, ['output' => 'pdf']) : '';
+$previewDownloadUrl = $isPreviewMode ? laporan_harian_append_query($previewSourceUrl, ['output' => 'pdf', 'download' => 1]) : '';
+$previewPrintUrl = $isPreviewMode ? laporan_harian_append_query($previewSourceUrl, ['viewer' => 1]) : '';
+
+$up_ok = (int)($_GET['up_ok'] ?? 0);
+$up_warn = (int)($_GET['up_warn'] ?? 0);
+$up_msg = trim((string)($_GET['up_msg'] ?? ''));
+$err_msg = trim((string)($_GET['msg'] ?? ''));
+$statusFlash = (string)($_GET['status'] ?? '');
 ?>
 
 <?php if ($isPreviewMode): ?>
 <?php
 $pdfPreview = [
     'active' => true,
-    'title' => 'Preview Laporan Harian ASN',
-    'subtitle' => $previewSubtitle !== '' ? $previewSubtitle : 'Dokumen laporan siap ditinjau, dicetak, atau diunduh.',
+    'title' => 'Pratinjau Laporan',
+    'subtitle' => $previewSubtitle,
     'viewer_url' => $previewViewerUrl,
     'download_url' => $previewDownloadUrl,
-    'print_url' => $previewPrintUrl
+    'print_url' => $previewPrintUrl,
 ];
 require __DIR__ . '/../Views/partial/pdf_preview_panel.php';
 ?>
@@ -330,7 +301,6 @@ require __DIR__ . '/../Views/partial/pdf_preview_panel.php';
 <div class="md-page-header">
     <div>
         <h2 class="md-page-header__title"><i class="bi bi-journal-text"></i>Laporan Harian</h2>
-        <p class="md-page-header__subtitle">Kelola data laporan kegiatan harian Anda.</p>
     </div>
     <div class="md-filter-bar__group">
         <button type="button" class="md-btn md-btn--primary" data-bs-toggle="modal" data-bs-target="#tambahLaporanModal">
@@ -339,13 +309,7 @@ require __DIR__ . '/../Views/partial/pdf_preview_panel.php';
     </div>
 </div>
 
-<?php
-$up_ok = (int)($_GET['up_ok'] ?? 0);
-$up_warn = (int)($_GET['up_warn'] ?? 0);
-$up_msg = trim($_GET['up_msg'] ?? '');
-$err_msg = trim($_GET['msg'] ?? '');
-?>
-<?php if (isset($_GET['status']) && $_GET['status'] === 'sukses'): ?>
+<?php if ($statusFlash === 'sukses'): ?>
     <div class="md-alert md-alert--success md-sp-6" role="alert">
         <span class="md-alert__icon"><i class="bi bi-check-circle"></i></span>
         <div>
@@ -371,7 +335,7 @@ $err_msg = trim($_GET['msg'] ?? '');
             <?php endif; ?>
         </div>
     </div>
-<?php elseif (isset($_GET['hapus']) && $_GET['hapus'] === 'sukses'): ?>
+<?php elseif ($statusFlash === 'hapus'): ?>
     <div class="md-alert md-alert--success md-sp-6" role="alert">
         <span class="md-alert__icon"><i class="bi bi-trash"></i></span>
         <div>
@@ -379,14 +343,14 @@ $err_msg = trim($_GET['msg'] ?? '');
             <div class="md-alert__text">Laporan berhasil dihapus.</div>
         </div>
     </div>
-<?php elseif (isset($_GET['error']) && $_GET['error'] == 2): ?>
+<?php elseif (isset($_GET['error']) && (int)$_GET['error'] === 2): ?>
     <div class="md-alert md-alert--danger md-sp-6" role="alert">
         <span class="md-alert__icon"><i class="bi bi-exclamation-triangle"></i></span>
         <div>
             <div class="md-alert__title">Gagal</div>
             <div class="md-alert__text">
                 Terjadi kesalahan saat menyimpan laporan.
-                <?php if ($err_msg): ?>
+                <?php if ($err_msg !== ''): ?>
                     <div class="md-mt-2 small text-break">Detail: <?= htmlspecialchars($err_msg) ?></div>
                 <?php endif; ?>
                 <?php if ($up_warn && $up_msg): ?>
@@ -403,134 +367,57 @@ $err_msg = trim($_GET['msg'] ?? '');
     </div>
 <?php endif; ?>
 
-<div class="md-filter-bar">
-    <form method="GET" action="" id="filterForm" class="w-100 md-filter-form">
-        <div class="md-field md-filter-form__field">
-            <label class="md-label" for="filter-tanggal">Tanggal</label>
-            <div class="md-label-group">
-                <span class="md-label-group__icon"><i class="bi bi-calendar3"></i></span>
-                <input type="date" name="tanggal" id="filter-tanggal" class="md-input md-label-group__text"
-                       value="<?= htmlspecialchars($filterMode === 'tanggal' ? $tanggalDefault : '') ?>">
-            </div>
-        </div>
-        <div class="text-muted d-none d-md-inline-flex align-items-center md-filter-form__sep">atau</div>
-        <div class="md-field md-filter-form__field">
-            <label class="md-label" for="filter-bulan">Bulan</label>
-            <div class="md-label-group">
-                <span class="md-label-group__icon"><i class="bi bi-calendar-month"></i></span>
-                <select name="bulan" id="filter-bulan" class="md-select md-label-group__text">
-                    <?php for ($m = 1; $m <= 12; $m++): ?>
-                        <option value="<?= $m ?>" <?= $filterMode !== 'tanggal' && $m == $filter_bulan ? 'selected' : '' ?>>
-                            <?= $namaBulan[$m] ?>
-                        </option>
-                    <?php endfor; ?>
-                </select>
-            </div>
-        </div>
-        <div class="md-field md-filter-form__field md-filter-form__field--tahun">
-            <label class="md-label" for="filter-tahun">Tahun</label>
-            <div class="md-label-group">
-                <span class="md-label-group__icon"><i class="bi bi-calendar-check"></i></span>
-                <select name="tahun" id="filter-tahun" class="md-select md-label-group__text">
-                    <?php foreach ($tahunOptions as $th): ?>
-                        <option value="<?= $th ?>" <?= $filterMode !== 'tanggal' && $th == $filter_tahun ? 'selected' : '' ?><?= $th == (int)date('Y') && $filterMode === 'tanggal' ? '' : '' ?>><?= $th ?></option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-        </div>
-        <div class="md-field md-filter-form__field md-filter-form__field--search flex-grow-1">
-            <label class="md-label">&nbsp;</label>
-            <div class="md-label-group">
-                <span class="md-label-group__icon"><i class="bi bi-search"></i></span>
-                <input type="text" name="q" class="md-input md-label-group__text"
-                       placeholder="Cari kegiatan, rencana aksi, atau kata kunci..."
-                       value="<?= htmlspecialchars($filter_q) ?>">
-            </div>
-        </div>
-        <div class="md-filter-form__actions align-self-end">
-            <noscript>
-                <button type="submit" class="md-btn md-btn--primary md-btn--sm">
-                    <i class="bi bi-search"></i>Cari
-                </button>
-            </noscript>
-            <a href="laporan_harian.php" class="md-btn md-btn--ghost md-btn--sm">
-                Reset
+<div class="md-filter-bar md-filter-bar--day">
+    <form method="GET" action="" id="filterForm" class="md-filter-form md-filter-form--date-only">
+        <div class="md-day-picker" role="navigation" aria-label="Navigasi hari laporan">
+            <a href="<?= htmlspecialchars($urlHariPrev, ENT_QUOTES, 'UTF-8') ?>"
+               class="md-day-picker__nav"
+               title="Hari sebelumnya: <?= htmlspecialchars($labelHariPrev, ENT_QUOTES, 'UTF-8') ?>"
+               aria-label="Hari sebelumnya: <?= htmlspecialchars($labelHariPrev, ENT_QUOTES, 'UTF-8') ?>">
+                <i class="bi bi-chevron-left"></i>
             </a>
-            <button type="button" id="btnCetakHarian" class="md-btn md-btn--secondary md-btn--sm"
-                    title="Cetak laporan per hari yang dipilih (PDF)">
-                <i class="bi bi-file-earmark-pdf"></i>Cetak
-            </button>
+
+            <label class="md-day-picker__main" for="filter-tanggal">
+                <span class="md-day-picker__icon" aria-hidden="true"><i class="bi bi-calendar3"></i></span>
+                <span class="md-day-picker__copy">
+                    <span class="md-day-picker__eyebrow">
+                        Tanggal laporan
+                        <?php if ($isHariIni): ?>
+                            <span class="md-day-picker__pill">Hari ini</span>
+                        <?php endif; ?>
+                    </span>
+                    <span class="md-day-picker__day"><?= htmlspecialchars($labelHariAktif) ?></span>
+                    <span class="md-day-picker__date"><?= htmlspecialchars($labelTanggalAktif) ?></span>
+                </span>
+                <input type="date" name="tanggal" id="filter-tanggal" class="md-day-picker__input"
+                       value="<?= htmlspecialchars($tanggalDefault) ?>" required
+                       aria-label="Pilih tanggal laporan">
+            </label>
+
+            <a href="<?= htmlspecialchars($urlHariNext, ENT_QUOTES, 'UTF-8') ?>"
+               class="md-day-picker__nav"
+               title="Hari berikutnya: <?= htmlspecialchars($labelHariNext, ENT_QUOTES, 'UTF-8') ?>"
+               aria-label="Hari berikutnya: <?= htmlspecialchars($labelHariNext, ENT_QUOTES, 'UTF-8') ?>">
+                <i class="bi bi-chevron-right"></i>
+            </a>
         </div>
+
+        <?php if (!$isHariIni): ?>
+            <div class="md-filter-form__actions">
+                <a href="laporan_harian.php?tanggal=<?= htmlspecialchars($today, ENT_QUOTES, 'UTF-8') ?>" class="md-btn md-btn--secondary md-btn--sm">
+                    <i class="bi bi-lightning-charge"></i>Hari Ini
+                </a>
+            </div>
+        <?php endif; ?>
     </form>
 </div>
 <script>
 (function () {
     var fTanggal = document.getElementById('filter-tanggal');
-    var fBulan   = document.getElementById('filter-bulan');
-    var fTahun   = document.getElementById('filter-tahun');
-    var fQ      = document.querySelector('input[name="q"]');
-    var fForm   = document.getElementById('filterForm');
-    var btnCetak = document.getElementById('btnCetakHarian');
-    var submitTimer = null;
-
-    function autoSubmitFilter(delay) {
-        if (submitTimer) clearTimeout(submitTimer);
-        submitTimer = setTimeout(function () {
-            if (fForm) fForm.submit();
-        }, typeof delay === 'number' ? delay : 0);
-    }
-    function syncOnTanggalChange() {
-        if (fTanggal && fTanggal.value) {
-            var d = new Date(fTanggal.value);
-            if (!isNaN(d.getTime())) {
-                if (fBulan)  fBulan.value  = (d.getMonth() + 1);
-                if (fTahun)  fTahun.value  = d.getFullYear();
-            }
-        }
-        autoSubmitFilter(120);
-    }
-    function syncOnBulanTahunChange() {
-        if (fTanggal) {
-            if (!document.activeElement || (document.activeElement !== fTanggal)) {
-                fTanggal.value = '';
-            }
-        }
-        autoSubmitFilter(120);
-    }
-    if (fTanggal) fTanggal.addEventListener('change', syncOnTanggalChange);
-    if (fBulan)   fBulan.addEventListener('change', syncOnBulanTahunChange);
-    if (fTahun)   fTahun.addEventListener('change', syncOnBulanTahunChange);
-    if (fQ) {
-        fQ.addEventListener('keydown', function (e) {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                autoSubmitFilter(0);
-            }
-        });
-        fQ.addEventListener('input', function () {
-            autoSubmitFilter(500);
-        });
-    }
-
-    if (btnCetak) {
-        btnCetak.addEventListener('click', function (e) {
-            e.preventDefault();
-            var url = 'cetak_laporan_harian.php?';
-            var tgl = fTanggal && fTanggal.value;
-            var subtitle = '';
-            if (tgl) {
-                url += 'tanggal=' + encodeURIComponent(tgl);
-                subtitle = 'Tanggal Laporan: ' + tgl;
-            } else {
-                var bl = fBulan.value || (new Date().getMonth() + 1);
-                var th = fTahun.value || (new Date().getFullYear());
-                url += 'bulan=' + encodeURIComponent(bl) + '&tahun=' + encodeURIComponent(th);
-                var bulanLabel = fBulan && fBulan.options && fBulan.selectedIndex >= 0
-                    ? fBulan.options[fBulan.selectedIndex].text
-                    : ('Bulan ' + bl);
-                subtitle = 'Periode: ' + bulanLabel + ' ' + th;
-            }
-            openPreviewLaporan(url, subtitle);
+    var fForm = document.getElementById('filterForm');
+    if (fTanggal && fForm) {
+        fTanggal.addEventListener('change', function () {
+            if (fTanggal.value) fForm.submit();
         });
     }
 })();
@@ -540,15 +427,7 @@ $err_msg = trim($_GET['msg'] ?? '');
     <div>
         <h5 class="md-section-header__title">
             <i class="bi bi-table me-2"></i>
-            <?php if ($filterMode === 'tanggal'): ?>
-                Data Laporan Tanggal
-                <span style="color: var(--md-primary);"><?= nama_hari_id($tanggalDefault) ?>,</span>
-                <?= (int)DateTime::createFromFormat('Y-m-d', $tanggalDefault)->format('d') ?>
-                <?= $namaBulan[(int)DateTime::createFromFormat('Y-m-d', $tanggalDefault)->format('m')] ?>
-                <?= DateTime::createFromFormat('Y-m-d', $tanggalDefault)->format('Y') ?>
-            <?php else: ?>
-                Data Laporan Bulan <?= $namaBulan[(int)$filter_bulan] ?> <?= $filter_tahun ?>
-            <?php endif; ?>
+            <?= htmlspecialchars($sectionTitle) ?>
             <span class="md-badge md-badge--info ms-2">
                 <i class="bi bi-clock-history me-1"></i><?= htmlspecialchars($labelDurasi) ?>
             </span>
@@ -560,131 +439,80 @@ $err_msg = trim($_GET['msg'] ?? '');
                 $partSub[] = (int)$totalLaporan . ' laporan';
                 $partSub[] = (int)$totalKegiatan . ' kegiatan';
             }
-            $partSub[] = 'Total durasi: ' . htmlspecialchars($labelDurasi);
+            $partSub[] = 'Total durasi: ' . $labelDurasi;
             echo htmlspecialchars(implode(' · ', $partSub));
             ?>
         </p>
     </div>
-    <?php if ($result->num_rows > 0): ?>
-        <?php
-        $hdrSubtitle = '';
-        $hdrUrl = '';
-        $hdrText = '';
-        if ($filterMode === 'tanggal') {
-            $hdrUrl = 'cetak_laporan_harian.php?tanggal=' . $tanggalDefault;
-            $dtLap = DateTime::createFromFormat('Y-m-d', $tanggalDefault);
-            $tglId = (int)$dtLap->format('d') . ' ' . $namaBulan[(int)$dtLap->format('m')] . ' ' . $dtLap->format('Y');
-            $hdrSubtitle = 'Tanggal Laporan: ' . $tglId;
-            $hdrText = 'Cetak Harian';
-        } else {
-            $hdrUrl = 'cetak_pdf.php?bulan=' . $filter_bulan . '&tahun=' . $filter_tahun;
-            $hdrSubtitle = 'Periode: ' . $namaBulan[$filter_bulan] . ' ' . $filter_tahun;
-            $hdrText = 'Cetak Bulanan';
-        }
-        $_onclickHdr = 'return openPreviewLaporan(' . json_encode($hdrUrl, JSON_UNESCAPED_UNICODE) . ',' . json_encode($hdrSubtitle, JSON_UNESCAPED_UNICODE) . ')';
-        ?>
-        <div class="md-filter-bar__group">
-            <a href="#" class="md-btn md-btn--secondary md-btn--sm"
-               onclick='<?= htmlspecialchars($_onclickHdr, ENT_QUOTES, 'UTF-8') ?>'>
-                <i class="bi bi-printer"></i><?= $hdrText ?>
-            </a>
-        </div>
-    <?php endif; ?>
+    <div class="md-filter-bar__group">
+        <a href="<?= htmlspecialchars($hdrUrl, ENT_QUOTES, 'UTF-8') ?>"
+           class="md-btn md-btn--secondary md-btn--sm"
+           onclick='<?= htmlspecialchars($hdrOnclick, ENT_QUOTES, 'UTF-8') ?>'>
+            <i class="bi bi-printer"></i>Cetak
+        </a>
+    </div>
 </div>
 
 <?php if ($result->num_rows === 0): ?>
     <div class="md-empty">
         <div class="md-empty__icon"><i class="bi bi-inbox"></i></div>
-        <h5 class="md-empty__title">Belum ada laporan pada periode ini</h5>
-        <p class="md-empty__desc">Silakan tambahkan laporan kegiatan harian pertama Anda pada periode yang dipilih.</p>
+        <h5 class="md-empty__title">Belum ada laporan</h5>
         <button type="button" class="md-btn md-btn--primary" data-bs-toggle="modal" data-bs-target="#tambahLaporanModal">
             <i class="bi bi-plus-lg"></i>Tambah Laporan
         </button>
     </div>
 <?php else: ?>
-    <ul class="md-list md-sp-6">
-        <?php $no = 0; while ($row = $result->fetch_assoc()): $no++;
-            $tglObj = DateTime::createFromFormat('Y-m-d', $row['tanggal']);
-            $tglHari = nama_hari_id($row['tanggal']);
-            $tglTgl = (int)$tglObj->format('d');
-            $tglBulan = $namaBulan[(int)$tglObj->format('m')];
-            $tglTahun = $tglObj->format('Y');
-            $tglSingkatBulan = substr($tglBulan, 0, 3);
-            $uraianFull = $row['uraian_kegiatan'];
-            $uraianSingkat = strlen($uraianFull) > 180 ? substr($uraianFull, 0, 180) . '...' : $uraianFull;
-            $labelRencanaAksi = trim((string)($row['label_rencana_aksi'] ?? ''));
-            if ($labelRencanaAksi === '') {
-                $labelRencanaAksi = trim((string)($row['indikator'] ?? ''));
-            }
-            if ($labelRencanaAksi === '') {
-                $labelRencanaAksi = trim((string)($row['nama_rhk'] ?? ''));
-            }
-            if ($labelRencanaAksi === '') {
-                $labelRencanaAksi = '-';
-            }
+    <ul class="md-list md-list--compact">
+        <?php while ($row = $result->fetch_assoc()):
+            $uraianFull = trim((string)$row['uraian_kegiatan']);
+            $uraianSingkat = strlen($uraianFull) > 110 ? substr($uraianFull, 0, 110) . '…' : $uraianFull;
+            $labelRencanaAksi = laporan_harian_label_rencana($row);
+            $jamMulai = substr((string)$row['jam_mulai'], 0, 5);
+            $jamSelesai = substr((string)$row['jam_selesai'], 0, 5);
+            $jmlBukti = (int)$row['jml_bukti'];
         ?>
         <li class="md-list__item">
-            <div class="md-list__trailing">
-                <div class="md-list__trailing-date">
-                    <span class="md-list__trailing-day"><?= $tglTgl ?></span>
-                    <span class="md-list__trailing-month"><?= $tglSingkatBulan ?></span>
-                </div>
-            </div>
-            <div class="md-list__icon"><i class="bi bi-journal-check"></i></div>
             <div class="md-list__main">
-                <h6 class="md-list__title">
-                    #<?= $no ?> · <?= htmlspecialchars($labelRencanaAksi) ?>
-                </h6>
-                <p class="md-list__desc">
-                    <?= htmlspecialchars($uraianSingkat) ?>
-                </p>
-                <div class="md-list__meta">
-                    <span class="md-badge md-badge--primary">
-                        <i class="bi bi-clock"></i>
-                        <?= substr($row['jam_mulai'], 0, 5) ?> - <?= substr($row['jam_selesai'], 0, 5) ?>
-                    </span>
-                    <span class="md-badge md-badge--info">
-                        <i class="bi bi-hash"></i>
-                        <?= $row['jumlah_kegiatan'] ?> kegiatan
-                    </span>
-                    <?php if ($row['jml_bukti'] > 0): ?>
-                        <a href="get_bukti.php?id=<?= $row['id'] ?>" data-bs-toggle="modal" data-bs-target="#buktiModal" onclick="loadBukti(<?= $row['id'] ?>); return false;" class="md-badge md-badge--success" style="text-decoration:none;">
-                            <i class="bi bi-image"></i><?= $row['jml_bukti'] ?> bukti
+                <div class="md-list__row">
+                    <h6 class="md-list__title"><?= htmlspecialchars($labelRencanaAksi) ?></h6>
+                    <div class="md-list__actions">
+                        <a href="edit_laporan.php?id=<?= (int)$row['id'] ?>" class="md-btn-icon" title="Edit" aria-label="Edit">
+                            <i class="bi bi-pencil-square"></i>
                         </a>
-                    <?php else: ?>
-                        <span class="md-badge md-badge--warning">
-                            <i class="bi bi-image"></i>Tanpa bukti
-                        </span>
-                    <?php endif; ?>
-                    <span class="md-badge md-badge--violet">
-                        <i class="bi bi-calendar-week"></i>
-                        <?= $tglHari ?>, <?= $tglTgl ?> <?= substr($tglBulan, 0, 3) ?>
-                    </span>
+                        <button type="button" class="md-btn-icon md-btn-icon--danger" title="Hapus" aria-label="Hapus"
+                                onclick="confirmDelete('hapus_laporan.php?id=<?= (int)$row['id'] ?>')">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </div>
                 </div>
-                <div class="md-list__actions md-mt-3">
-                    <a href="edit_laporan.php?id=<?= $row['id'] ?>" class="md-btn md-btn--ghost md-btn--sm">
-                        <i class="bi bi-pencil-square"></i>Edit
-                    </a>
-                    <?php
-                    $_urlC = 'cetak_laporan_harian.php?id=' . $row['id'];
-                    $_subC = 'Laporan ID #' . $row['id'] . ' — Tanggal ' . tanggal_id($row['tanggal']);
-                    $_onclick = 'return openPreviewLaporan(' . json_encode($_urlC, JSON_UNESCAPED_UNICODE) . ',' . json_encode($_subC, JSON_UNESCAPED_UNICODE) . ')';
-                    ?>
-                    <a href="#" class="md-btn md-btn--ghost md-btn--sm"
-                       onclick='<?= htmlspecialchars($_onclick, ENT_QUOTES, 'UTF-8') ?>'>
-                        <i class="bi bi-printer"></i>Print
-                    </a>
-                    <button type="button" class="md-btn md-btn--ghost md-btn--sm md-btn--danger-text"
-                            onclick="confirmDelete('hapus_laporan.php?id=<?= $row['id'] ?>')">
-                        <i class="bi bi-trash"></i>Delete
-                    </button>
+                <?php if ($uraianSingkat !== ''): ?>
+                    <p class="md-list__desc"><?= htmlspecialchars($uraianSingkat) ?></p>
+                <?php endif; ?>
+                <div class="md-list__meta">
+                    <span><?= htmlspecialchars($jamMulai) ?>–<?= htmlspecialchars($jamSelesai) ?></span>
+                    <span>·</span>
+                    <span><?= (int)$row['jumlah_kegiatan'] ?> kegiatan</span>
+                    <span>·</span>
+                    <?php if ($jmlBukti > 0): ?>
+                        <a href="get_bukti.php?id=<?= (int)$row['id'] ?>" class="md-list__meta-link"
+                           data-bs-toggle="modal" data-bs-target="#buktiModal"
+                           onclick="loadBukti(<?= (int)$row['id'] ?>); return false;"><?= $jmlBukti ?> bukti</a>
+                    <?php else: ?>
+                        <span>Tanpa bukti</span>
+                    <?php endif; ?>
                 </div>
             </div>
         </li>
         <?php endwhile; ?>
     </ul>
-    <div class="md-hint md-mt-3">
-        Menampilkan <?= $result->num_rows ?> laporan.
+    <div class="md-list-day-nav" role="navigation" aria-label="Pindah hari laporan">
+        <a href="<?= htmlspecialchars($urlHariPrev, ENT_QUOTES, 'UTF-8') ?>" class="md-btn md-btn--ghost md-btn--sm">
+            <i class="bi bi-chevron-left"></i><?= htmlspecialchars($labelHariPrev) ?>
+        </a>
+        <span class="md-hint md-mb-0">Menampilkan <?= (int)$result->num_rows ?> laporan</span>
+        <a href="<?= htmlspecialchars($urlHariNext, ENT_QUOTES, 'UTF-8') ?>" class="md-btn md-btn--ghost md-btn--sm">
+            <?= htmlspecialchars($labelHariNext) ?><i class="bi bi-chevron-right"></i>
+        </a>
     </div>
 <?php endif; ?>
 
@@ -697,7 +525,6 @@ $err_msg = trim($_GET['msg'] ?? '');
                 <span class="md-icon-tile md-icon-tile--primary"><i class="bi bi-images"></i></span>
                 <div>
                     <h5 class="md-modal__title">Bukti Kegiatan</h5>
-                    <p class="md-modal__subtitle">Dokumentasi foto pendukung laporan</p>
                 </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
@@ -719,57 +546,55 @@ $err_msg = trim($_GET['msg'] ?? '');
 <?php if (!$isPreviewMode): ?>
 <script>
 (function () {
-    /* Modal inline laporan_harian list: sync RHK by tanggal & shown.bs.modal */
     var updater = window.__updateRHKSelectByTanggal || null;
     var mdlEl = document.getElementById('tambahLaporanModal');
     var mT = document.getElementById('mdTanggal');
     var mR = document.getElementById('mdRHK');
     var mEmpty = document.getElementById('mdRHKEmpty');
     var mEmptyLink = document.getElementById('mdRHKEmptyLink');
-    function mTrigger() { if (updater && mT && mR) return updater(mT, mR, mEmpty, mEmptyLink); return Promise.resolve(false); }
+
+    function mTrigger() {
+        if (updater && mT && mR) return updater(mT, mR, mEmpty, mEmptyLink);
+        return Promise.resolve(false);
+    }
+
     if (mT && mR) {
         mT.addEventListener('change', function () { mTrigger(); });
         mT.addEventListener('blur', function () { mTrigger(); });
     }
-    if (mdlEl && typeof bootstrap !== 'undefined' && bootstrap && bootstrap.Modal) {
+
+    if (mdlEl && typeof bootstrap !== 'undefined' && bootstrap.Modal) {
         mdlEl.addEventListener('shown.bs.modal', function () {
-            setTimeout(function () { mTrigger().then(function () {
-                if (mR) {
+            setTimeout(function () {
+                mTrigger().then(function () {
+                    if (!mR) return;
                     mR.classList.remove('is-loading');
                     mR.disabled = false;
                     var firstInput = mdlEl.querySelector('input[name="tanggal"]');
-                    if (firstInput) { try { firstInput.focus(); } catch (e) {} }
-                }
-            }); }, 60);
+                    if (firstInput) {
+                        try { firstInput.focus(); } catch (e) {}
+                    }
+                });
+            }, 60);
         });
-        mdlEl.addEventListener('hide.bs.modal', function () {
-            /* Reset input ke hari ini + clear select agar modal dibuka ulang tidak sisa value lama */
-            var todayInput = document.getElementById('mdTanggal');
-            if (todayInput && todayInput.getAttribute && todayInput.getAttribute('data-default')) {
-                todayInput.value = todayInput.getAttribute('data-default');
-            } else if (todayInput) {
-                var t = new Date();
-                var mm = String(t.getMonth() + 1).padStart(2, '0');
-                var dd = String(t.getDate()).padStart(2, '0');
-                todayInput.value = t.getFullYear() + '-' + mm + '-' + dd;
-            }
-            if (mR) { mR.selectedIndex = 0; }
-        });
-    }
 
-    /* Buka modal otomatis saat pengguna dialihkan dari halaman lain (tombol "Buat Laporan Baru") */
-    if (mdlEl && typeof bootstrap !== 'undefined' && bootstrap && bootstrap.Modal
-        && /[?&]tambah=1(&|$)/.test(window.location.search)) {
-        bootstrap.Modal.getOrCreateInstance(mdlEl).show();
+        mdlEl.addEventListener('hide.bs.modal', function () {
+            if (mT) {
+                mT.value = mT.getAttribute('data-default') || new Date().toISOString().slice(0, 10);
+            }
+            if (mR) mR.selectedIndex = 0;
+        });
+
+        if (/[?&]tambah=1(&|$)/.test(window.location.search)) {
+            bootstrap.Modal.getOrCreateInstance(mdlEl).show();
+        }
     }
 })();
-</script>
-<script>
-    // app.js dimuat di footer, jadi inisialisasi pratinjau foto menunggu DOM siap.
-    document.addEventListener('DOMContentLoaded', function () {
-        if (typeof setupImagePreview === 'function') {
-            setupImagePreview('bukti_input_modal', 'bukti_preview_modal', 5);
-        }
-    });
+
+document.addEventListener('DOMContentLoaded', function () {
+    if (typeof setupImagePreview === 'function') {
+        setupImagePreview('bukti_input_modal', 'bukti_preview_modal', 5);
+    }
+});
 </script>
 <?php endif; ?>
