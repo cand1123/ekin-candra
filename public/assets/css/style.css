@@ -786,6 +786,12 @@ body .main-content {
     background: var(--primary-50);
 }
 
+.calendar-cell--overtime,
+.calendar-cell--overtime.calendar-cell--has-report {
+    border-color: #e39a62;
+    background: #fff1e6;
+}
+
 .calendar-cell--today,
 .calendar-cell--today.calendar-cell--has-report {
     border-color: var(--primary);
@@ -854,6 +860,21 @@ body .main-content {
     height: 9px;
     border-radius: 3px;
 }
+
+.calendar-legend__dot--today {
+    background: var(--primary);
+}
+
+.calendar-legend__dot--report {
+    background: #dce6f5;
+    box-shadow: inset 0 0 0 1px #8eabdb;
+}
+
+.calendar-legend__dot--muted {
+    background: #f7f9fc;
+    box-shadow: inset 0 0 0 1px #d5dbe6;
+}
+
 
 /* ================= LISTS ================= */
 
@@ -1223,10 +1244,20 @@ body .main-content {
 }
 
 .img-preview-box {
+    position: relative;
+    overflow: hidden;
     border-radius: 10px;
 }
 
+.img-preview-box img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
 .remove-img {
+    position: absolute;
     top: 6px;
     right: 6px;
     width: 26px;

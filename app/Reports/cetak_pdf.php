@@ -34,7 +34,7 @@ if ($tahun < 2000 || $tahun > 2100) {
 $startDate  = sprintf('%04d-%02d-01', $tahun, $bulan);
 $endDate    = date('Y-m-t', strtotime($startDate));
 $labelBulan = 'Bulan ' . $namaBulanPanjang[$bulan] . ' Tahun ' . $tahun;
-$namaFileDokumen = 'Laporan Bulan ' . $namaBulanPanjang[$bulan];
+$namaFileDokumen = 'Laporan_Bulan_' . $namaBulanPanjang[$bulan];
 
 function tanggal_indonesia($tgl, $withTime = false)
 {

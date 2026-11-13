@@ -463,7 +463,7 @@
     .md-modal .md-textarea,
     .md-modal .md-upload {
         border-color: var(--border);
-        background: #fff;
+        background-color: #fff;
         box-shadow: none;
     }
 

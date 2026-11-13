@@ -1,4 +1,4 @@
-<?php
+ak<?php
 $pageTitle = 'Dashboard - Sistem Laporan ASN';
 require_once __DIR__ . '/../Views/layouts/header.php';
 
@@ -82,10 +82,19 @@ $calendarMap = [];
 $stmtCalendar = $mysqli->prepare("SELECT lh.tanggal,
                                          COUNT(*) AS jumlah_laporan,
                                          COALESCE(SUM(lh.jumlah_kegiatan), 0) AS jumlah_kegiatan,
-                                         MIN(COALESCE(NULLIF(ra.indikator, ''), NULLIF(r.indikator, ''), r.nama_rhk)) AS label_rencana
+                                         COALESCE(SUM(
+                                             CASE
+                                                 WHEN lh.jam_mulai IS NOT NULL
+                                                  AND lh.jam_selesai IS NOT NULL
+                                                  AND lh.jam_mulai::text ~ '^[0-2][0-9]:[0-5][0-9]'
+                                                  AND lh.jam_selesai::text ~ '^[0-2][0-9]:[0-5][0-9]'
+                                                  AND lh.jam_selesai::time > lh.jam_mulai::time
+                                                 THEN EXTRACT(EPOCH FROM (lh.jam_selesai::time - lh.jam_mulai::time))
+                                                 ELSE 0
+                                             END
+                                         ), 0) AS durasi_detik,
+                                         (ARRAY_AGG(NULLIF(BTRIM(lh.uraian_kegiatan), '') ORDER BY lh.jam_mulai ASC NULLS LAST, lh.id ASC))[1] AS uraian
                                   FROM laporan_harian lh
-                                  LEFT JOIN rencana_hasil_kerja r ON lh.rhk_id = r.id
-                                  LEFT JOIN rencana_aksi ra ON ra.id = lh.rencana_aksi_id
                                   WHERE lh.user_id = ? AND lh.tanggal BETWEEN ? AND ?
                                   GROUP BY lh.tanggal
                                   ORDER BY lh.tanggal ASC");
@@ -95,17 +104,20 @@ if ($stmtCalendar) {
         $resCalendar = $stmtCalendar->get_result();
         while ($rowCalendar = $resCalendar->fetch_assoc()) {
             $tglKey = (string)$rowCalendar['tanggal'];
-            $labelKal = trim((string)($rowCalendar['label_rencana'] ?? ''));
-            if ($labelKal === '') $labelKal = 'Ada laporan kegiatan';
-            if (function_exists('mb_substr')) {
-                $labelKal = mb_substr($labelKal, 0, 30);
+            $durasiDetik = (int)round((float)($rowCalendar['durasi_detik'] ?? 0));
+            $uraianKal = trim(preg_replace('/\s+/u', ' ', strip_tags((string)($rowCalendar['uraian'] ?? ''))));
+            if ($uraianKal === '') {
+                $uraianKal = 'Ada laporan kegiatan';
+            } elseif (function_exists('mb_substr')) {
+                $uraianKal = mb_substr($uraianKal, 0, 42);
             } else {
-                $labelKal = substr($labelKal, 0, 30);
+                $uraianKal = substr($uraianKal, 0, 42);
             }
             $calendarMap[$tglKey] = [
                 'jumlah_laporan' => (int)($rowCalendar['jumlah_laporan'] ?? 0),
                 'jumlah_kegiatan' => (int)($rowCalendar['jumlah_kegiatan'] ?? 0),
-                'label' => $labelKal,
+                'durasi_detik' => $durasiDetik,
+                'uraian' => $uraianKal,
             ];
         }
     }
@@ -182,6 +194,8 @@ function dashboard_calendar_url($bulan, $tahun) {
             $isCurrentMonth = ((int)$cellDate->format('n') === $calendarMonth && (int)$cellDate->format('Y') === $calendarYear);
             $isToday = ($cellDateKey === $calendarToday);
             $hasReport = isset($calendarMap[$cellDateKey]);
+            $durasiDetik = $hasReport ? (int)$calendarMap[$cellDateKey]['durasi_detik'] : 0;
+            $melebihiJam = $durasiDetik > (7 * 3600);
             $isWeekend = ((int)$cellDate->format('N') >= 6); // Sabtu & Minggu
             $canAdd = $isCurrentMonth && !$isWeekend;
             $cellClass = 'calendar-cell';
@@ -189,6 +203,7 @@ function dashboard_calendar_url($bulan, $tahun) {
             if ($isWeekend) $cellClass .= ' calendar-cell--weekend';
             if ($isToday) $cellClass .= ' calendar-cell--today';
             if ($hasReport) $cellClass .= ' calendar-cell--has-report';
+            if ($melebihiJam) $cellClass .= ' calendar-cell--overtime';
             if ($canAdd) $cellClass .= ' calendar-cell--clickable';
             ?>
             <div class="<?= $cellClass ?>"<?= $canAdd ? ' data-add-tanggal="' . e($cellDateKey) . '" role="button" tabindex="0" aria-label="Tambah laporan tanggal ' . e($cellDateKey) . '"' : '' ?>>
@@ -200,7 +215,7 @@ function dashboard_calendar_url($bulan, $tahun) {
                 </div>
                 <?php if ($hasReport): ?>
                     <a href="laporan_harian.php?tanggal=<?= e($cellDateKey) ?>" class="calendar-cell__event">
-                        <div class="calendar-cell__event-title"><?= e($calendarMap[$cellDateKey]['label']) ?></div>
+                        <div class="calendar-cell__event-title"><?= e($calendarMap[$cellDateKey]['uraian']) ?></div>
                         <div class="calendar-cell__event-meta"><?= (int)$calendarMap[$cellDateKey]['jumlah_kegiatan'] ?> kegiatan</div>
                     </a>
                 <?php elseif ($canAdd): ?>

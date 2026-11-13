@@ -377,7 +377,9 @@ require __DIR__ . '/../Views/partial/pdf_preview_panel.php';
                 <i class="bi bi-chevron-left"></i>
             </a>
 
-            <label class="md-day-picker__main" for="filter-tanggal">
+            <button type="button" class="md-day-picker__main" id="filter-tanggal-btn"
+                    aria-haspopup="dialog" aria-expanded="false" aria-controls="filter-tanggal-cal"
+                    aria-label="Pilih tanggal laporan">
                 <span class="md-day-picker__icon" aria-hidden="true"><i class="bi bi-calendar3"></i></span>
                 <span class="md-day-picker__copy">
                     <span class="md-day-picker__eyebrow">
@@ -389,10 +391,7 @@ require __DIR__ . '/../Views/partial/pdf_preview_panel.php';
                     <span class="md-day-picker__day"><?= htmlspecialchars($labelHariAktif) ?></span>
                     <span class="md-day-picker__date"><?= htmlspecialchars($labelTanggalAktif) ?></span>
                 </span>
-                <input type="date" name="tanggal" id="filter-tanggal" class="md-day-picker__input"
-                       value="<?= htmlspecialchars($tanggalDefault) ?>" required
-                       aria-label="Pilih tanggal laporan">
-            </label>
+            </button>
 
             <a href="<?= htmlspecialchars($urlHariNext, ENT_QUOTES, 'UTF-8') ?>"
                class="md-day-picker__nav"
@@ -401,6 +400,8 @@ require __DIR__ . '/../Views/partial/pdf_preview_panel.php';
                 <i class="bi bi-chevron-right"></i>
             </a>
         </div>
+        <input type="hidden" name="tanggal" id="filter-tanggal" value="<?= htmlspecialchars($tanggalDefault) ?>">
+        <div class="md-id-cal" id="filter-tanggal-cal" hidden role="dialog" aria-label="Kalender"></div>
 
         <?php if (!$isHariIni): ?>
             <div class="md-filter-form__actions">
@@ -414,12 +415,114 @@ require __DIR__ . '/../Views/partial/pdf_preview_panel.php';
 <script>
 (function () {
     var fTanggal = document.getElementById('filter-tanggal');
+    var fBtn = document.getElementById('filter-tanggal-btn');
+    var fCal = document.getElementById('filter-tanggal-cal');
     var fForm = document.getElementById('filterForm');
-    if (fTanggal && fForm) {
-        fTanggal.addEventListener('change', function () {
-            if (fTanggal.value) fForm.submit();
-        });
+    if (!fTanggal || !fBtn || !fCal || !fForm) return;
+
+    var bulanNama = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    var hariNama = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+    var view = parseTanggal(fTanggal.value) || new Date();
+
+    function pad(n) { return n < 10 ? '0' + n : String(n); }
+    function iso(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+    function parseTanggal(v) {
+        var m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (!m) return null;
+        return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
     }
+    function samaHari(a, b) {
+        return a && b && a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+    }
+
+    function render() {
+        var tahun = view.getFullYear();
+        var bulan = view.getMonth();
+        var awal = new Date(tahun, bulan, 1);
+        var offset = (awal.getDay() + 6) % 7;
+        var mulai = new Date(tahun, bulan, 1 - offset);
+        var dipilih = parseTanggal(fTanggal.value);
+        var hariIni = new Date();
+        var html = '<div class="md-id-cal__head">'
+            + '<button type="button" class="md-id-cal__nav" data-cal="prev" aria-label="Bulan sebelumnya"><i class="bi bi-chevron-left"></i></button>'
+            + '<div class="md-id-cal__title">' + bulanNama[bulan] + ' ' + tahun + '</div>'
+            + '<button type="button" class="md-id-cal__nav" data-cal="next" aria-label="Bulan berikutnya"><i class="bi bi-chevron-right"></i></button>'
+            + '</div><div class="md-id-cal__grid">';
+        for (var h = 0; h < 7; h++) {
+            html += '<div class="md-id-cal__dow' + (h >= 5 ? ' is-weekend' : '') + '">' + hariNama[h] + '</div>';
+        }
+        for (var i = 0; i < 42; i++) {
+            var tgl = new Date(mulai.getFullYear(), mulai.getMonth(), mulai.getDate() + i);
+            var cls = 'md-id-cal__day';
+            if (tgl.getMonth() !== bulan) cls += ' is-muted';
+            if (tgl.getDay() === 0 || tgl.getDay() === 6) cls += ' is-weekend';
+            if (samaHari(tgl, hariIni)) cls += ' is-today';
+            if (samaHari(tgl, dipilih)) cls += ' is-selected';
+            html += '<button type="button" class="' + cls + '" data-date="' + iso(tgl) + '">' + tgl.getDate() + '</button>';
+        }
+        html += '</div><button type="button" class="md-id-cal__today" data-cal="today">Hari ini</button>';
+        fCal.innerHTML = html;
+    }
+
+    function tempatkan() {
+        var kotak = fBtn.getBoundingClientRect();
+        var lebar = 292;
+        var kiri = Math.min(kotak.right - lebar, window.innerWidth - lebar - 8);
+        fCal.style.top = (kotak.bottom + 6) + 'px';
+        fCal.style.left = Math.max(8, kiri) + 'px';
+    }
+
+    function buka() {
+        view = parseTanggal(fTanggal.value) || new Date();
+        render();
+        fCal.hidden = false;
+        fBtn.setAttribute('aria-expanded', 'true');
+        tempatkan();
+    }
+
+    function tutup() {
+        fCal.hidden = true;
+        fBtn.setAttribute('aria-expanded', 'false');
+    }
+
+    fBtn.addEventListener('click', function (e) {
+        e.preventDefault();
+        if (fCal.hidden) buka();
+        else tutup();
+    });
+
+    fCal.addEventListener('click', function (e) {
+        var tombol = e.target.closest('button');
+        if (!tombol) return;
+        var arah = tombol.getAttribute('data-cal');
+        if (arah === 'prev' || arah === 'next') {
+            view = new Date(view.getFullYear(), view.getMonth() + (arah === 'next' ? 1 : -1), 1);
+            render();
+            return;
+        }
+        if (arah === 'today') {
+            var sekarang = new Date();
+            fTanggal.value = iso(sekarang);
+            fForm.submit();
+            return;
+        }
+        var tanggal = tombol.getAttribute('data-date');
+        if (!tanggal) return;
+        fTanggal.value = tanggal;
+        fForm.submit();
+    });
+
+    document.addEventListener('click', function (e) {
+        if (fCal.hidden) return;
+        if (fCal.contains(e.target) || fBtn.contains(e.target)) return;
+        tutup();
+    });
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') tutup();
+    });
+    window.addEventListener('resize', function () {
+        if (!fCal.hidden) tempatkan();
+    });
 })();
 </script>
 

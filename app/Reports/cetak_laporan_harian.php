@@ -54,6 +54,21 @@ function tanggal_indonesia_tanpa_tahun($tgl) {
     return sprintf('%02d %s', (int)$pecah[2], $namaBulan[(int)$pecah[1]]);
 }
 
+function nama_file_laporan_harian($tgl) {
+    global $namaBulan;
+    $pecah = explode('-', (string)$tgl);
+    if (count($pecah) !== 3 || !isset($namaBulan[(int)$pecah[1]])) {
+        return 'Laporan';
+    }
+    return 'Laporan_' . sprintf('%02d', (int)$pecah[2]) . '_' . $namaBulan[(int)$pecah[1]];
+}
+
+function nama_file_laporan_bulan($bulan) {
+    global $namaBulan;
+    $bulan = (int)$bulan;
+    return 'Laporan_Bulan_' . ($namaBulan[$bulan] ?? '');
+}
+
 function tgl_hari_ini() {
     global $namaBulan;
     $d = getdate();
@@ -82,7 +97,7 @@ if ($mode === 'single') {
     $whereTypes = 'ii';
     $whereParams = [$laporan_id, $uid];
     $titleTanggal = tgl_hari_ini();
-    $namaFileDokumen = tanggal_indonesia_tanpa_tahun(date('Y-m-d'));
+    $namaFileDokumen = nama_file_laporan_harian(date('Y-m-d'));
 } elseif ($mode === 'month') {
     $start = $filter_tahun . '-' . str_pad($filter_bulan, 2, '0', STR_PAD_LEFT) . '-01';
     $end = $filter_tahun . '-' . str_pad($filter_bulan, 2, '0', STR_PAD_LEFT) . '-31';
@@ -90,14 +105,14 @@ if ($mode === 'single') {
     $whereTypes = 'iss';
     $whereParams = [$uid, $start, $end];
     $titleTanggal = 'Bulan ' . $namaBulan[$filter_bulan] . ' Tahun ' . $filter_tahun;
-    $namaFileDokumen = 'Laporan Bulan ' . $namaBulan[$filter_bulan];
+    $namaFileDokumen = nama_file_laporan_bulan($filter_bulan);
 } else {
     $whereSql = 'lh.user_id = ? AND lh.tanggal = ?';
     $whereTypes = 'is';
     $whereParams = [$uid, $filter_tanggal];
     $titleTanggal = tanggal_indonesia($filter_tanggal);
     $ttdTanggal = tanggal_indonesia($filter_tanggal);
-    $namaFileDokumen = tanggal_indonesia_tanpa_tahun($filter_tanggal);
+    $namaFileDokumen = nama_file_laporan_harian($filter_tanggal);
 }
 
 $sql = "SELECT lh.id AS laporan_id, lh.tanggal, lh.jam_mulai, lh.jam_selesai,
@@ -121,7 +136,7 @@ if ($mode === 'single' && $result_laporan->num_rows > 0) {
     $first = $result_laporan->fetch_assoc();
     $titleTanggal = tanggal_indonesia($first['tanggal']);
     $ttdTanggal = $titleTanggal;
-    $namaFileDokumen = tanggal_indonesia_tanpa_tahun((string)$first['tanggal']);
+    $namaFileDokumen = nama_file_laporan_harian((string)$first['tanggal']);
     $result_laporan->data_seek(0);
 }
 
