@@ -2,13 +2,9 @@
 // Halaman ini publik (tanpa login).
 
 // =========================================================================
-// DATA AWAL (CONTOH)
+// TEKS BAKU (formulir lainnya sengaja kosong: halaman ini publik)
 // =========================================================================
-$header_judul_default = "LAPORAN KEGIATAN\nDUKUNGAN PENYELENGGARA OPERASIONAL SEKOLAH RAKYAT\nHOME VISIT SISWA MENGUNDURKAN DIRI (a.n. JUANDA & ARYA HIDAYATULLOH)\nSERTA PENDATAAN DAN PENGANGKUTAN ASET SRT 53 PONTIANAK.";
 $header_instansi_default = "PUSAT PENDIDIKAN, PELATIHAN, DAN PENGEMBANGAN PROFESI\nKESEJAHTERAAN SOSIAL";
-$tanggal_mulai_default = '2026-10-02';
-$tanggal_selesai_default = '2026-10-04';
-
 $dasar_baku_list = [
     "Undang-Undang Nomor 17 Tahun 2003 tentang Keuangan Negara;",
     "Undang-Undang Nomor 1 Tahun 2004 tentang Perbendaharaan Negara;",
@@ -16,35 +12,6 @@ $dasar_baku_list = [
     "Instruksi Presiden Nomor 8 Tahun 2025 tentang Optimalisasi Pelaksanaan Pengentasan Kemiskinan dan Penghapusan Kemiskinan Ekstrem;",
     "Keputusan Menteri Sosial RI Nomor: 49/HUK/2025 tentang Tim Formatur Penyelenggaraan Sekolah Rakyat;"
 ];
-$surat_tugas_default = "Surat Tugas Kepala SRT 03 Kalimantan Barat Nomor: ST/123/X/SRT-03/2026 tanggal 1 Oktober 2026.";
-
-$waktu_tempat_default = "Kegiatan perjalanan dinas ini dilaksanakan selama 3 (tiga) hari kerja, terhitung mulai tanggal 2 s.d 4 Oktober 2026. Lokasi pelaksanaan kegiatan dipusatkan di Wilayah Kota Pontianak, Provinsi Kalimantan Barat, dengan fokus utama kunjungan ke kediaman siswa yang mengundurkan diri (a.n. Juanda & Arya Hidayatulloh) serta pelaksanaan pendataan dan pengangkutan aset operasional SRT 03 Kalimantan Barat. Selama tiga hari pelaksanaan, tim penugasan mendatangi keluarga siswa, melakukan koordinasi perihal alasan pengunduran diri, serta menginventarisasi dan memindahkan aset penunjang operasional sekolah. Pelaksanaan kegiatan ini berlangsung secara efisien dan terstruktur dengan memanfaatkan jam kerja efektif secara optimal demi mendukung akuntabilitas tata kelola sarana prasarana serta keberlanjutan program pengetasan kemiskinan berbasis pendidikan di wilayah tersebut.";
-
-$tujuan_default = implode("\n", [
-    "Melakukan home visit dan verifikasi alasan pengunduran diri siswa atas nama Juanda dan Arya Hidayatulloh.",
-    "Memberikan konseling awal dan koordinasi dengan pihak keluarga terkait keberlanjutan pendidikan anak.",
-    "Menginventarisasi seluruh daftar fisik aset milik SRT 03 Kalimantan Barat secara rinci dan terdata.",
-    "Melakukan proses pengangkutan dan pengamanan aset SRT 03 Kalimantan Barat ke lokasi penyimpanan resmi.",
-    "Menyusun berita acara penyerahan kembali sarana prasarana pendukung operasional sekolah.",
-    "Menyusun rekomendasi tindak lanjut bagi Pusat Pendidikan, Pelatihan, dan Pengembangan Profesi Kesejahteraan Sosial."
-]);
-
-$petugas_default = [
-    ["nama" => "AMIRUDIN, S.T., M.Pd", "nip" => "198104082010011015", "jabatan" => "Ketua Tim Pelaksana / Analis Kebijakan Muda"],
-    ["nama" => "MUHAMMAD NUR RAHMAN, S.E", "nip" => "197802222025211025", "jabatan" => "Pengolah Data & Informasi"],
-    ["nama" => "LALANG ATLETIKA, S.Pd., Gr", "nip" => "199903132025211056", "jabatan" => "Anggota Pelaksana"],
-    ["nama" => "NOVIAN CANDRA KURNIAWAN, S.Pd., Gr", "nip" => "200111052025211020", "jabatan" => "Anggota Pelaksana"]
-];
-
-$hasil_default = '<p><b>Pelaksanaan Home Visit Siswa Mengundurkan Diri</b></p>'
-    . '<p>Tim telah mendatangi rumah orang tua dari siswa a.n. Juanda dan Arya Hidayatulloh. Berdasarkan hasil wawancara lapangan, ditemukan faktor kendala keluarga yang menjadi pertimbangan utama pengunduran diri, dan data ini telah didokumentasikan dalam form evaluasi peserta.</p>'
-    . '<p><b>Pendataan &amp; Inventarisasi Aset SRT 03 Kalimantan Barat</b></p>'
-    . '<p>Proses penatausahaan dan inventarisasi aset telah selesai dilaksanakan secara menyeluruh. Seluruh barang inventaris dicatat kondisi fisiknya dan disesuaikan dengan kartu inventaris barang (KIB) yang berlaku.</p>'
-    . '<p><b>Pengangkutan dan Pengamanan Aset</b></p>'
-    . '<p>Aset SRT 03 Kalimantan Barat telah diangkut menggunakan armada transportasi yang aman dan ditempatkan pada gudang penyimpanan resmi dengan berita acara serah terima yang ditandatangani oleh saksi setempat.</p>';
-
-$kesimpulan_default = '<p>Secara umum kegiatan pendataan, pendampingan home visit, serta pemindahan aset SRT 03 Kalimantan Barat telah terlaksana sesuai rencana kerja tanpa kendala berarti. Seluruh dokumen pertanggungjawaban fisik dan administrasi telah siap ditindaklanjuti.</p>';
-
 // =========================================================================
 // FUNGSI BANTU
 // =========================================================================
@@ -159,11 +126,11 @@ function pj_tandai_subjudul($html)
 // =========================================================================
 // PEMROSESAN DATA
 // =========================================================================
-$header_judul = pj_post('header_judul', $header_judul_default);
+$header_judul = pj_post('header_judul', '');
 $header_instansi = $header_instansi_default;
 
-$tgl_mulai = pj_tanggal_valid(pj_post('tanggal_mulai', $tanggal_mulai_default));
-$tgl_selesai = pj_tanggal_valid(pj_post('tanggal_selesai', $tanggal_selesai_default));
+$tgl_mulai = pj_tanggal_valid(pj_post('tanggal_mulai', ''));
+$tgl_selesai = pj_tanggal_valid(pj_post('tanggal_selesai', ''));
 if (!$tgl_mulai) {
     $tgl_mulai = $tgl_selesai;
 }
@@ -186,14 +153,14 @@ if ($tgl_mulai) {
     }
 }
 
-$surat_tugas = trim(pj_post('surat_tugas', $surat_tugas_default));
+$surat_tugas = trim(pj_post('surat_tugas', ''));
 $dasar_list = $dasar_baku_list;
 if ($surat_tugas !== '') {
     $dasar_list[] = $surat_tugas;
 }
 
-$waktu_tempat = pj_post('waktu_tempat', $waktu_tempat_default);
-$tujuan_raw = pj_post('tujuan', $tujuan_default);
+$waktu_tempat = pj_post('waktu_tempat', '');
+$tujuan_raw = pj_post('tujuan', '');
 $tujuan_list = array_filter(array_map('trim', explode("\n", $tujuan_raw)), 'strlen');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -210,17 +177,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ];
     }
 } else {
-    $petugas_list = $petugas_default;
+    $petugas_list = [];
 }
 $petugas_form = $petugas_list ?: [['nama' => '', 'nip' => '', 'jabatan' => '']];
 
-$hasil_html = pj_sanitize_html(pj_post('hasil_html', $hasil_default));
-$kesimpulan_html = pj_sanitize_html(pj_post('kesimpulan_html', $kesimpulan_default));
+$hasil_html = pj_sanitize_html(pj_post('hasil_html', ''));
+$kesimpulan_html = pj_sanitize_html(pj_post('kesimpulan_html', ''));
 
-$kepala_jabatan = pj_post('kepala_jabatan', "Kepala SRT 03 Kalimantan Barat,");
-$kepala_nama = pj_post('kepala_nama', "AMIRUDIN, S.T., M.Pd");
-$kepala_nip = pj_post('kepala_nip', "198104082010011015");
-
+$kepala_jabatan = pj_post('kepala_jabatan', '');
+$kepala_nama = pj_post('kepala_nama', '');
+$kepala_nip = pj_post('kepala_nip', '');
 
 $kop_src = 'assets/images/Screenshot%202026-10-27%20230102.png';
 
