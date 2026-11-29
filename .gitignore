@@ -9,5 +9,6 @@ storage/logs/
 storage/output-word/
 storage/sessions/
 storage/schema.version
+storage/cache/
 *.code-workspace
 skills-lock.json

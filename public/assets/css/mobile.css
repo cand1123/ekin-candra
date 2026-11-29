@@ -524,7 +524,7 @@
         min-height: 48px;
         padding: 0 16px;
         border-radius: 999px;
-        box-shadow: 0 10px 24px -12px rgba(20, 38, 28, 0.55);
+        box-shadow: 0 10px 24px -12px rgba(15, 53, 82, 0.55);
     }
 
     /* ---------- Tab bar ---------- */
@@ -587,7 +587,7 @@
         inset: 0;
         z-index: 1040;
         border: 0;
-        background: rgba(20, 38, 28, 0.46);
+        background: rgba(15, 53, 82, 0.46);
         cursor: pointer;
     }
 
@@ -602,7 +602,7 @@
         overflow: auto;
         background: #fff;
         border-radius: 22px 22px 0 0;
-        box-shadow: 0 -16px 40px -24px rgba(20, 38, 28, 0.45);
+        box-shadow: 0 -16px 40px -24px rgba(15, 53, 82, 0.45);
     }
 
     .m-sheet__handle {
@@ -802,4 +802,298 @@
     .fab {
         display: none !important;
     }
+}
+
+/* ==========================================================
+   Perapihan tampilan ponsel
+   ========================================================== */
+@media (max-width: 991.98px) {
+    /* Jarak tepi halaman: judul dan kartu tidak menempel ke pinggir layar. */
+    body:not(.pdf-preview-mode) .page-content {
+        padding: 16px var(--page-gutter) calc(var(--m-tab-h) + 24px) !important;
+    }
+
+    .page-content .row {
+        --bs-gutter-x: 16px;
+    }
+
+    .md-page-header {
+        margin-top: 0;
+    }
+
+    /* Kartu RHK (Rekap): judul penuh di atas, tombol berjajar di bawahnya. */
+    .md-card__header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+    }
+
+    .md-card__header > .d-flex > * {
+        flex: 1 1 0;
+        justify-content: center;
+        white-space: nowrap;
+    }
+
+    /* Daftar kegiatan: sisakan lebar untuk uraian. */
+    .md-list__trailing ~ .md-list__icon {
+        display: none !important;
+    }
+
+    /* Kartu statistik Beranda: label turun ke baris sendiri. */
+    .stat-card {
+        flex-wrap: wrap;
+        min-width: 0;
+        gap: 8px;
+    }
+
+    .stat-card__label {
+        flex: 1 1 100%;
+        min-width: 0;
+    }
+
+    /* Ukuran teks isian (iPhone diatur terpisah di bagian bawah berkas). */
+    body input:not([type="checkbox"]):not([type="radio"]),
+    body select,
+    body textarea,
+    body .md-label-group__text {
+        font-size: 14px !important;
+    }
+
+    /* Area sentuh yang cukup besar. */
+    body .rhk-btn {
+        min-height: 40px !important;
+    }
+
+    .remove-img {
+        width: 30px !important;
+        height: 30px !important;
+    }
+
+    .md-id-cal__day {
+        min-height: 40px;
+    }
+
+    .md-id-cal__nav {
+        width: 40px;
+        height: 40px;
+    }
+}
+
+@media (max-width: 991.98px) {
+    /* Kartu profil Beranda: foto, data, dan panah sejajar satu baris. */
+    .profile-card {
+        flex-wrap: nowrap;
+        gap: 12px;
+        margin-bottom: 20px;
+        padding: 14px;
+    }
+
+    .profile-card__info {
+        flex: 1 1 auto;
+    }
+
+    .profile-card__avatar {
+        flex: 0 0 48px;
+    }
+
+    .profile-card__meta {
+        flex-wrap: nowrap;
+        gap: 6px;
+    }
+
+    /* Jarak antarbagian. */
+    .page-content .section-head {
+        margin-top: 20px;
+        margin-bottom: 10px;
+    }
+
+    .page-content .cta {
+        width: 100%;
+        margin-top: 12px;
+    }
+
+    .page-content .cta__body {
+        flex: 1 1 auto;
+        text-align: left;
+    }
+
+    .page-content .list__item {
+        gap: 12px;
+        padding: 12px 14px;
+    }
+
+    .page-content .row.mb-5,
+    .page-content .list.mb-5 {
+        margin-bottom: 8px !important;
+    }
+
+    /* Tabel RHK versi kartu: jangan melebihi lebar layar. */
+    .table-responsive .rhk-table--compact {
+        width: 100% !important;
+        min-width: 0 !important;
+        box-sizing: border-box;
+    }
+
+    .table-responsive .rhk-table--compact tbody,
+    .table-responsive .rhk-table--compact tr,
+    .table-responsive .rhk-table--compact td {
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    .table-responsive .rhk-table--compact td {
+        width: 100% !important;
+    }
+}
+
+/* ---------- Pop-up muncul dari bawah (ponsel) ---------- */
+@media (max-width: 991.98px) {
+    /* Latar memudar selama panel meluncur, sehingga gerak turun saat ditutup terlihat. */
+    body .modal.fade {
+        transition: opacity 0.34s ease;
+    }
+
+    body .modal.fade .modal-dialog {
+        transform: translate3d(0, 100%, 0) !important;
+        transition: transform 0.34s cubic-bezier(0.32, 0.72, 0, 1);
+        will-change: transform;
+    }
+
+    body .modal.fade.show .modal-dialog {
+        transform: translate3d(0, 0, 0) !important;
+    }
+}
+
+/* ---------- Ukuran huruf lebih ringkas (ponsel) ---------- */
+@media (max-width: 991.98px) {
+    :root {
+        --fs-2xs: 10.5px;
+        --fs-xs: 11px;
+        --fs-sm: 12px;
+        --fs-base: 13px;
+        --fs-md: 13.5px;
+        --fs-lg: 14px;
+        --fs-xl: 15px;
+        --fs-2xl: 19px;
+        --fs-3xl: 23px;
+        --fs-4xl: 27px;
+    }
+
+    body { font-size: 13px !important; }
+
+    body .md-page-header__title { font-size: 16px !important; }
+    body .md-page-header__title i { font-size: 16px; }
+    body .md-page-header__subtitle { font-size: 12px; }
+
+    body .m-brand__copy strong { font-size: 13.5px; }
+    body .m-brand__copy small { font-size: 10.5px; }
+
+    body .profile-card__name,
+    body .section-head__title,
+    body .md-section-header__title,
+    body .md-card__title,
+    body .md-modal__title,
+    body .md-day-picker__day { font-size: 13.5px !important; }
+
+    body .cta__title,
+    body .md-cta__title,
+    body .md-alert__title,
+    body .md-meta__value,
+    body .md-list__title,
+    body .list__title,
+    body .md-id-cal__title,
+    body .md-empty__title { font-size: 12.5px !important; }
+
+    body .md-btn,
+    body .btn,
+    body .rhk-btn,
+    body .md-cta__btn,
+    body .fab { font-size: 12px !important; }
+
+    body .md-form-section__title,
+    body .md-label,
+    body .form-label,
+    body .md-list__desc,
+    body .timeline__content,
+    body .md-alert__text,
+    body .md-form-tip__text,
+    body .md-card__output-text,
+    body .md-upload__text,
+    body .rhk-table__rhk-text,
+    body .rhk-table__no,
+    body .md-day-picker__date,
+    body .pdf-preview-toolbar__title,
+    body .dropdown-item,
+    body .m-sheet .nav-link { font-size: 12px !important; }
+
+    body .md-list__meta,
+    body .list__desc,
+    body .profile-card__meta,
+    body .md-section-header__sub,
+    body .md-badge,
+    body .md-hint,
+    body .md-upload__hint,
+    body .calendar-cell__day,
+    body .calendar-nav__label,
+    body .rhk-table__target,
+    body .rhk-table__output { font-size: 11px !important; }
+
+    body .stat-card__value { font-size: 17px !important; }
+    body .md-id-cal__day { font-size: 12px; }
+
+    /* Halaman masuk */
+    body .auth-logo h1 { font-size: 17px; }
+    body .auth-title { font-size: 14px; }
+    body .auth-card .form-control,
+    body .auth-card .input-group-text,
+    body .auth-card .btn { font-size: 14px !important; }
+}
+
+/* iPhone/iPad: isian di bawah 16px membuat Safari memperbesar layar saat diketuk. */
+@supports (-webkit-touch-callout: none) {
+    @media (max-width: 991.98px) {
+        body input:not([type="checkbox"]):not([type="radio"]),
+        body select,
+        body textarea,
+        body .md-label-group__text,
+        body .auth-card .form-control {
+            font-size: 16px !important;
+        }
+    }
+}
+
+/* ---------- Pemilih tanggal: ramping dengan ikon kalender ---------- */
+body .md-label-group input[type="date"].md-input {
+    height: 36px !important;
+    min-height: 36px !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    padding-right: 12px !important;
+    line-height: 34px;
+    cursor: pointer;
+}
+
+/* Ikon harus berada di atas kolom isian (sebelumnya tertutup latar input). */
+body .md-label-group > .md-label-group__icon {
+    z-index: 2;
+    pointer-events: none;
+}
+
+body .md-label-group__icon:has(+ input[type="date"]) {
+    color: var(--primary);
+}
+
+body .md-label-group input[type="date"].md-input::-webkit-date-and-time-value {
+    margin: 0;
+    text-align: left;
+}
+
+
+
+/* Kolom di sebelah tanggal disamakan tingginya. */
+body .md-modal .md-label-group select.md-select {
+    height: 36px !important;
+    min-height: 36px !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
 }

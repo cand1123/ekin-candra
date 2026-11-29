@@ -34,6 +34,44 @@ if ($__pdfDownloadUrl === '') {
 if ($__pdfPrintUrl === '') {
     $__pdfPrintUrl = $__pdfViewerUrl;
 }
+
+/*
+ * Tujuan di Google Drive: folder bulan pilihan pengguna (menu Setting Drive), lalu
+ * subfolder "Laporan Harian" atau "Laporan Bulanan" (kolektif dan per RHK).
+ */
+$__driveClientId = defined('GOOGLE_CLIENT_ID') ? GOOGLE_CLIENT_ID : '';
+$__driveQuery = [];
+parse_str((string)parse_url($__pdfViewerUrl, PHP_URL_QUERY), $__driveQuery);
+$__driveBulan = (int)($__driveQuery['bulan'] ?? 0);
+$__driveTahun = (int)($__driveQuery['tahun'] ?? 0);
+$__driveJenis = strpos($__pdfViewerUrl, 'cetak_pdf.php') === 0
+    ? (!empty($__driveQuery['rhk']) ? 'Per RHK' : 'Bulanan')
+    : ($__driveBulan ? 'Bulanan' : 'Harian');
+if (!empty($__driveQuery['tanggal']) && preg_match('/^(\d{4})-(\d{2})-\d{2}$/', (string)$__driveQuery['tanggal'], $__m)) {
+    $__driveTahun = (int)$__m[1];
+    $__driveBulan = (int)$__m[2];
+}
+if ($__driveBulan < 1 || $__driveBulan > 12 || $__driveTahun < 2000) {
+    $__driveBulan = (int)date('n');
+    $__driveTahun = (int)date('Y');
+}
+$__driveNamaBulan = [1 => 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+$__driveFolder = [$__driveJenis === 'Harian' ? 'Laporan Harian' : 'Laporan Bulanan'];
+$__driveLabelBulan = $__driveNamaBulan[$__driveBulan] . ' ' . $__driveTahun;
+
+/* Folder pilihan pengguna (halaman Pengaturan) menggantikan folder otomatis. */
+$__drivePilihan = null;
+$__driveKunci = '';
+$__driveKirim = null;
+if (isset($mysqli) && function_exists('current_user_id')) {
+    require_once __DIR__ . '/../../helpers/drive_folder.php';
+    /* Satu folder per bulan (menu Setting Drive) untuk semua jenis laporan. */
+    $__driveSemua = asn_drive_folders($mysqli, current_user_id(), 'bulanan', $__driveTahun);
+    $__drivePilihan = $__driveSemua[$__driveBulan] ?? null;
+    /* Laporan yang pernah dikirim: tautannya tetap tampil setelah halaman dimuat ulang. */
+    $__driveKunci = asn_drive_kunci($__pdfViewerUrl);
+    $__driveKirim = asn_drive_kiriman($mysqli, current_user_id(), $__driveKunci);
+}
 ?>
 <section class="pdf-preview-page"
          data-pdf-preview
@@ -100,6 +138,27 @@ if ($__pdfPrintUrl === '') {
                    title="Unduh PDF" aria-label="Unduh PDF">
                     <i class="bi bi-download"></i>
                 </a>
+                <?php if ($__driveClientId !== '' && $__pdfViewerUrl !== ''): ?>
+                <button type="button" class="pdf-preview-btn pdf-preview-btn--drive"
+                        data-drive-copy<?= !empty($__driveKirim['tautan']) ? '' : ' hidden' ?>
+                        title="Salin link Google Drive" aria-label="Salin link Google Drive">
+                    <i class="bi bi-link-45deg"></i><span>Salin Link</span>
+                </button>
+                <button type="button" class="pdf-preview-btn pdf-preview-btn--drive"
+                        data-drive-send
+                        data-client-id="<?= htmlspecialchars($__driveClientId, ENT_QUOTES, 'UTF-8') ?>"
+                        data-pdf-url="<?= htmlspecialchars($__pdfViewerUrl, ENT_QUOTES, 'UTF-8') ?>"
+                        data-kunci="<?= htmlspecialchars($__driveKunci, ENT_QUOTES, 'UTF-8') ?>"
+                        data-sent-link="<?= htmlspecialchars($__driveKirim['tautan'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                        data-sent-info="<?= $__driveKirim ? htmlspecialchars('Sudah dikirim ke ' . $__driveKirim['tujuan'] . ' pada ' . date('d-m-Y H:i', strtotime((string)$__driveKirim['dikirim_pada'])) . '.', ENT_QUOTES, 'UTF-8') : '' ?>"
+                        data-folder="<?= htmlspecialchars(json_encode($__driveFolder), ENT_QUOTES, 'UTF-8') ?>"
+                        data-bulan-label="<?= htmlspecialchars($__driveLabelBulan, ENT_QUOTES, 'UTF-8') ?>"
+                        data-folder-id="<?= htmlspecialchars($__drivePilihan['id'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                        data-folder-name="<?= htmlspecialchars($__drivePilihan['name'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                        title="Kirim ke Google Drive" aria-label="Kirim ke Google Drive">
+                    <i class="bi bi-cloud-arrow-up"></i><span><?= $__driveKirim ? 'Kirim Ulang' : 'Kirim ke Drive' ?></span>
+                </button>
+                <?php endif; ?>
                 <button type="button" class="pdf-preview-btn pdf-preview-btn--primary"
                         data-pdf-action="print" title="Cetak dokumen" aria-label="Cetak dokumen">
                     <i class="bi bi-printer"></i><span>Cetak</span>
@@ -107,6 +166,8 @@ if ($__pdfPrintUrl === '') {
             </div>
         </div>
     </div>
+
+    <div class="pdf-preview-drive" data-drive-status role="status" aria-live="polite" hidden></div>
 
     <div class="pdf-preview-canvas" data-pdf-canvas>
         <?php if ($__pdfViewerUrl !== ''): ?>
@@ -135,4 +196,5 @@ if ($__pdfPrintUrl === '') {
 </section>
 <?php if ($__pdfViewerUrl !== ''): ?>
 <script defer src="<?= asn_asset_href('assets/vendor/pdfjs/pdf.min.js') ?>"></script>
+<script defer src="<?= asn_asset_href('assets/js/drive.js') ?>"></script>
 <?php endif; ?>

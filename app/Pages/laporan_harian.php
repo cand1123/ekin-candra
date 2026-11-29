@@ -1,4 +1,5 @@
 <?php
+ob_start(); // kirim halaman utuh sekaligus (tidak tampil setengah jadi)
 $pageTitle = 'Laporan Harian - Sistem Laporan ASN';
 
 /* Jalur lama `?aksi=tambah` dialihkan ke modal di halaman daftar. */
@@ -67,7 +68,11 @@ function laporan_harian_build_preview_url($rawUrl)
         if ($bulan < 1 || $bulan > 12 || $tahun < 2000 || $tahun > 2100) {
             return '';
         }
-        return $script . '?' . http_build_query(['bulan' => $bulan, 'tahun' => $tahun]);
+        $qs = ['bulan' => $bulan, 'tahun' => $tahun];
+        if (isset($query['rhk']) && (int)$query['rhk'] > 0) {
+            $qs['rhk'] = (int)$query['rhk'];
+        }
+        return $script . '?' . http_build_query($qs);
     }
 
     if (isset($query['id']) && (int)$query['id'] > 0) {
@@ -176,6 +181,21 @@ if ($isPreviewMode) {
 
 require_once __DIR__ . '/../Views/layouts/header.php';
 
+if ($isPreviewMode) {
+    /* Pratinjau hanya butuh panel viewer: lewati query daftar agar PDF segera dimuat. */
+    $pdfPreview = [
+        'active' => true,
+        'title' => 'Pratinjau Laporan',
+        'subtitle' => $previewSubtitle,
+        'viewer_url' => laporan_harian_append_query($previewSourceUrl, ['output' => 'pdf']),
+        'download_url' => laporan_harian_append_query($previewSourceUrl, ['output' => 'pdf', 'download' => 1]),
+        'print_url' => laporan_harian_append_query($previewSourceUrl, ['viewer' => 1]),
+    ];
+    require __DIR__ . '/../Views/partial/pdf_preview_panel.php';
+    require_once __DIR__ . '/../Views/layouts/footer.php';
+    return;
+}
+
 $uid = current_user_id();
 ensure_rhk_schema_ready($mysqli);
 
@@ -199,9 +219,17 @@ $endDate = $filter_tanggal;
 
 $listRHK = fetch_rhk_options_for_period($mysqli, $uid, $filter_bulan, $filter_tahun);
 
-$whereClause = 'lh.user_id = ? AND lh.tanggal = ?';
-$types = 'is';
-$params = [$uid, $filter_tanggal];
+/* Minggu (Senin–Minggu) yang memuat tanggal terpilih. */
+$dtSenin = DateTime::createFromFormat('!Y-m-d', $filter_tanggal);
+$dtSenin->modify('-' . ((int)$dtSenin->format('N') - 1) . ' days');
+$dtMinggu = clone $dtSenin;
+$dtMinggu->modify('+6 days');
+$startDate = $dtSenin->format('Y-m-d');
+$endDate = $dtMinggu->format('Y-m-d');
+
+$whereClause = 'lh.user_id = ? AND lh.tanggal BETWEEN ? AND ?';
+$types = 'iss';
+$params = [$uid, $startDate, $endDate];
 
 $sql = "SELECT lh.id, lh.tanggal, lh.uraian_kegiatan, lh.jam_mulai, lh.jam_selesai, lh.jumlah_kegiatan, lh.hasil,
                r.nama_rhk, r.indikator,
@@ -211,55 +239,39 @@ $sql = "SELECT lh.id, lh.tanggal, lh.uraian_kegiatan, lh.jam_mulai, lh.jam_seles
         LEFT JOIN rencana_hasil_kerja r ON lh.rhk_id = r.id
         LEFT JOIN rencana_aksi ra ON ra.id = lh.rencana_aksi_id
         WHERE {$whereClause}
-        ORDER BY lh.tanggal DESC, lh.id DESC";
+        ORDER BY lh.tanggal ASC, lh.jam_mulai ASC, lh.id ASC";
 $stmt = $mysqli->prepare($sql);
 $stmt->bind_param($types, ...$params);
 $stmt->execute();
 $result = $stmt->get_result();
 
-$sqlTotal = 'SELECT COUNT(*), COALESCE(SUM(jumlah_kegiatan),0) FROM laporan_harian WHERE user_id=? AND tanggal = ?';
-$typesTotal = 'is';
-$paramsTotal = [$uid, $filter_tanggal];
-$stmtTotal = $mysqli->prepare($sqlTotal);
-$stmtTotal->bind_param($typesTotal, ...$paramsTotal);
-$stmtTotal->execute();
-$stmtTotal->bind_result($totalLaporan, $totalKegiatan);
-$stmtTotal->fetch();
-$stmtTotal->close();
-
+/* Ringkasan minggu dihitung dari hasil query di atas (tanpa query tambahan ke database). */
+$totalLaporan = 0;
+$totalKegiatan = 0;
 $totalDetikDurasi = 0;
-$sqlDurasi = 'SELECT jam_mulai, jam_selesai FROM laporan_harian WHERE user_id=? AND tanggal = ? AND jam_mulai IS NOT NULL AND jam_selesai IS NOT NULL';
-$typesDurasi = 'is';
-$paramsDurasi = [$uid, $filter_tanggal];
-$stmtDurasi = $mysqli->prepare($sqlDurasi);
-if ($stmtDurasi !== false) {
-    $stmtDurasi->bind_param($typesDurasi, ...$paramsDurasi);
-    $stmtDurasi->execute();
-    $stmtDurasi->bind_result($jm, $js);
-    while ($stmtDurasi->fetch()) {
-        $jm = trim((string)$jm);
-        $js = trim((string)$js);
-        if (
-            preg_match('/^([01]?\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?$/', $jm, $mm)
-            && preg_match('/^([01]?\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?$/', $js, $ms)
-        ) {
-            $detikA = ((int)$mm[1] * 3600) + ((int)$mm[2] * 60) + ((int)($mm[3] ?? 0));
-            $detikB = ((int)$ms[1] * 3600) + ((int)$ms[2] * 60) + ((int)($ms[3] ?? 0));
-            if ($detikB > $detikA) {
-                $totalDetikDurasi += ($detikB - $detikA);
-            }
+while ($row = $result->fetch_assoc()) {
+    $totalLaporan++;
+    $totalKegiatan += (int)$row['jumlah_kegiatan'];
+    if (
+        preg_match('/^([01]?\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?$/', trim((string)$row['jam_mulai']), $mm)
+        && preg_match('/^([01]?\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?$/', trim((string)$row['jam_selesai']), $ms)
+    ) {
+        $detikA = ((int)$mm[1] * 3600) + ((int)$mm[2] * 60) + ((int)($mm[3] ?? 0));
+        $detikB = ((int)$ms[1] * 3600) + ((int)$ms[2] * 60) + ((int)($ms[3] ?? 0));
+        if ($detikB > $detikA) {
+            $totalDetikDurasi += ($detikB - $detikA);
         }
     }
-    $stmtDurasi->close();
 }
+$result->data_seek(0);
 
 $labelDurasi = laporan_harian_format_durasi($totalDetikDurasi);
 $namaBulan = ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 $dtLap = DateTime::createFromFormat('Y-m-d', $tanggalDefault);
 $dtPrev = clone $dtLap;
-$dtPrev->modify('-1 day');
+$dtPrev->modify('-7 days');
 $dtNext = clone $dtLap;
-$dtNext->modify('+1 day');
+$dtNext->modify('+7 days');
 $tanggalPrev = $dtPrev->format('Y-m-d');
 $tanggalNext = $dtNext->format('Y-m-d');
 $urlHariPrev = 'laporan_harian.php?tanggal=' . rawurlencode($tanggalPrev);
@@ -268,7 +280,11 @@ $labelHariPrev = nama_hari($tanggalPrev) . ', ' . (int)$dtPrev->format('d') . ' 
 $labelHariNext = nama_hari($tanggalNext) . ', ' . (int)$dtNext->format('d') . ' ' . $namaBulan[(int)$dtNext->format('m')];
 $labelHariAktif = nama_hari($tanggalDefault);
 $labelTanggalAktif = (int)$dtLap->format('d') . ' ' . $namaBulan[(int)$dtLap->format('m')] . ' ' . $dtLap->format('Y');
-$isHariIni = ($tanggalDefault === $today);
+$isHariIni = ($today >= $startDate && $today <= $endDate); // minggu berjalan
+$labelMinggu = (int)$dtSenin->format('d')
+    . ($dtSenin->format('Y-m') === $dtMinggu->format('Y-m') ? '' : ' ' . $namaBulan[(int)$dtSenin->format('m')]
+        . ($dtSenin->format('Y') === $dtMinggu->format('Y') ? '' : ' ' . $dtSenin->format('Y')))
+    . ' – ' . (int)$dtMinggu->format('d') . ' ' . $namaBulan[(int)$dtMinggu->format('m')] . ' ' . $dtMinggu->format('Y');
 $sectionTitle = 'Data Laporan Tanggal ' . $labelHariAktif . ', ' . $labelTanggalAktif;
 $hdrUrl = 'cetak_laporan_harian.php?tanggal=' . rawurlencode($tanggalDefault);
 $hdrSubtitle = 'Tanggal Laporan: ' . $labelHariAktif . ', ' . $labelTanggalAktif;
@@ -369,11 +385,11 @@ require __DIR__ . '/../Views/partial/pdf_preview_panel.php';
 
 <div class="md-filter-bar md-filter-bar--day">
     <form method="GET" action="" id="filterForm" class="md-filter-form md-filter-form--date-only">
-        <div class="md-day-picker" role="navigation" aria-label="Navigasi hari laporan">
+        <div class="md-day-picker" role="navigation" aria-label="Navigasi minggu laporan">
             <a href="<?= htmlspecialchars($urlHariPrev, ENT_QUOTES, 'UTF-8') ?>"
                class="md-day-picker__nav"
-               title="Hari sebelumnya: <?= htmlspecialchars($labelHariPrev, ENT_QUOTES, 'UTF-8') ?>"
-               aria-label="Hari sebelumnya: <?= htmlspecialchars($labelHariPrev, ENT_QUOTES, 'UTF-8') ?>">
+               title="Minggu sebelumnya: <?= htmlspecialchars($labelHariPrev, ENT_QUOTES, 'UTF-8') ?>"
+               aria-label="Minggu sebelumnya: <?= htmlspecialchars($labelHariPrev, ENT_QUOTES, 'UTF-8') ?>">
                 <i class="bi bi-chevron-left"></i>
             </a>
 
@@ -383,20 +399,19 @@ require __DIR__ . '/../Views/partial/pdf_preview_panel.php';
                 <span class="md-day-picker__icon" aria-hidden="true"><i class="bi bi-calendar3"></i></span>
                 <span class="md-day-picker__copy">
                     <span class="md-day-picker__eyebrow">
-                        Tanggal laporan
+                        Laporan mingguan
                         <?php if ($isHariIni): ?>
-                            <span class="md-day-picker__pill">Hari ini</span>
+                            <span class="md-day-picker__pill">Minggu ini</span>
                         <?php endif; ?>
                     </span>
-                    <span class="md-day-picker__day"><?= htmlspecialchars($labelHariAktif) ?></span>
-                    <span class="md-day-picker__date"><?= htmlspecialchars($labelTanggalAktif) ?></span>
+                    <span class="md-day-picker__day"><?= htmlspecialchars($labelMinggu) ?></span>
                 </span>
             </button>
 
             <a href="<?= htmlspecialchars($urlHariNext, ENT_QUOTES, 'UTF-8') ?>"
                class="md-day-picker__nav"
-               title="Hari berikutnya: <?= htmlspecialchars($labelHariNext, ENT_QUOTES, 'UTF-8') ?>"
-               aria-label="Hari berikutnya: <?= htmlspecialchars($labelHariNext, ENT_QUOTES, 'UTF-8') ?>">
+               title="Minggu berikutnya: <?= htmlspecialchars($labelHariNext, ENT_QUOTES, 'UTF-8') ?>"
+               aria-label="Minggu berikutnya: <?= htmlspecialchars($labelHariNext, ENT_QUOTES, 'UTF-8') ?>">
                 <i class="bi bi-chevron-right"></i>
             </a>
         </div>
@@ -406,7 +421,7 @@ require __DIR__ . '/../Views/partial/pdf_preview_panel.php';
         <?php if (!$isHariIni): ?>
             <div class="md-filter-form__actions">
                 <a href="laporan_harian.php?tanggal=<?= htmlspecialchars($today, ENT_QUOTES, 'UTF-8') ?>" class="md-btn md-btn--secondary md-btn--sm">
-                    <i class="bi bi-lightning-charge"></i>Hari Ini
+                    <i class="bi bi-lightning-charge"></i>Minggu Ini
                 </a>
             </div>
         <?php endif; ?>
@@ -526,98 +541,120 @@ require __DIR__ . '/../Views/partial/pdf_preview_panel.php';
 })();
 </script>
 
-<div class="md-section-header">
-    <div>
-        <h5 class="md-section-header__title">
-            <i class="bi bi-table me-2"></i>
-            <?= htmlspecialchars($sectionTitle) ?>
-            <span class="md-badge md-badge--info ms-2">
-                <i class="bi bi-clock-history me-1"></i><?= htmlspecialchars($labelDurasi) ?>
-            </span>
-        </h5>
-        <p class="md-section-header__sub">
-            <?php
-            $partSub = [];
-            if ($totalLaporan > 0) {
-                $partSub[] = (int)$totalLaporan . ' laporan';
-                $partSub[] = (int)$totalKegiatan . ' kegiatan';
-            }
-            $partSub[] = 'Total durasi: ' . $labelDurasi;
-            echo htmlspecialchars(implode(' · ', $partSub));
-            ?>
-        </p>
-    </div>
-    <div class="md-filter-bar__group">
-        <a href="<?= htmlspecialchars($hdrUrl, ENT_QUOTES, 'UTF-8') ?>"
-           class="md-btn md-btn--secondary md-btn--sm"
-           onclick='<?= htmlspecialchars($hdrOnclick, ENT_QUOTES, 'UTF-8') ?>'>
-            <i class="bi bi-printer"></i>Cetak
-        </a>
-    </div>
-</div>
+<?php
+$perHari = [];
+while ($row = $result->fetch_assoc()) {
+    $perHari[(string)$row['tanggal']][] = $row;
+}
+?>
+<p class="mg-ringkas">
+    <?= (int)$totalLaporan ?> laporan · <?= (int)$totalKegiatan ?> kegiatan · Total durasi: <?= htmlspecialchars($labelDurasi) ?>
+</p>
 
-<?php if ($result->num_rows === 0): ?>
-    <div class="md-empty">
-        <div class="md-empty__icon"><i class="bi bi-inbox"></i></div>
-        <h5 class="md-empty__title">Belum ada laporan</h5>
-        <button type="button" class="md-btn md-btn--primary" data-bs-toggle="modal" data-bs-target="#tambahLaporanModal">
-            <i class="bi bi-plus-lg"></i>Tambah Laporan
-        </button>
-    </div>
-<?php else: ?>
-    <ul class="md-list md-list--compact">
-        <?php while ($row = $result->fetch_assoc()):
+<?php
+$bulanAktif = ra_bulan_aktif($mysqli, $uid);
+$bulanBelum = [];
+foreach ([$dtSenin, $dtMinggu] as $dtCek) {
+    if (!isset($bulanAktif[$dtCek->format('Y-m')])) {
+        $bulanBelum[$dtCek->format('Y-m')] = $namaBulan[(int)$dtCek->format('n')] . ' ' . $dtCek->format('Y');
+    }
+}
+?>
+<?php if ($bulanBelum): ?>
+<div class="md-alert md-alert--warning md-alert--sm md-sp-4" role="alert">
+    <span class="md-alert__icon"><i class="bi bi-lock"></i></span>
+    <div><div class="md-alert__text">
+        <?= htmlspecialchars(implode(' dan ', $bulanBelum)) ?> terkunci karena belum ada Rencana Aksi.
+        <a href="rhk.php">Atur Rencana Aksi</a>
+    </div></div>
+</div>
+<?php endif; ?>
+<div class="mg-minggu">
+<?php for ($i = 0; $i < 7; $i++):
+    $dtHari = clone $dtSenin;
+    $dtHari->modify('+' . $i . ' days');
+    $tglHari = $dtHari->format('Y-m-d');
+    $daftar = $perHari[$tglHari] ?? [];
+    $namaHari = nama_hari($tglHari);
+    $namaTgl = $namaHari . ', ' . (int)$dtHari->format('d') . ' ' . $namaBulan[(int)$dtHari->format('m')];
+    $urlCetak = 'cetak_laporan_harian.php?tanggal=' . rawurlencode($tglHari);
+    $klikCetak = 'return openPreviewLaporan(' . json_encode($urlCetak, JSON_UNESCAPED_UNICODE) . ','
+        . json_encode('Tanggal Laporan: ' . $namaTgl . ' ' . $dtHari->format('Y'), JSON_UNESCAPED_UNICODE) . ')';
+    $akhirPekan = (int)$dtHari->format('N') >= 6; // Sabtu & Minggu
+    $bulanKunci = !isset($bulanAktif[$dtHari->format('Y-m')]); // belum ada Rencana Aksi
+?>
+<section class="mg-hari<?= $akhirPekan ? ' mg-hari--libur' : '' ?><?= $bulanKunci ? ' mg-hari--kunci' : '' ?><?= $tglHari === $today ? ' mg-hari--ini' : '' ?>">
+    <header class="mg-hari__head">
+        <h3><?= htmlspecialchars($namaHari) ?></h3>
+        <span class="mg-hari__tgl"><?= (int)$dtHari->format('d') ?></span>
+        <small><?= htmlspecialchars($namaBulan[(int)$dtHari->format('m')]) ?></small>
+    </header>
+
+    <div class="mg-hari__isi">
+        <?php if (!$daftar): ?>
+            <p class="mg-kosong">Belum ada laporan</p>
+        <?php endif; ?>
+        <?php foreach ($daftar as $row):
             $uraianFull = trim((string)$row['uraian_kegiatan']);
-            $uraianSingkat = strlen($uraianFull) > 110 ? substr($uraianFull, 0, 110) . '…' : $uraianFull;
-            $labelRencanaAksi = laporan_harian_label_rencana($row);
-            $jamMulai = substr((string)$row['jam_mulai'], 0, 5);
-            $jamSelesai = substr((string)$row['jam_selesai'], 0, 5);
             $jmlBukti = (int)$row['jml_bukti'];
         ?>
-        <li class="md-list__item">
-            <div class="md-list__main">
-                <div class="md-list__row">
-                    <h6 class="md-list__title"><?= htmlspecialchars($labelRencanaAksi) ?></h6>
-                    <div class="md-list__actions">
-                        <a href="edit_laporan.php?id=<?= (int)$row['id'] ?>" class="md-btn-icon" title="Edit" aria-label="Edit">
-                            <i class="bi bi-pencil-square"></i>
-                        </a>
-                        <button type="button" class="md-btn-icon md-btn-icon--danger" title="Hapus" aria-label="Hapus"
-                                onclick="confirmDelete('hapus_laporan.php?id=<?= (int)$row['id'] ?>')">
-                            <i class="bi bi-trash"></i>
-                        </button>
-                    </div>
-                </div>
-                <?php if ($uraianSingkat !== ''): ?>
-                    <p class="md-list__desc"><?= htmlspecialchars($uraianSingkat) ?></p>
+        <article class="mg-kartu">
+            <span class="mg-kartu__jam"><?= htmlspecialchars(substr((string)$row['jam_mulai'], 0, 5)) ?>–<?= htmlspecialchars(substr((string)$row['jam_selesai'], 0, 5)) ?></span>
+            <strong><?= htmlspecialchars(laporan_harian_label_rencana($row)) ?></strong>
+            <?php if ($uraianFull !== ''): ?><p title="<?= htmlspecialchars($uraianFull) ?>"><?= htmlspecialchars($uraianFull) ?></p><?php endif; ?>
+            <small>
+                <?= (int)$row['jumlah_kegiatan'] ?> kegiatan ·
+                <?php if ($jmlBukti > 0): ?>
+                    <a href="get_bukti.php?id=<?= (int)$row['id'] ?>" class="md-list__meta-link"
+                       data-bs-toggle="modal" data-bs-target="#buktiModal"
+                       onclick="loadBukti(<?= (int)$row['id'] ?>); return false;"><?= $jmlBukti ?> bukti</a>
+                <?php else: ?>
+                    Tanpa bukti
                 <?php endif; ?>
-                <div class="md-list__meta">
-                    <span><?= htmlspecialchars($jamMulai) ?>–<?= htmlspecialchars($jamSelesai) ?></span>
-                    <span>·</span>
-                    <span><?= (int)$row['jumlah_kegiatan'] ?> kegiatan</span>
-                    <span>·</span>
-                    <?php if ($jmlBukti > 0): ?>
-                        <a href="get_bukti.php?id=<?= (int)$row['id'] ?>" class="md-list__meta-link"
-                           data-bs-toggle="modal" data-bs-target="#buktiModal"
-                           onclick="loadBukti(<?= (int)$row['id'] ?>); return false;"><?= $jmlBukti ?> bukti</a>
-                    <?php else: ?>
-                        <span>Tanpa bukti</span>
-                    <?php endif; ?>
-                </div>
+            </small>
+            <div class="mg-kartu__aksi">
+                <a href="edit_laporan.php?id=<?= (int)$row['id'] ?>" title="Edit" aria-label="Edit"
+                   onclick="return typeof openEditLaporan === 'function' ? openEditLaporan(<?= (int)$row['id'] ?>) : true;">
+                    <i class="bi bi-pencil-square"></i>
+                </a>
+                <button type="button" class="is-hapus" title="Hapus" aria-label="Hapus"
+                        onclick="confirmDelete('hapus_laporan.php?id=<?= (int)$row['id'] ?>')">
+                    <i class="bi bi-trash"></i>
+                </button>
             </div>
-        </li>
-        <?php endwhile; ?>
-    </ul>
-    <div class="md-list-day-nav" role="navigation" aria-label="Pindah hari laporan">
-        <a href="<?= htmlspecialchars($urlHariPrev, ENT_QUOTES, 'UTF-8') ?>" class="md-btn md-btn--ghost md-btn--sm">
-            <i class="bi bi-chevron-left"></i><?= htmlspecialchars($labelHariPrev) ?>
-        </a>
-        <span class="md-hint md-mb-0">Menampilkan <?= (int)$result->num_rows ?> laporan</span>
-        <a href="<?= htmlspecialchars($urlHariNext, ENT_QUOTES, 'UTF-8') ?>" class="md-btn md-btn--ghost md-btn--sm">
-            <?= htmlspecialchars($labelHariNext) ?><i class="bi bi-chevron-right"></i>
-        </a>
+        </article>
+        <?php endforeach; ?>
     </div>
-<?php endif; ?>
+
+    <footer class="mg-hari__aksi">
+        <?php if ($akhirPekan || $bulanKunci): ?>
+        <span class="mg-kunci" title="<?= $bulanKunci ? 'Belum ada Rencana Aksi untuk bulan ini' : 'Sabtu dan Minggu tidak dapat diisi laporan' ?>"><i class="bi bi-lock-fill"></i>Terkunci</span>
+        <?php else: ?>
+        <button type="button" data-bs-toggle="modal" data-bs-target="#tambahLaporanModal"
+                data-tambah-tanggal="<?= $tglHari ?>" aria-label="Tambah laporan <?= htmlspecialchars($namaTgl) ?>">
+            <i class="bi bi-plus-lg"></i>Tambah
+        </button>
+        <?php endif; ?>
+        <?php if ($daftar): ?>
+        <a href="<?= htmlspecialchars($urlCetak, ENT_QUOTES, 'UTF-8') ?>" aria-label="Cetak laporan <?= htmlspecialchars($namaTgl) ?>"
+           onclick='<?= htmlspecialchars($klikCetak, ENT_QUOTES, 'UTF-8') ?>'>
+            <i class="bi bi-printer"></i>Cetak
+        </a>
+        <?php endif; ?>
+    </footer>
+</section>
+<?php endfor; ?>
+</div>
+
+<script>
+/* Tombol "Tambah" per hari: isi tanggal modal sebelum pop-up terbuka. */
+document.querySelectorAll('[data-tambah-tanggal]').forEach(function (tombol) {
+    tombol.addEventListener('click', function () {
+        var kolom = document.getElementById('mdTanggal');
+        if (kolom) kolom.value = tombol.getAttribute('data-tambah-tanggal');
+    }, true);
+});
+</script>
 
 <?php require __DIR__ . '/../Views/partial/modal_tambah_laporan.php'; ?>
 
@@ -646,6 +683,12 @@ require __DIR__ . '/../Views/partial/pdf_preview_panel.php';
 <?php endif; ?>
 
 <?php $stmt->close(); require_once __DIR__ . '/../Views/layouts/footer.php'; ?>
+<script>
+/* Siapkan foto laporan di latar belakang agar tombol Cetak terasa cepat. */
+window.addEventListener('load', function () {
+    setTimeout(function () { fetch('siapkan_foto.php?tanggal=<?= rawurlencode($filter_tanggal) ?>', { credentials: 'same-origin' }).catch(function () {}); }, 400);
+});
+</script>
 <?php if (!$isPreviewMode): ?>
 <script>
 (function () {
@@ -663,11 +706,12 @@ require __DIR__ . '/../Views/partial/pdf_preview_panel.php';
 
     if (mT && mR) {
         mT.addEventListener('change', function () { mTrigger(); });
-        mT.addEventListener('blur', function () { mTrigger(); });
     }
 
     if (mdlEl && typeof bootstrap !== 'undefined' && bootstrap.Modal) {
         mdlEl.addEventListener('shown.bs.modal', function () {
+            /* Mode edit mengisi opsi Rencana Aksi sendiri (termasuk aksi lama). */
+            if (mdlEl.getAttribute('data-mode') === 'edit') return;
             setTimeout(function () {
                 mTrigger().then(function () {
                     if (!mR) return;

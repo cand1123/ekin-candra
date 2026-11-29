@@ -1,4 +1,5 @@
 <?php
+ob_start(); // kirim halaman utuh sekaligus (tidak tampil setengah jadi)
 $pageTitle = 'Rekap Bulanan - Sistem Laporan ASN';
 
 function rekap_clean_preview_text($text, $maxLength = 180) {
@@ -54,7 +55,11 @@ function rekap_build_preview_url($rawUrl) {
         if ($bulan < 1 || $bulan > 12 || $tahun < 2000 || $tahun > 2100) {
             return '';
         }
-        return $script . '?' . http_build_query(['bulan' => $bulan, 'tahun' => $tahun]);
+        $qs = ['bulan' => $bulan, 'tahun' => $tahun];
+        if (isset($query['rhk']) && (int)$query['rhk'] > 0) {
+            $qs['rhk'] = (int)$query['rhk'];
+        }
+        return $script . '?' . http_build_query($qs);
     }
 
     if (isset($query['id']) && (int)$query['id'] > 0) {
@@ -86,6 +91,21 @@ if ($isPreviewMode) {
 }
 
 require_once __DIR__ . '/../Views/layouts/header.php';
+
+if ($isPreviewMode) {
+    /* Pratinjau hanya butuh panel viewer: lewati query rekap agar PDF segera dimuat. */
+    $pdfPreview = [
+        'active' => true,
+        'title' => 'Pratinjau Rekap',
+        'subtitle' => $previewSubtitle,
+        'viewer_url' => rekap_append_query($previewSourceUrl, ['output' => 'pdf']),
+        'download_url' => rekap_append_query($previewSourceUrl, ['output' => 'pdf', 'download' => 1]),
+        'print_url' => rekap_append_query($previewSourceUrl, ['viewer' => 1]),
+    ];
+    require __DIR__ . '/../Views/partial/pdf_preview_panel.php';
+    require_once __DIR__ . '/../Views/layouts/footer.php';
+    return;
+}
 
 $uid = current_user_id();
 $bulan = (int)($_GET['bulan'] ?? date('m'));
@@ -314,89 +334,41 @@ $pdfPreview = [
 require __DIR__ . '/../Views/partial/pdf_preview_panel.php';
 ?>
 <?php else: ?>
-<!-- ============================================================
-     PAGE HEADER MD-SPEC
-     Kiri: Judul + Info Pengguna
-     Kanan: Dropdown Bulan/Tahun md-filter-bar
-     ============================================================ -->
-<div class="md-page-header">
-    <div>
-        <h2 class="md-page-header__title"><i class="bi bi-bar-chart-line"></i>Rincian Kegiatan Bulan <?= htmlspecialchars($labelBulan) ?></h2>
-        <p class="md-page-header__subtitle">
-            <strong><?= $_namaUser ?></strong>
-            <span class="md-page-header__sep">·</span>
-            <?= htmlspecialchars($currUser['jabatan'] ?? 'ASN') ?>
-        </p>
-    </div>
-</div>
-
-<div class="md-filter-bar md-mt-0">
-    <form method="GET" action="" class="md-filter-form md-filter-form--compact">
-        <div class="md-filter-form__period">
-            <div class="md-field md-filter-form__field md-filter-form__field--bulan">
-                <label class="md-label" for="filter-bulan">Bulan</label>
-                <div class="md-label-group">
-                    <span class="md-label-group__icon"><i class="bi bi-calendar-month"></i></span>
-                    <select name="bulan" id="filter-bulan" class="md-select md-label-group__text">
-                        <?php for ($b = 1; $b <= 12; $b++): ?>
-                            <option value="<?= $b ?>" <?= $bulan == $b ? 'selected' : '' ?>>
-                                <?= $namaBulan[$b] ?>
-                            </option>
-                        <?php endfor; ?>
-                    </select>
-                </div>
-            </div>
-            <div class="md-field md-filter-form__field md-filter-form__field--tahun">
-                <label class="md-label" for="filter-tahun">Tahun</label>
-                <div class="md-label-group">
-                    <span class="md-label-group__icon"><i class="bi bi-calendar-check"></i></span>
-                    <select name="tahun" id="filter-tahun" class="md-select md-label-group__text">
-                        <?php for ($y = (int)date('Y') - 5; $y <= (int)date('Y') + 1; $y++): ?>
-                            <option value="<?= $y ?>" <?= $tahun == $y ? 'selected' : '' ?>><?= $y ?></option>
-                        <?php endfor; ?>
-                    </select>
-                </div>
-            </div>
-        </div>
-        <div class="md-filter-form__actions">
-            <noscript>
-                <button type="submit" class="md-btn md-btn--primary md-btn--sm">
-                    <i class="bi bi-funnel"></i>Cari Data
-                </button>
-            </noscript>
-        </div>
-    </form>
-</div>
-
-<!-- ============================================================
-     CTA CETAK DOKUMEN (SPEC [I] md-cta SOLID NAVY)
-     ============================================================ -->
 <?php
 $_pdfUrl = 'cetak_pdf.php?bulan=' . $bulan . '&tahun=' . $tahun;
 $_subPdf = 'Periode: ' . $labelBulan;
 $_onclickPdf = 'return openPreviewLaporan(' . json_encode($_pdfUrl, JSON_UNESCAPED_UNICODE) . ',' . json_encode($_subPdf, JSON_UNESCAPED_UNICODE) . ')';
 ?>
-<div class="md-cta md-mt-4">
-    <div class="md-cta__group">
-        <span class="md-cta__icon"><i class="bi bi-file-earmark-pdf"></i></span>
-        <div class="md-cta__text">
-            <h5 class="md-cta__title">Cetak PDF</h5>
-        </div>
+<!-- Kepala halaman: judul, periode, dan cetak dalam satu blok -->
+<header class="rk-head">
+    <div class="rk-head__judul">
+        <h2>Rekap <?= htmlspecialchars($labelBulan) ?></h2>
+        <p><?= $_namaUser ?> · <?= htmlspecialchars($currUser['jabatan'] ?? 'ASN') ?></p>
     </div>
-    <a href="#" class="md-cta__btn" onclick='<?= htmlspecialchars($_onclickPdf, ENT_QUOTES, 'UTF-8') ?>'>
-        <i class="bi bi-printer"></i>Cetak PDF
-    </a>
-</div>
+    <form method="GET" action="" class="rk-filter" id="rekapFilter">
+        <select name="bulan" id="filter-bulan" class="md-select" aria-label="Bulan">
+            <?php for ($b = 1; $b <= 12; $b++): ?>
+                <option value="<?= $b ?>" <?= $bulan == $b ? 'selected' : '' ?>><?= $namaBulan[$b] ?></option>
+            <?php endfor; ?>
+        </select>
+        <select name="tahun" id="filter-tahun" class="md-select" aria-label="Tahun">
+            <?php for ($y = (int)date('Y') - 5; $y <= (int)date('Y') + 1; $y++): ?>
+                <option value="<?= $y ?>" <?= $tahun == $y ? 'selected' : '' ?>><?= $y ?></option>
+            <?php endfor; ?>
+        </select>
+        <noscript><button type="submit" class="md-btn md-btn--secondary md-btn--sm">Tampilkan</button></noscript>
+        <a href="#" class="md-btn md-btn--primary rk-filter__cetak" data-cetak="semua" onclick='<?= htmlspecialchars($_onclickPdf, ENT_QUOTES, 'UTF-8') ?>'>
+            <i class="bi bi-printer"></i>Cetak PDF
+        </a>
+    </form>
+</header>
 
 <?php if (!empty($flashMsg)):
     $flashTypeClass = $flashType === 'success' ? 'success' : ($flashType === 'danger' ? 'danger' : 'warning');
 ?>
-<div class="md-alert md-alert--<?= $flashTypeClass ?> md-sp-6" role="alert">
+<div class="md-alert md-alert--<?= $flashTypeClass ?> md-sp-4" role="alert">
     <span class="md-alert__icon"><i class="bi bi-<?= $flashType === 'success' ? 'check-circle' : ($flashType === 'danger' ? 'exclamation-triangle' : 'info-circle') ?>"></i></span>
-    <div>
-        <div class="md-alert__title"><?= $flashType === 'success' ? 'Berhasil' : ($flashType === 'danger' ? 'Gagal' : 'Peringatan') ?></div>
-        <div class="md-alert__text"><?= htmlspecialchars($flashMsg) ?></div>
-    </div>
+    <div><div class="md-alert__text"><?= htmlspecialchars($flashMsg) ?></div></div>
 </div>
 <?php endif; ?>
 
@@ -410,10 +382,6 @@ $_onclickPdf = 'return openPreviewLaporan(' . json_encode($_pdfUrl, JSON_UNESCAP
     </div>
 <?php else: ?>
 
-<!-- ============================================================
-     RHK SECTION CARDS (SPEC #6: Expandable Section Card)
-     BUKAN tabel besar border biru. Satu card = satu RHK
-     ============================================================ -->
 <?php $noRHK = 1; foreach ($grouped as $g):
     $n = (int)$g['total'];
     $sumQty = 0;
@@ -432,240 +400,145 @@ $_onclickPdf = 'return openPreviewLaporan(' . json_encode($_pdfUrl, JSON_UNESCAP
         }
     }
     $capaianRHK = count($capaParts) > 0 ? implode("\n\n", $capaParts) : null;
-    $countRA = count($g['rencana_aksi']);
+    $adaOutput = $capaianRHK !== null && trim($capaianRHK) !== '';
+    $_onclickPdfRhk = '';
+    if ($rhkIdCap > 0) {
+        $_pdfUrlRhk = 'cetak_pdf.php?bulan=' . $bulan . '&tahun=' . $tahun . '&rhk=' . $rhkIdCap;
+        $_subPdfRhk = 'Periode: ' . $labelBulan . ' · RHK #' . $noRHK;
+        $_onclickPdfRhk = 'return openPreviewLaporan(' . json_encode($_pdfUrlRhk, JSON_UNESCAPED_UNICODE) . ',' . json_encode($_subPdfRhk, JSON_UNESCAPED_UNICODE) . ')';
+    }
 ?>
-<section class="md-card md-sp-6" id="rhk-section-<?= $noRHK ?>">
-    <div class="md-card__accent"></div>
-    <!-- ===== CARD HEADER: RHK Info + Tombol Tambah Output ===== -->
-    <div class="md-card__header">
-        <div class="md-card__header-main">
-            <span class="md-badge md-badge--primary md-mb-2">
-                <i class="bi bi-bullseye"></i>RHK #<?= $noRHK ?>
-            </span>
-            <h3 class="md-card__title"><?= htmlspecialchars($g['nama']) ?></h3>
-            <div class="md-card__subtitle md-mt-2">
-                <span class="md-badge md-badge--info md-mb-2">
-                    <i class="bi bi-journal-check"></i><?= $n ?> kegiatan
+<section class="rk-rhk" id="rhk-section-<?= $noRHK ?>">
+    <?php if ($rhkIdCap > 0): ?><span id="rhk-<?= $rhkIdCap ?>"></span><?php endif; ?>
+    <?php
+    $jmlFoto = 0;
+    foreach ($g['rencana_aksi'] as $igF) {
+        foreach ($igF['items'] as $itF) {
+            $jmlFoto += count($buktiMap[(int)$itF['id']] ?? []);
+        }
+    }
+    /* Tetap terbuka setelah menyimpan Output untuk RHK ini. */
+    $terbuka = in_array((int)($_POST['rhk_id'] ?? 0), $rhkIdsG, true);
+    ?>
+    <div class="rk-rhk__head">
+        <h3 class="rk-rhk__judul">
+            <button type="button" class="rk-lipat" aria-expanded="<?= $terbuka ? 'true' : 'false' ?>" aria-controls="rk-isi-<?= $noRHK ?>">
+                <span class="rk-lipat__panah" aria-hidden="true"></span>
+                <span class="rk-lipat__teks">
+                    <span class="rk-lipat__nama"><span class="rk-rhk__no">RHK #<?= $noRHK ?></span><?= htmlspecialchars($g['nama']) ?></span>
+                    <small><?= $n ?> kegiatan · <?= count($g['rencana_aksi']) ?> rencana aksi · volume <?= (int)$sumQty ?> · <?= $jmlFoto ?> foto</small>
                 </span>
-                <span class="md-badge md-badge--success md-mb-2">
-                    <i class="bi bi-list-check"></i><?= $countRA ?> rencana aksi
-                </span>
-                <span class="md-badge md-badge--violet md-mb-2">
-                    <i class="bi bi-hash"></i><?= (int)$sumQty ?> total volume
-                </span>
-            </div>
-        </div>
-        <div>
-            <?php if ($capaianRHK !== null && trim($capaianRHK) !== ''): ?>
-                <button type="button"
-                        class="md-btn md-btn--secondary"
-                        data-bs-toggle="modal" data-bs-target="#modalCapaianRHK"
-                        data-rhk-id="<?= $rhkIdCap ?>"
-                        data-nama-rhk="<?= htmlspecialchars($g['nama'], ENT_QUOTES) ?>"
-                        data-bulan="<?= $bulan ?>" data-tahun="<?= $tahun ?>"
-                        data-output="<?= htmlspecialchars($capaianRHK, ENT_QUOTES, 'UTF-8') ?>">
-                    <i class="bi bi-pencil-square"></i>Edit Output
-                </button>
-            <?php else: ?>
-                <button type="button"
-                        class="md-btn md-btn--primary"
-                        data-bs-toggle="modal" data-bs-target="#modalCapaianRHK"
-                        data-rhk-id="<?= $rhkIdCap ?>"
-                        data-nama-rhk="<?= htmlspecialchars($g['nama'], ENT_QUOTES) ?>"
-                        data-bulan="<?= $bulan ?>" data-tahun="<?= $tahun ?>"
-                        data-output="">
-                    <i class="bi bi-plus-circle"></i>Tambah Output
-                </button>
+            </button>
+        </h3>
+        <div class="rk-rhk__aksi">
+            <?php if ($_onclickPdfRhk !== ''): ?>
+                <a href="#" class="md-btn md-btn--ghost md-btn--sm" title="Cetak laporan khusus RHK ini" data-cetak="rhk"
+                   onclick='<?= htmlspecialchars($_onclickPdfRhk, ENT_QUOTES, 'UTF-8') ?>'>
+                    <i class="bi bi-printer"></i>Cetak RHK
+                </a>
             <?php endif; ?>
+            <button type="button" class="md-btn md-btn--secondary md-btn--sm"
+                    data-bs-toggle="modal" data-bs-target="#modalCapaianRHK"
+                    data-rhk-id="<?= $rhkIdCap ?>"
+                    data-nama-rhk="<?= htmlspecialchars($g['nama'], ENT_QUOTES) ?>"
+                    data-bulan="<?= $bulan ?>" data-tahun="<?= $tahun ?>"
+                    data-output="<?= $adaOutput ? htmlspecialchars($capaianRHK, ENT_QUOTES, 'UTF-8') : '' ?>">
+                <i class="bi bi-<?= $adaOutput ? 'pencil-square' : 'plus-circle' ?>"></i><?= $adaOutput ? 'Edit Output' : 'Tambah Output' ?>
+            </button>
         </div>
     </div>
 
-    <!-- ===== CAPAIAN OUTPUT BOX (jika SUDAH ADA) ===== -->
-    <?php if ($capaianRHK !== null && trim($capaianRHK) !== ''): ?>
-    <div class="md-card__output-wrap">
-        <div class="md-form-tip md-form-tip--secondary">
-            <span class="md-form-tip__icon"><i class="bi bi-trophy"></i></span>
-            <div class="md-form-tip__text">
-                <strong>Output RHK Bulan Ini</strong>
-                <div class="md-mt-2 md-card__output-text"><?= nl2br(htmlspecialchars($capaianRHK)) ?></div>
-            </div>
-        </div>
-    </div>
+    <div class="rk-isi" id="rk-isi-<?= $noRHK ?>"<?= $terbuka ? '' : ' hidden' ?>>
+    <?php if ($adaOutput): ?>
+    <div class="rk-output"><strong>Output:</strong> <?= nl2br(htmlspecialchars($capaianRHK)) ?></div>
     <?php endif; ?>
 
-    <!-- ===== CARD BODY: Rencana Aksi + List Kegiatan (md-list) ===== -->
-    <div class="md-card__body">
-        <?php
-        $firstTableNoRA = 1;
-        foreach ($g['rencana_aksi'] as $ig):
-            $itemsRA = $ig['items'];
-            $countItemsRA = is_array($itemsRA) ? count($itemsRA) : 0;
-            usort($itemsRA, function($a, $b) {
-                $cmp = strcmp((string)($a['tanggal'] ?? ''), (string)($b['tanggal'] ?? ''));
-                if ($cmp !== 0) return $cmp;
-                return strcmp((string)($a['jam_mulai'] ?? ''), (string)($b['jam_mulai'] ?? ''));
-            });
-        ?>
-        <!-- === DETAIL RENCANA AKSI === -->
-        <div class="md-meta md-mt-4 md-mb-3">
-            <span class="md-meta__icon md-meta__icon--success"><i class="bi bi-clipboard-check"></i></span>
-            <div class="md-meta__body">
-                <div class="md-meta__label">Rencana Aksi · <span class="md-badge md-badge--success md-mt-1"><?= $countItemsRA ?> kegiatan</span></div>
-                <div class="md-meta__value md-meta__value--strong"><?= htmlspecialchars($ig['name']) ?></div>
-            </div>
-        </div>
-
-        <!-- === LIST KEGIATAN (md-list native, stacked per item) === -->
-        <ul class="md-list md-sp-6">
-            <?php if ($countItemsRA === 0): ?>
-            <li class="md-list__item">
-                <div class="md-list__main">
-                    <p class="md-list__desc">Belum ada laporan pada rencana aksi ini.</p>
-                </div>
-            </li>
-            <?php endif; ?>
-            <?php $noKeg = 1; foreach ($itemsRA as $row):
+    <?php foreach ($g['rencana_aksi'] as $ig):
+        $itemsRA = is_array($ig['items']) ? $ig['items'] : [];
+        usort($itemsRA, function ($a, $b) {
+            $cmp = strcmp((string)($a['tanggal'] ?? ''), (string)($b['tanggal'] ?? ''));
+            if ($cmp !== 0) return $cmp;
+            return strcmp((string)($a['jam_mulai'] ?? ''), (string)($b['jam_mulai'] ?? ''));
+        });
+    ?>
+    <div class="rk-aksi">
+        <h4><?= htmlspecialchars($ig['name']) ?></h4>
+        <?php if (!$itemsRA): ?>
+            <p class="rk-kosong">Belum ada laporan.</p>
+        <?php else: ?>
+        <ul class="rk-list">
+            <?php foreach ($itemsRA as $row):
                 $mulai = substr((string)($row['jam_mulai'] ?? ''), 0, 5);
                 $selesai = substr((string)($row['jam_selesai'] ?? ''), 0, 5);
-                $jamStr = trim($mulai . ' - ' . $selesai);
-                if ($jamStr === '-') { $jamStr = '-'; }
-                try {
-                    $dtI = new DateTime($row['tanggal']);
-                    $tglObjLokal = DateTime::createFromFormat('Y-m-d', $row['tanggal']);
-                    $tglSingkat = (int)$tglObjLokal->format('d') . ' ' . substr($namaBulan[(int)$tglObjLokal->format('m')], 0, 3);
-                    $tgl = tanggal_id($row['tanggal']) . ' ' . $dtI->format('Y');
-                } catch (Exception $eI) {
-                    $tglSingkat = tanggal_id($row['tanggal']);
-                    $tgl = tanggal_id($row['tanggal']);
-                }
+                $tglObj = DateTime::createFromFormat('Y-m-d', (string)$row['tanggal']);
             ?>
-            <li class="md-list__item">
-                <div class="md-list__trailing">
-                    <div class="md-list__trailing-date">
-                        <span class="md-list__trailing-day"><?= (int)($tglObjLokal->format('d') ?? date('d')) ?></span>
-                        <span class="md-list__trailing-month"><?= substr($namaBulan[(int)($tglObjLokal->format('m') ?? date('m'))], 0, 3) ?></span>
-                    </div>
-                </div>
-                <div class="md-list__icon md-list__icon--success"><i class="bi bi-<?= $noKeg <= 9 ? (string)$noKeg : 'check2-circle' ?>"></i></div>
-                <div class="md-list__main">
-                    <h6 class="md-list__title">
-                        Kegiatan #<?= $noKeg ?>
-                    </h6>
-                    <p class="md-list__desc md-list__desc--full">
-                        <?= nl2br(htmlspecialchars($row['uraian_kegiatan'] ?? '')) ?>
-                    </p>
-                    <div class="md-list__meta">
-                        <span class="md-badge md-badge--primary">
-                            <i class="bi bi-clock"></i><?= htmlspecialchars($jamStr) ?> WIB
-                        </span>
-                        <span class="md-badge md-badge--info">
-                            <i class="bi bi-calendar-event"></i><?= htmlspecialchars($tgl) ?>
-                        </span>
-                        <?php if ((int)$row['jumlah_kegiatan'] > 1): ?>
-                            <span class="md-badge md-badge--violet">
-                                <i class="bi bi-hash"></i>Jumlah: <?= (int)$row['jumlah_kegiatan'] ?>
-                            </span>
-                        <?php endif; ?>
-                    </div>
-                </div>
+            <li>
+                <span class="rk-list__tgl"><?= $tglObj ? $tglObj->format('d') . ' ' . substr($namaBulan[(int)$tglObj->format('n')], 0, 3) : htmlspecialchars((string)$row['tanggal']) ?></span>
+                <span class="rk-list__uraian"><?= nl2br(htmlspecialchars($row['uraian_kegiatan'] ?? '')) ?></span>
+                <span class="rk-list__jam">
+                    <?= htmlspecialchars($mulai . '–' . $selesai) ?>
+                    <?php if ((int)$row['jumlah_kegiatan'] > 1): ?> · <?= (int)$row['jumlah_kegiatan'] ?>×<?php endif; ?>
+                </span>
+                <?php $listFoto = $buktiMap[(int)$row['id']] ?? []; ?>
+                <span class="rk-list__foto">
+                    <?php foreach ($listFoto as $bk): $src = htmlspecialchars($bk['path_file']); ?>
+                    <a href="<?= $src ?>" target="_blank" rel="noopener" title="<?= htmlspecialchars($bk['nama_file']) ?>">
+                        <img src="<?= $src ?>" alt="Dokumentasi <?= htmlspecialchars($bk['nama_file']) ?>" loading="lazy">
+                    </a>
+                    <?php endforeach; ?>
+                </span>
             </li>
-            <?php $noKeg++; endforeach; ?>
+            <?php endforeach; ?>
         </ul>
-        <?php $firstTableNoRA++; endforeach; ?>
+        <?php endif; ?>
+    </div>
+    <?php endforeach; ?>
     </div>
 </section>
 <?php $noRHK++; endforeach; ?>
 
-<!-- ============================================================
-     LAMPIRAN DOKUMENTASI KEGIATAN (md-card + md-list)
-     ============================================================ -->
-<section class="md-card md-sp-6">
-    <div class="md-card__accent md-card__accent--secondary"></div>
-    <div class="md-card__header">
-        <div>
-            <h5 class="md-card__title"><i class="bi bi-folder2-open me-2"></i>Lampiran Dokumentasi Kegiatan</h5>
-            <p class="md-card__subtitle">
-                <span class="md-badge md-badge--info md-mt-2">
-                    <i class="bi bi-file-earmark-image"></i>Total <?= $globalFotoCounter ?> dokumen
-                </span>
-            </p>
-        </div>
-    </div>
-    <div class="md-card__body">
-        <?php
-        $nomorLampiran = 1;
-        $foundAnyLampiran = false;
-        $allItemsLampiran = [];
-        foreach ($grouped as $g):
-            foreach ($g['rencana_aksi'] as $ig):
-                foreach ($ig['items'] as $row):
-                    $listBukti = $buktiMap[(int)$row['id']] ?? [];
-                    $jml = count($listBukti);
-                    if ($jml === 0) continue;
-                    $foundAnyLampiran = true;
-                    try {
-                        $tgl = tanggal_id($row['tanggal']) . ' ' . (new DateTime($row['tanggal']))->format('Y');
-                    } catch (Exception $eTgl) {
-                        $tgl = tanggal_id($row['tanggal']);
-                    }
-                    foreach ($listBukti as $bk):
-                        $allItemsLampiran[] = [
-                            'no' => $nomorLampiran,
-                            'bk' => $bk,
-                            'tgl' => $tgl,
-                            'ig_name' => $ig['name'],
-                        ];
-                    endforeach;
-                    $nomorLampiran++;
-                endforeach;
-            endforeach;
-        endforeach;
-
-        if (!$foundAnyLampiran): ?>
-            <div class="md-empty md-empty--sm">
-                <div class="md-empty__icon"><i class="bi bi-images"></i></div>
-                <h5 class="md-empty__title">Belum ada bukti</h5>
-            </div>
-        <?php else: ?>
-            <ul class="md-list">
-                <?php foreach ($allItemsLampiran as $lampItem):
-                    $bk = $lampItem['bk'];
-                    $thumbPath = htmlspecialchars($bk['path_file']);
-                    $namaFileSingkat = strlen($bk['nama_file']) > 50 ? substr($bk['nama_file'], 0, 50) . '...' : $bk['nama_file'];
-                    $igNameSingkat = strlen($lampItem['ig_name']) > 55 ? substr($lampItem['ig_name'], 0, 55) . '...' : $lampItem['ig_name'];
-                ?>
-                <li class="md-list__item">
-                    <div class="md-list__icon md-list__icon--violet"><i class="bi bi-image"></i></div>
-                    <div class="md-list__main">
-                        <h6 class="md-list__title">
-                            <span class="md-badge md-badge--primary me-2">Foto #<?= (int)$bk['no_global'] ?></span>
-                            <?= htmlspecialchars($namaFileSingkat) ?>
-                        </h6>
-                        <p class="md-list__desc">
-                            <span class="md-badge md-badge--violet md-mb-2">
-                                <i class="bi bi-calendar-event"></i><?= htmlspecialchars($lampItem['tgl']) ?>
-                            </span>
-                            <span class="md-badge md-badge--info md-mb-2">
-                                <i class="bi bi-list-check"></i><?= htmlspecialchars($igNameSingkat) ?>
-                            </span>
-                        </p>
-                        <div class="md-mt-3">
-                            <a href="<?= $thumbPath ?>" target="_blank" class="md-thumb-link">
-                                <img src="<?= $thumbPath ?>" alt="bukti" class="md-thumb-img">
-                                <div class="md-hint md-mt-1 md-thumb-caption">
-                                    <i class="bi bi-box-arrow-up-right me-1"></i>Klik untuk buka di tab baru
-                                </div>
-                            </a>
-                        </div>
-                    </div>
-                </li>
-                <?php endforeach; ?>
-            </ul>
-        <?php endif; ?>
-    </div>
-</section>
-
 <?php endif; ?>
+
+<script>
+(function () {
+    function atur(tombol, buka) {
+        tombol.setAttribute('aria-expanded', buka ? 'true' : 'false');
+        document.getElementById(tombol.getAttribute('aria-controls')).hidden = !buka;
+    }
+    document.querySelectorAll('.rk-lipat').forEach(function (tombol) {
+        tombol.addEventListener('click', function () {
+            atur(tombol, tombol.getAttribute('aria-expanded') !== 'true');
+        });
+    });
+    /* Cetak ditahan selama Output RHK belum diisi. */
+    function belumAdaOutput(kartu) {
+        var t = kartu.querySelector('[data-bs-target="#modalCapaianRHK"]');
+        return !!t && Number(t.getAttribute('data-rhk-id')) > 0 && !(t.getAttribute('data-output') || '').trim();
+    }
+    document.addEventListener('click', function (e) {
+        var cetak = e.target.closest && e.target.closest('[data-cetak]');
+        if (!cetak) return;
+        var kartu = cetak.getAttribute('data-cetak') === 'rhk'
+            ? [cetak.closest('.rk-rhk')]
+            : Array.prototype.slice.call(document.querySelectorAll('.rk-rhk'));
+        var kurang = kartu.filter(belumAdaOutput);
+        if (!kurang.length) return;
+        e.preventDefault();
+        e.stopPropagation(); /* pratinjau tidak dibuka */
+        var nomor = kurang.map(function (k) { return k.querySelector('.rk-rhk__no').textContent.trim(); });
+        window.alert('Output belum ditambahkan untuk ' + nomor.join(', ') + '. Tekan "Tambah Output" terlebih dahulu, lalu cetak kembali.');
+        kurang[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+        kurang[0].querySelector('[data-bs-target="#modalCapaianRHK"]').focus({ preventScroll: true });
+    }, true);
+
+    /* Tautan #rhk-<id> (mis. kembali dari cetak) langsung membuka RHK tersebut. */
+    var jangkar = /^#rhk-\d+$/.test(window.location.hash) && document.querySelector(window.location.hash);
+    if (jangkar) {
+        var t = jangkar.closest('.rk-rhk').querySelector('.rk-lipat');
+        if (t) atur(t, true);
+    }
+})();
+</script>
 
 <!-- ============================================================
      MODAL GLOBAL: Tambah / Edit Output/Hasil PER RHK PER BULAN
@@ -746,7 +619,7 @@ $_onclickPdf = 'return openPreviewLaporan(' . json_encode($_pdfUrl, JSON_UNESCAP
 (function () {
     var fBulan = document.getElementById('filter-bulan');
     var fTahun = document.getElementById('filter-tahun');
-    var fForm  = document.querySelector('form.md-filter-form');
+    var fForm  = document.getElementById('rekapFilter');
     var submitTimer = null;
     function autoSubmit(delay) {
         if (submitTimer) clearTimeout(submitTimer);
@@ -773,6 +646,12 @@ require __DIR__ . '/../Views/partial/modal_tambah_laporan.php';
 
 <?php require_once __DIR__ . '/../Views/layouts/footer.php'; ?>
 <?php if (!$isPreviewMode): ?>
+<script>
+/* Siapkan foto laporan di latar belakang agar tombol Cetak terasa cepat. */
+window.addEventListener('load', function () {
+    setTimeout(function () { fetch('siapkan_foto.php?bulan=<?= (int)$bulan ?>&tahun=<?= (int)$tahun ?>', { credentials: 'same-origin' }).catch(function () {}); }, 400);
+});
+</script>
 <script>
 (function () {
     /* Modal Tambah Laporan di halaman rekap: sinkronkan Rencana Aksi mengikuti tanggal */

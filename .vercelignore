@@ -6,6 +6,7 @@ docs
 scripts
 storage/logs
 storage/output-word
+storage/cache
 .env
 .env.local
 *.code-workspace

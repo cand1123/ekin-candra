@@ -223,7 +223,9 @@ function initPdfPreviewPanel() {
 
     function fitScale(page) {
         var base = page.getViewport({ scale: 1 });
-        var available = canvas.clientWidth - 32; /* padding kiri/kanan kanvas */
+        /* Kurangi padding kanvas yang sebenarnya agar halaman tidak melebihi lebar (tanpa scrollbar samping). */
+        var gaya = window.getComputedStyle(canvas);
+        var available = canvas.clientWidth - (parseFloat(gaya.paddingLeft) || 0) - (parseFloat(gaya.paddingRight) || 0);
         if (available <= 0) available = base.width;
         return Math.max(0.2, Math.min(available / base.width, 3));
     }
@@ -722,4 +724,114 @@ window.loadBukti = function loadBukti(laporanId) {
             });
     }
     window.__updateRHKSelectByTanggal = updateRHKSelectByTanggal;
+})();
+
+/* Ketuk di mana saja pada kolom tanggal untuk membuka kalender. */
+document.addEventListener('click', function (e) {
+    var el = e.target;
+    if (!el || !el.matches || !el.matches('.md-label-group input[type="date"]')) return;
+    if (el.disabled || el.readOnly || typeof el.showPicker !== 'function') return;
+    try { el.showPicker(); } catch (err) { /* browser menolak: biarkan perilaku bawaan */ }
+});
+
+/* ==========================================================
+   SABTU & MINGGU TERKUNCI pada form laporan harian.
+   Server (simpan_laporan.php) tetap menjadi penentu akhir.
+   ========================================================== */
+(function () {
+    var PESAN = 'Sabtu dan Minggu terkunci. Pilih hari Senin sampai Jumat.';
+
+    function keTanggal(v) {
+        var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || '');
+        return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
+    }
+    function keTeks(d) {
+        return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+    }
+    var PESAN_BULAN = 'Bulan ini terkunci karena belum ada Rencana Aksi.';
+
+    /* Mengembalikan alasan terkunci, atau '' bila tanggal boleh diisi. */
+    function terkunci(kolom) {
+        var d = keTanggal(kolom.value);
+        if (!d) return '';
+        var daftar = kolom.form.getAttribute('data-bulan-aktif');
+        if (daftar !== null && daftar.split(',').indexOf(kolom.value.slice(0, 7)) === -1) return PESAN_BULAN;
+        if ((d.getDay() === 0 || d.getDay() === 6) && kolom.value !== kolom.getAttribute('data-asal')) return PESAN;
+        return '';
+    }
+    function kolomTanggal(form) {
+        return form && /simpan_laporan\.php/.test(form.getAttribute('action') || '')
+            ? form.querySelector('input[type="date"][name="tanggal"]') : null;
+    }
+    function periksa(kolom) {
+        var alasan = terkunci(kolom);
+        var kunci = alasan !== '';
+        var wadah = kolom.closest('.md-field') || kolom.parentNode;
+        var info = wadah.querySelector('[data-info-libur]');
+        if (!info) {
+            info = document.createElement('div');
+            info.setAttribute('data-info-libur', '');
+            info.className = 'md-hint md-hint--danger';
+            info.setAttribute('role', 'alert');
+            wadah.appendChild(info);
+        }
+        info.textContent = alasan + ' ';
+        if (alasan === PESAN_BULAN) {
+            var tautan = document.createElement('a');
+            tautan.href = 'rhk.php';
+            tautan.textContent = 'Atur Rencana Aksi';
+            info.appendChild(tautan);
+        }
+        info.style.display = kunci ? '' : 'none';
+        var tombol = kolom.form.querySelector('[type="submit"]');
+        if (tombol) tombol.disabled = kunci;
+        kolom.setCustomValidity(alasan);
+        return kunci;
+    }
+
+    ['input', 'change'].forEach(function (jenis) {
+        document.addEventListener(jenis, function (e) {
+            if (e.target && e.target.form && e.target === kolomTanggal(e.target.form)) periksa(e.target);
+        });
+    });
+    document.addEventListener('submit', function (e) {
+        var kolom = kolomTanggal(e.target);
+        if (kolom && periksa(kolom)) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            window.alert(terkunci(kolom));
+        }
+    }, true);
+    /* Saat pop-up Tambah dibuka pada akhir pekan, tanggal dimundurkan ke hari Jumat. */
+    document.addEventListener('shown.bs.modal', function (e) {
+        var kolom = kolomTanggal(e.target.querySelector('form'));
+        if (!kolom || e.target.getAttribute('data-mode') === 'edit') return;
+        var d = keTanggal(kolom.value);
+        if (d && (d.getDay() === 0 || d.getDay() === 6)) {
+            d.setDate(d.getDate() - (d.getDay() === 6 ? 1 : 2));
+            kolom.value = keTeks(d);
+            kolom.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        periksa(kolom);
+    });
+})();
+
+/* Sidebar ringkas: keterangan saat kursor di ikon, dan ikon Setting melebarkan sidebar. */
+(function () {
+    var sidebar = document.getElementById('sidebarNav');
+    var tombol = document.getElementById('sidebarHideBtn');
+    if (!sidebar) return;
+    sidebar.querySelectorAll('.sidebar-menu .nav-link').forEach(function (a) {
+        var teks = a.querySelector('span');
+        if (teks && !a.title) a.title = teks.textContent.trim();
+    });
+    var grup = sidebar.querySelector('.nav-group > summary');
+    if (grup) {
+        grup.addEventListener('click', function (e) {
+            if (window.innerWidth < 992 || !document.body.classList.contains('sidebar-hidden') || !tombol) return;
+            e.preventDefault();
+            tombol.click();
+            grup.parentNode.open = true;
+        });
+    }
 })();

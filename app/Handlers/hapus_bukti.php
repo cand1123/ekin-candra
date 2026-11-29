@@ -21,5 +21,12 @@ if ($bukti) {
     $stmt->close();
 }
 
+if (isset($_GET['ajax']) && $_GET['ajax'] === '1') {
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    echo json_encode(['ok' => (bool)$bukti]);
+    exit;
+}
+
 header('Location: edit_laporan.php?id=' . $laporan_id . '&hapus_bukti=sukses');
 exit;

@@ -41,6 +41,7 @@ $_mobileTitles = [
     'edit_laporan.php' => 'Edit Laporan',
     'rhk.php' => 'Rencana Aksi',
     'pengaturan.php' => 'Setting RHK',
+    'pengaturan_drive.php' => 'Setting Drive',
     'profil.php' => 'Profil',
 ];
 $_mobileTitle = $_mobileTitles[$currPage] ?? 'Laporan ASN';
@@ -50,7 +51,7 @@ $_mobileTitle = $_mobileTitles[$currPage] ?? 'Laporan ASN';
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="theme-color" content="#14261c">
+    <meta name="theme-color" content="#C4E2F5">
     <title><?= $pageTitle ?? 'Sistem Laporan ASN' ?></title>
     <link rel="icon" type="image/png" href="<?= asn_asset_href('assets/images/favicon-64.png') ?>">
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -66,6 +67,7 @@ $_mobileTitle = $_mobileTitles[$currPage] ?? 'Laporan ASN';
     <link href="<?= asn_asset_href('assets/css/pdf-preview.css') ?>" rel="stylesheet">
     <?php endif; ?>
     <link href="<?= asn_asset_href('assets/css/mobile.css') ?>" rel="stylesheet">
+    <link href="<?= asn_asset_href('assets/css/halaman.css') ?>" rel="stylesheet">
 </head>
 <body class="<?= htmlspecialchars($bodyClass ?? '', ENT_QUOTES, 'UTF-8') ?>">
 <script>
@@ -83,8 +85,11 @@ $_mobileTitle = $_mobileTitles[$currPage] ?? 'Laporan ASN';
     <!-- Sidebar -->
     <aside class="sidebar" id="sidebarNav" aria-label="Sidebar Navigasi">
         <div class="sidebar__brand">
-            <div class="sidebar__brand-title">Sistem Laporan ASN</div>
-            <div class="sidebar__brand-sub">Pelaporan Kinerja Harian</div>
+            <span class="sidebar__logo" aria-hidden="true"><i class="bi bi-mortarboard-fill"></i></span>
+            <span>
+                <span class="sidebar__brand-title">Sistem Laporan ASN</span>
+                <span class="sidebar__brand-sub">Pelaporan Kinerja Harian</span>
+            </span>
         </div>
         <div class="sidebar-section-label">Menu Utama</div>
         <ul class="sidebar-menu">
@@ -119,18 +124,40 @@ $_mobileTitle = $_mobileTitles[$currPage] ?? 'Laporan ASN';
                 </a>
             </li>
             <li>
-                <a href="pengaturan.php" class="nav-link <?= $_activePage('pengaturan.php') ?>">
-                    <i class="bi bi-gear"></i>
-                    <span>Setting RHK</span>
-                </a>
-            </li>
-            <li>
-                <a href="logout.php" class="nav-link" onclick="return confirm('Apakah Anda yakin ingin keluar?');">
-                    <i class="bi bi-box-arrow-right"></i>
-                    <span>Keluar</span>
-                </a>
+                <?php $_grupSetting = $_activePage(['pengaturan.php', 'pengaturan_drive.php']) === 'active'; ?>
+                <details class="nav-group<?= $_grupSetting ? ' is-current' : '' ?>"<?= $_grupSetting ? ' open' : '' ?>>
+                    <summary class="nav-link">
+                        <i class="bi bi-gear"></i>
+                        <span>Setting</span>
+                        <span class="nav-group__panah" aria-hidden="true"></span>
+                    </summary>
+                    <ul class="nav-group__menu">
+                        <li>
+                            <a href="pengaturan.php" class="nav-link <?= $_activePage('pengaturan.php') ?>">
+                                <span>Setting RHK</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="pengaturan_drive.php" class="nav-link <?= $_activePage('pengaturan_drive.php') ?>">
+                                <span>Setting Drive</span>
+                            </a>
+                        </li>
+                    </ul>
+                </details>
             </li>
         </ul>
+        <div class="sidebar__user">
+            <a href="profil.php" class="sidebar__user-info<?= $_activePage('profil.php') === 'active' ? ' is-active' : '' ?>" title="Profil Saya">
+                <span class="sidebar__user-avatar" aria-hidden="true"><?= $_inisialUser ?></span>
+                <span class="sidebar__user-teks">
+                    <strong><?= $_namaUser ?></strong>
+                    <small><?= $_jabatan ?></small>
+                </span>
+            </a>
+            <a href="logout.php" class="sidebar__keluar" title="Keluar" aria-label="Keluar" onclick="return confirm('Apakah Anda yakin ingin keluar?');">
+                <i class="bi bi-box-arrow-right"></i>
+            </a>
+        </div>
     </aside>
 
     <div id="sidebarBackdrop"></div>

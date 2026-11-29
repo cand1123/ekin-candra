@@ -239,7 +239,7 @@
         font-size: var(--fs-sm);
         font-weight: 600;
         cursor: pointer;
-        box-shadow: 0 2px 12px rgba(29, 107, 69, 0.28);
+        box-shadow: 0 2px 12px rgba(31, 106, 153, 0.28);
         appearance: none;
         outline: none;
     }

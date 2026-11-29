@@ -325,6 +325,41 @@ function ra_options_for_period($mysqli, $uid, $bulan, $tahun, $includeRaId = 0)
     return $items;
 }
 
+/**
+ * Bulan yang boleh diisi laporan: bulan yang sudah punya Rencana Aksi (menu Rencana Aksi).
+ * Syaratnya sama dengan pilihan di formulir. Hasil: ['2026-10' => true, ...].
+ */
+function ra_bulan_aktif($mysqli, $uid)
+{
+    static $simpanan = [];
+    if (isset($simpanan[(int)$uid])) {
+        return $simpanan[(int)$uid];
+    }
+    $out = [];
+    $stmt = $mysqli->prepare('SELECT DISTINCT ra.bulan, ra.tahun
+                              FROM rencana_aksi ra
+                              INNER JOIN rencana_hasil_kerja r ON r.id = ra.rhk_id
+                              WHERE r.user_id = ?
+                                AND NULLIF(TRIM(ra.indikator), \'\') IS NOT NULL
+                                AND (r.bulan = ra.bulan OR r.bulan = 0)
+                                AND r.tahun = ra.tahun
+                              ORDER BY ra.tahun, ra.bulan');
+    if (!$stmt) {
+        return $out;
+    }
+    $uid = (int)$uid;
+    $stmt->bind_param('i', $uid);
+    if ($stmt->execute()) {
+        $res = $stmt->get_result();
+        while ($row = $res->fetch_assoc()) {
+            $out[sprintf('%04d-%02d', (int)$row['tahun'], (int)$row['bulan'])] = true;
+        }
+        $simpanan[$uid] = $out;
+    }
+    $stmt->close();
+    return $out;
+}
+
 function ra_list_for_month($mysqli, $uid, $bulan, $tahun)
 {
     $items = [];

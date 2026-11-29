@@ -3,6 +3,7 @@ require_once dirname(__DIR__) . '/helpers/session.php';
 require_login();
 require_once dirname(__DIR__, 2) . '/app/Config/database.php';
 require_once dirname(__DIR__) . '/helpers/rencana_aksi.php';
+require_once dirname(__DIR__) . '/helpers/report_images.php';
 ra_ensure_schema($mysqli);
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -71,6 +72,18 @@ if (preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)$tanggal)) {
     }
 }
 
+/* Bulan tanpa Rencana Aksi terkunci. */
+$dtBulan = DateTime::createFromFormat('!Y-m-d', (string)$tanggal);
+if ($dtBulan && !isset(ra_bulan_aktif($mysqli, $uid)[$dtBulan->format('Y-m')])) {
+    $pesanBulan = 'Bulan tersebut terkunci karena belum ada Rencana Aksi. Atur dulu di menu Rencana Aksi.';
+    if ($aksi === 'edit' && $laporan_id > 0) {
+        header('Location: edit_laporan.php?' . http_build_query(['id' => $laporan_id, 'error' => 2, 'msg' => $pesanBulan]));
+    } else {
+        header('Location: laporan_harian.php?' . http_build_query(['error' => 2, 'msg' => $pesanBulan, 'tanggal' => $dtBulan->format('Y-m-d')]));
+    }
+    exit;
+}
+
 if (empty($tanggal) || $rhk_id <= 0 || $rencana_aksi_id <= 0 || empty($uraian)) {
     if ($aksi === 'edit' && $laporan_id > 0) {
         header('Location: edit_laporan.php?id=' . $laporan_id . '&error=1');
@@ -78,6 +91,32 @@ if (empty($tanggal) || $rhk_id <= 0 || $rencana_aksi_id <= 0 || empty($uraian)) 
         header('Location: laporan_harian.php?tambah=1&error=1');
     }
     exit;
+}
+
+/*
+ * Sabtu & Minggu terkunci: tidak boleh menambah laporan atau memindahkan tanggal ke akhir pekan.
+ * Laporan lama yang sudah bertanggal akhir pekan masih bisa diperbaiki tanpa mengubah tanggalnya.
+ */
+$dtKunci = DateTime::createFromFormat('!Y-m-d', (string)$tanggal);
+if ($dtKunci && (int)$dtKunci->format('N') >= 6) {
+    $tanggalLama = '';
+    if ($aksi === 'edit' && $laporan_id > 0) {
+        $stmtLama = $mysqli->prepare('SELECT tanggal FROM laporan_harian WHERE id = ? AND user_id = ? LIMIT 1');
+        $stmtLama->bind_param('ii', $laporan_id, $uid);
+        $stmtLama->execute();
+        $rowLama = $stmtLama->get_result()->fetch_assoc();
+        $stmtLama->close();
+        $tanggalLama = (string)($rowLama['tanggal'] ?? '');
+    }
+    if ($tanggalLama !== $dtKunci->format('Y-m-d')) {
+        $pesanKunci = 'Hari Sabtu dan Minggu terkunci. Laporan tidak dapat diinput pada tanggal tersebut.';
+        if ($aksi === 'edit' && $laporan_id > 0) {
+            header('Location: edit_laporan.php?' . http_build_query(['id' => $laporan_id, 'error' => 2, 'msg' => $pesanKunci]));
+        } else {
+            header('Location: laporan_harian.php?' . http_build_query(['error' => 2, 'msg' => $pesanKunci, 'tanggal' => $dtKunci->format('Y-m-d')]));
+        }
+        exit;
+    }
 }
 
 function build_redirect($aksi, $laporan_id, $statusParams) {
@@ -254,6 +293,7 @@ try {
             // 2. Menggunakan opsi upsert: true
             // 3. Sertakan contentType secara eksplisit (default ke 'image/jpeg')
             $contentType = !empty($detected) ? $detected : 'image/jpeg';
+            $isiFoto = (string)@file_get_contents($tmp); // dibaca sebelum berkas dipindahkan
             $pathRel = asn_store_upload($tmp, 'uploads/bukti/' . $namaBaru, $contentType);
 
             // 4. Tambahkan error handling yang jelas: jika terjadi error dari Supabase Storage, batalkan proses simpan data laporan
@@ -269,6 +309,8 @@ try {
             }
 
             $uploadedPaths[] = $pathRel;
+            asn_report_warm_bytes($pathRel, $isiFoto);
+            unset($isiFoto);
 
             if ($BK_HAS_USER_ID && $BK_HAS_META) {
                 $stmtI = $mysqli->prepare('INSERT INTO bukti_kegiatan (laporan_id, user_id, nama_file, path_file, mime_type, ukuran_file) VALUES (?,?,?,?,?,?)');

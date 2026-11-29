@@ -8,7 +8,7 @@ body.pdf-preview-mode {
     --pdf-border: #e2e8f0;
     --pdf-text: #17243b;
     --pdf-muted: #64748b;
-    --pdf-primary: #1d6b45;
+    --pdf-primary: #1f6a99;
 
     /*
      * Tinggi area di atas main-content.
@@ -27,8 +27,8 @@ body.pdf-preview-mode .main-content {
     display: flex;
     flex-direction: column;
 
-    height: calc(100vh - var(--pdf-top-offset));
-    height: calc(100dvh - var(--pdf-top-offset));
+    height: 100vh; /* bilah atas sudah berada di dalam .main-content */
+    height: 100dvh;
     min-height: 0;
     min-width: 0;
 
@@ -122,10 +122,10 @@ body.pdf-preview-mode .dash-floating-pill {
     width: 44px;
     height: 44px;
 
-    border: 1px solid #cfe6d8;
+    border: 1px solid #c4e2f5;
     border-radius: 14px;
 
-    background: #e7f4ec;
+    background: #e3f2fc;
     color: var(--pdf-primary);
     font-size: 20px;
 }
@@ -241,7 +241,7 @@ body.pdf-preview-mode .dash-floating-pill {
 
     background: var(--pdf-primary);
     color: #fff;
-    box-shadow: 0 6px 14px -9px rgba(29, 107, 69, 0.45);
+    box-shadow: 0 6px 14px -9px rgba(31, 106, 153, 0.45);
 }
 
 .pdf-preview-btn:focus-visible,
@@ -710,8 +710,8 @@ body.pdf-preview-mode .dash-floating-pill {
     }
 
     .pdf-preview-btn--primary:not(:disabled):not([aria-disabled="true"]):hover {
-        border-color: #165536;
-        background: #165536;
+        border-color: #175377;
+        background: #175377;
         color: #fff;
     }
 
@@ -779,4 +779,47 @@ body.pdf-preview-mode .dash-floating-pill {
         border: 1px solid #ccc !important;
         color: #222 !important;
     }
+}
+/* ================= KIRIM KE GOOGLE DRIVE ================= */
+
+.pdf-preview-btn--drive {
+    gap: 8px;
+    padding-inline: 12px;
+    border: 1px solid var(--pdf-border);
+    background: #fff;
+    color: var(--pdf-primary);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.pdf-preview-btn--drive:disabled { opacity: 0.6; cursor: progress; }
+
+.pdf-preview-drive {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 20px;
+    border-bottom: 1px solid var(--pdf-border);
+    font-size: 13px;
+}
+
+.pdf-preview-drive span { flex: 1 1 auto; min-width: 0; }
+.pdf-preview-drive a { font-weight: 700; white-space: nowrap; color: inherit; text-decoration: underline; }
+.pdf-preview-drive button { border: 0; background: none; color: inherit; font-size: 18px; line-height: 1; cursor: pointer; }
+.pdf-preview-drive .pdf-preview-drive__salin { flex: 0 0 auto; padding: 6px 12px; border: 1px solid currentColor; border-radius: 6px; background: #fff; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.pdf-preview-drive--info { background: #e3f2fc; color: #12425f; }
+.pdf-preview-drive--ok { background: #edf8f2; color: #1b6b48; }
+.pdf-preview-drive--error { background: #fff0f2; color: #9e3440; }
+
+@media (max-width: 575.98px) {
+    .pdf-preview-btn--drive span { display: none; }
+    .pdf-preview-drive { flex-wrap: wrap; padding: 8px 12px; font-size: 12px; }
+    .pdf-preview-drive span { flex-basis: calc(100% - 40px); }
+    .pdf-preview-drive > button:last-child { margin-left: auto; }
+}
+
+/* Tombol Salin Link berada di bilah alat; di layar sempit tombol turun baris agar semuanya terlihat. */
+@media (max-width: 991.98px) {
+    .pdf-preview-toolbar__actions { flex-wrap: wrap; overflow: visible; }
 }

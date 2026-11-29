@@ -1,4 +1,4 @@
-ak<?php
+<?php
 $pageTitle = 'Dashboard - Sistem Laporan ASN';
 require_once __DIR__ . '/../Views/layouts/header.php';
 
@@ -430,7 +430,8 @@ $hasRHK = count($opsiRencanaAksi) > 0;
 <div class="modal fade md-modal" id="tambahLaporanModal" tabindex="-1" aria-labelledby="tambahLaporanModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable md-modal__dialog md-modal__dialog--lg">
         <div class="modal-content">
-            <form action="simpan_laporan.php" method="POST" enctype="multipart/form-data" id="formTambahLaporan" data-guard-submit>
+            <form action="simpan_laporan.php" method="POST" enctype="multipart/form-data" id="formTambahLaporan" data-guard-submit
+                  <?php if (function_exists('ra_bulan_aktif')): ?>data-bulan-aktif="<?= implode(',', array_keys(ra_bulan_aktif($mysqli, current_user_id()))) ?>"<?php endif; ?>>
                 <input type="hidden" name="MAX_FILE_SIZE" value="5242880">
                 <input type="hidden" name="aksi" value="tambah">
                 <div class="modal-header">

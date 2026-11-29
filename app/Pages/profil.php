@@ -360,6 +360,8 @@ $totalSemuaData = $totalLaporan + $totalBukti + $totalRHK + $totalAksi + $totalC
     </div>
 </div>
 
+<?php require __DIR__ . '/../Views/partial/google_account.php'; ?>
+
 <div class="md-card md-mt-4">
     <div class="md-card__accent md-card__accent--danger"></div>
     <div class="md-card__header">
