@@ -360,6 +360,26 @@ $totalSemuaData = $totalLaporan + $totalBukti + $totalRHK + $totalAksi + $totalC
     </div>
 </div>
 
+<div class="md-card md-mt-4">
+    <div class="md-card__accent"></div>
+    <div class="md-card__header">
+        <div>
+            <h5 class="md-card__title"><i class="bi bi-puzzle me-2"></i>Ekstensi Kinerjaku</h5>
+        </div>
+    </div>
+    <div class="md-card__body">
+        <p class="md-mb-3">Ekstensi Chrome untuk memindahkan laporan harian ke form Kinerja Harian BKN, satu per satu. Pasang dengan cara berikut:</p>
+        <ol class="md-mb-3">
+            <li>Unduh berkas zip dan ekstrak ke folder tetap, misalnya <code>Documents\Kinerjaku</code>.</li>
+            <li>Buka <code>chrome://extensions</code>, nyalakan <strong>Mode pengembang</strong>.</li>
+            <li>Klik <strong>Muat yang belum dibungkus</strong>, lalu pilih folder hasil ekstraksi.</li>
+        </ol>
+        <a class="md-btn md-btn--primary" href="downloads/Kinerjaku-0.5.6.zip" download>
+            <i class="bi bi-download"></i> Unduh Kinerjaku (v0.5.6)
+        </a>
+    </div>
+</div>
+
 <?php require __DIR__ . '/../Views/partial/google_account.php'; ?>
 
 <div class="md-card md-mt-4">

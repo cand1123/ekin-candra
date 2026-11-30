@@ -1,5 +1,5 @@
 <?php
-/* Laporan harian (satu minggu atau satu bulan) beserta status BKN, dalam JSON untuk ekstensi Bridge E-Kin. */
+/* Laporan harian (satu minggu atau satu bulan) beserta status BKN, dalam JSON untuk ekstensi Kinerjaku. */
 require_once dirname(__DIR__) . '/helpers/session.php';
 require_once dirname(__DIR__, 2) . '/app/Config/database.php';
 require_once dirname(__DIR__) . '/helpers/rencana_aksi.php';

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Bridge E-Kin ke E-Kinerja BKN",
-  "version": "0.5.4",
-  "description": "Memindahkan laporan harian dari E-Kin ke form Kinerja Harian E-Kinerja BKN, satu per satu.",
+  "name": "Kinerjaku",
+  "version": "0.5.6",
+  "description": "Memindahkan laporan harian ke form Kinerja Harian, satu per satu.",
   "permissions": ["storage", "activeTab", "scripting"],
   "host_permissions": [
     "https://ekin-candra.vercel.app/*",
@@ -13,7 +13,7 @@
     "service_worker": "background.js"
   },
   "action": {
-    "default_title": "Bridge E-Kin",
+    "default_title": "Kinerjaku",
     "default_popup": "popup.html"
   },
   "content_scripts": [

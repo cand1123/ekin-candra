@@ -1,5 +1,5 @@
 // Samakan dengan "version" di manifest.json setiap kali ekstensi diubah.
-const VERSI = "0.5.4";
+const VERSI = "0.5.6";
 const BATAS_TUNGGU = 3 * 60 * 1000;
 const EKIN_SOURCES =["https://ekin-candra.vercel.app/", "http://localhost/", "http://localhost:"];
 const BKN_ORIGIN = "https://kinerja.bkn.go.id/";
@@ -20,6 +20,7 @@ const btnLihat = document.getElementById("btnLihat");
 const btnKembali = document.getElementById("btnKembali");
 const dialogInfo = document.getElementById("dialogInfo");
 const infoText = document.getElementById("isiInfo");
+const judulInfo = document.getElementById("judulInfo");
 let halaman = 1; // halaman popup yang sedang dibuka; diingat sampai popup dibuka lagi
 const headingStep2 = document.getElementById("judulStep2");
 
@@ -132,8 +133,9 @@ async function renderQueue() {
 }
 
 // textContent dipakai agar isi ringkasan tidak dibaca sebagai HTML.
-function popUp(text, color = COLOR.info) {
+function popUp(text, color = COLOR.info, title = "Ringkasan data") {
   show("");
+  judulInfo.textContent = title;
   infoText.textContent = text;
   infoText.style.color = color;
   if (!dialogInfo.open) dialogInfo.showModal();
@@ -195,11 +197,12 @@ function handleResponse(res) {
       show(res.message, COLOR.warn);
       break;
     case "REJECTED_NO_DRIVE":
-      show([
+      // Pop-up agar penolakan tidak terlewat.
+      popUp([
         res.message,
         `Item: ${res.tanggal}, ${res.jamMulai} — ${res.kegiatanHarian || "-"}`,
         "Kirim laporannya ke Google Drive di E-Kin, lalu ambil data ulang."
-      ].join("\n"), COLOR.error);
+      ].join("\n"), COLOR.error, "Pengiriman ditolak");
       break;
     case "EMPTY": {
       if (!res.total) {

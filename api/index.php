@@ -34,6 +34,7 @@ if ($publicRoot && $relative !== '' && !in_array($ext, $blocked, true)) {
             'json' => 'application/json; charset=utf-8',
             'txt' => 'text/plain; charset=utf-8',
             'pdf' => 'application/pdf',
+            'zip' => 'application/zip',
         ];
         if (isset($types[$ext])) {
             header('Content-Type: ' . $types[$ext]);

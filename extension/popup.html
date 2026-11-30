@@ -2,38 +2,138 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <title>Bridge E-Kin</title>
+  <title>Kinerjaku</title>
   <style>
-    body { width: 340px; margin: 0; padding: 14px; font: 13px/1.45 "Segoe UI", sans-serif; color: #1f2933; background: #fff; }
-    h1 { margin: 0 0 10px; font-size: 15px; }
-    h2 { margin: 0 0 8px; font-size: 13px; }
-    button { width: 100%; margin-bottom: 6px; padding: 8px; border: 1px solid #323f4b; border-radius: 4px; background: #323f4b; color: #fff; font: inherit; cursor: pointer; }
-    button.secondary, button.kecil { background: #fff; color: #323f4b; }
-    button.kecil { width: auto; margin: 0; padding: 3px 8px; font-size: 12px; }
-    button:disabled { opacity: .55; cursor: default; }
-    #status:empty { display: none; }
-    #status { margin: 0 0 10px; white-space: pre-line; overflow-wrap: anywhere; }
-    #ringkasan { margin: 0 0 6px; color: #52606d; }
-    dialog { width: 280px; padding: 14px; border: 1px solid #323f4b; border-radius: 4px; color: inherit; }
-    dialog::backdrop { background: rgba(31, 41, 51, .55); }
-    #isiInfo { margin: 0 0 12px; white-space: pre-line; overflow-wrap: anywhere; }
+    /* Warna disamakan dengan token di public/assets/css/style.css */
+    :root {
+      --ink: #14293a;          /* --text */
+      --body: #33495b;         /* --text-body */
+      --muted: #5c7385;        /* --text-muted */
+      --light: #8199ab;        /* --text-light */
+      --line: #d6e5f0;         /* --border */
+      --line-soft: #e8f1f8;    /* --border-light */
+      --soft: #f2f7fb;         /* --bg */
+      --accent: #1f6a99;       /* --primary */
+      --accent-hover: #175377; /* --primary-hover */
+      --accent-soft: #e3f2fc;  /* --primary-light */
+      --accent-tint: #f2f9fe;  /* --primary-50 */
+      --warn: #95651b;         /* --warning */
+      --warn-soft: #fff7e8;    /* --warning-light */
+      --error: #b5414c;        /* --danger */
+      --error-soft: #fff0f2;   /* --danger-light */
+      --ok: #247653;           /* --success */
+      --ok-soft: #edf8f2;      /* --success-light */
+      --info: #1f6a99;         /* --info */
+      --info-soft: #e3f2fc;    /* --info-light */
+    }
+    * { box-sizing: border-box; }
+    body {
+      width: 360px; margin: 0; padding: 16px;
+      font: 13px/1.5 system-ui, "Segoe UI", sans-serif;
+      color: var(--ink); background: var(--soft);
+    }
+    h1 { margin: 0 0 12px; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
+    h2 {
+      margin: 0 0 10px; font-size: 11px; font-weight: 700;
+      letter-spacing: .06em; text-transform: uppercase; color: var(--muted);
+    }
+
+    /* Tombol */
+    button {
+      display: block; width: 100%; margin: 0 0 8px; padding: 9px 12px;
+      border: 1px solid var(--accent); border-radius: 8px;
+      background: var(--accent); color: #fff;
+      font: inherit; font-weight: 600; cursor: pointer;
+      transition: background .15s, border-color .15s;
+    }
+    button:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+    button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    button.secondary { background: #fff; color: var(--accent); border-color: var(--line); }
+    button.secondary:hover { background: var(--soft); border-color: var(--line); }
+    button.kecil {
+      display: inline-block; width: auto; margin: 0; padding: 4px 10px;
+      border-radius: 6px; font-size: 12px; font-weight: 600;
+    }
+    button:disabled { opacity: .5; cursor: default; }
+    button:disabled:hover { background: var(--accent); border-color: var(--accent); }
+    button.secondary:disabled:hover { background: #fff; border-color: var(--line); }
     dialog button { margin: 0; }
-    .filter { display: block; margin: 0 0 6px; }
-    ol { max-height: 300px; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
-    li { padding: 7px 6px; border-top: 1px solid #e4e7eb; overflow-wrap: anywhere; }
-    li.next { background: #f0f2f5; }
-    li.done { color: #7b8794; }
-    li strong { display: block; }
-    .label { margin-top: 3px; font-size: 12px; font-weight: 600; }
-    .label.belum { color: #8a5a00; }
-    .label.terisi { color: #1d4f91; }
-    .label.sudah { color: #1b6e35; }
-    .label.ditolak { color: #a8201a; }
-    .aksi { display: flex; gap: 6px; margin-top: 5px; }
+
+    /* Pesan status: kotak kecil dengan garis warna mengikuti jenis pesan (warna diatur popup.js) */
+    #status:empty { display: none; }
+    #status {
+      margin: 0 0 12px; padding: 9px 12px; border-radius: 8px;
+      background: #fff; border-left: 3px solid currentColor;
+      white-space: pre-line; overflow-wrap: anywhere; font-weight: 500;
+    }
+
+    /* Pilihan dengan kotak centang */
+    .filter {
+      display: flex; align-items: center; gap: 8px;
+      margin: 4px 0 10px; color: var(--muted); cursor: pointer; user-select: none;
+    }
+    .filter input { margin: 0; width: 15px; height: 15px; accent-color: var(--accent); }
+
+    /* Halaman 1 */
+    #login {
+      margin: 0 0 12px; padding: 10px; border-radius: 8px;
+      background: var(--warn-soft); border: 1px solid var(--warn-soft);
+    }
+    #login button { margin-bottom: 6px; }
+    #login button:last-child { margin-bottom: 0; }
+    #step1 section, #step1 > div { margin-bottom: 14px; }
+    #step1 hr, #step2 hr { border: 0; border-top: 1px solid var(--line); margin: 14px 0; }
+
+    /* Halaman 2 */
+    #btnKembali {
+      width: auto; margin: 0 0 12px; padding: 5px 10px;
+      font-size: 12px; font-weight: 600;
+    }
+    #ringkasan {
+      margin: 0 0 10px; padding: 8px 10px; border-radius: 8px;
+      background: var(--soft); color: var(--muted); font-weight: 500;
+    }
+    #ringkasan:empty { display: none; }
+
+    ol {
+      max-height: 340px; overflow-y: auto; margin: 0; padding: 2px 4px 2px 0;
+      list-style: none; display: flex; flex-direction: column; gap: 8px;
+    }
+    li {
+      padding: 10px 12px; border: 1px solid var(--line); border-left: 3px solid var(--line);
+      border-radius: 8px; background: #fff; overflow-wrap: anywhere;
+    }
+    li strong { display: block; margin-bottom: 2px; font-size: 13px; font-weight: 700; }
+    li > div:not(.label):not(.aksi) { color: var(--muted); }
+    li.next { border-color: var(--accent); border-left-color: var(--accent); background: var(--accent-tint); }
+    li.done { opacity: .6; border-left-color: var(--ok); }
+    li.done strong { text-decoration: line-through; }
+
+    .label {
+      display: inline-block; margin-top: 6px; padding: 2px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 700;
+    }
+    .label.belum { background: var(--warn-soft); color: var(--warn); }
+    .label.terisi { background: var(--info-soft); color: var(--info); }
+    .label.sudah { background: var(--ok-soft); color: var(--ok); }
+    .label.ditolak { background: var(--error-soft); color: var(--error); }
+    .aksi { display: flex; gap: 6px; margin-top: 8px; }
+    .aksi button { flex: 1 1 0; text-align: center; }
+
+    /* Ringkasan yang muncul saat masuk ke Halaman 2 */
+    dialog {
+      width: 300px; padding: 18px; border: 1px solid var(--line); border-radius: 12px;
+      color: var(--ink); box-shadow: 0 12px 32px rgba(20, 41, 58, .16);
+    }
+    dialog::backdrop { background: rgba(20, 41, 58, .4); }
+    dialog h2 { color: var(--ink); font-size: 14px; letter-spacing: 0; text-transform: none; }
+    #isiInfo { margin: 0 0 14px; white-space: pre-line; overflow-wrap: anywhere; font-weight: 500; }
+    dialog form { margin: 0; }
+    dialog button { width: 100%; }
   </style>
 </head>
 <body>
-  <h1>Bridge E-Kin</h1>
+  <h1>Kinerjaku</h1>
   <!-- Muncul hanya saat posisi logout. -->
   <div id="login" hidden>
     <button id="btnLogin" type="button">Silakan login (localhost)</button>
@@ -48,10 +148,11 @@
     <h2 id="judulStep1">Step 1 · Ambil dan isi data</h2>
     <button id="btnScrape" type="button">Ambil data dari E-Kin</button><!-- di tab BKN: mengikuti daftar hari belum diisi -->
     <button id="btnFill" type="button">Isi data berikutnya ke BKN</button>
-    <button id="btnReset" type="button" class="secondary">Reset antrean</button>
-    <button id="btnForm" type="button" class="secondary">Salin struktur form BKN</button>
-    <label class="filter"><input type="checkbox" id="otomatis" checked> Tarik data otomatis saat halaman BKN dibuka</label>
     <button id="btnLihat" type="button" class="secondary" hidden>Lihat laporan belum disubmit →</button>
+    <hr>
+    <button id="btnForm" type="button" class="secondary">Salin struktur form BKN</button>
+    <button id="btnReset" type="button" class="secondary">Reset antrean</button>
+    <label class="filter"><input type="checkbox" id="otomatis" checked> Tarik data otomatis saat halaman BKN dibuka</label>
   </section>
 
   <!-- Halaman 2: terbuka setelah data berhasil diambil. -->
