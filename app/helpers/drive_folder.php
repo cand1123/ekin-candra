@@ -94,6 +94,35 @@ function asn_drive_kiriman($mysqli, $uid, $kunci)
     return $row ?: null;
 }
 
+/**
+ * Tautan Drive tiap laporan harian dengan satu query: [laporan_id => tautan].
+ * Kiriman per laporan didahulukan, lalu kiriman per tanggal. $laporan berisi baris dengan 'id' dan 'tanggal'.
+ */
+function asn_drive_tautan_harian($mysqli, $uid, array $laporan)
+{
+    $kiriman = [];
+    $stmt = $laporan ? $mysqli->prepare('SELECT kunci, tautan FROM drive_kiriman WHERE user_id = ?') : false;
+    if ($stmt) {
+        $uid = (int)$uid;
+        $stmt->bind_param('i', $uid);
+        if ($stmt->execute()) {
+            $res = $stmt->get_result();
+            while ($row = $res->fetch_assoc()) {
+                $kiriman[(string)$row['kunci']] = (string)$row['tautan'];
+            }
+        }
+        $stmt->close();
+    }
+    $out = [];
+    foreach ($laporan as $row) {
+        $id = (int)$row['id'];
+        $perLaporan = asn_drive_kunci('cetak_laporan_harian.php?id=' . $id);
+        $perTanggal = asn_drive_kunci('cetak_laporan_harian.php?tanggal=' . $row['tanggal']);
+        $out[$id] = $kiriman[$perLaporan] ?? $kiriman[$perTanggal] ?? '';
+    }
+    return $out;
+}
+
 /** [bulan => ['id' => ..., 'name' => ...]]. Kosong bila tabel belum ada. */
 function asn_drive_folders($mysqli, $uid, $jenis, $tahun)
 {

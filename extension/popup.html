@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Bridge E-Kin</title>
+  <style>
+    body { width: 340px; margin: 0; padding: 14px; font: 13px/1.45 "Segoe UI", sans-serif; color: #1f2933; background: #fff; }
+    h1 { margin: 0 0 10px; font-size: 15px; }
+    h2 { margin: 0 0 8px; font-size: 13px; }
+    button { width: 100%; margin-bottom: 6px; padding: 8px; border: 1px solid #323f4b; border-radius: 4px; background: #323f4b; color: #fff; font: inherit; cursor: pointer; }
+    button.secondary, button.kecil { background: #fff; color: #323f4b; }
+    button.kecil { width: auto; margin: 0; padding: 3px 8px; font-size: 12px; }
+    button:disabled { opacity: .55; cursor: default; }
+    #status:empty { display: none; }
+    #status { margin: 0 0 10px; white-space: pre-line; overflow-wrap: anywhere; }
+    #ringkasan { margin: 0 0 6px; color: #52606d; }
+    dialog { width: 280px; padding: 14px; border: 1px solid #323f4b; border-radius: 4px; color: inherit; }
+    dialog::backdrop { background: rgba(31, 41, 51, .55); }
+    #isiInfo { margin: 0 0 12px; white-space: pre-line; overflow-wrap: anywhere; }
+    dialog button { margin: 0; }
+    .filter { display: block; margin: 0 0 6px; }
+    ol { max-height: 300px; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
+    li { padding: 7px 6px; border-top: 1px solid #e4e7eb; overflow-wrap: anywhere; }
+    li.next { background: #f0f2f5; }
+    li.done { color: #7b8794; }
+    li strong { display: block; }
+    .label { margin-top: 3px; font-size: 12px; font-weight: 600; }
+    .label.belum { color: #8a5a00; }
+    .label.terisi { color: #1d4f91; }
+    .label.sudah { color: #1b6e35; }
+    .label.ditolak { color: #a8201a; }
+    .aksi { display: flex; gap: 6px; margin-top: 5px; }
+  </style>
+</head>
+<body>
+  <h1>Bridge E-Kin</h1>
+  <!-- Muncul hanya saat posisi logout. -->
+  <div id="login" hidden>
+    <button id="btnLogin" type="button">Silakan login (localhost)</button>
+    <button id="btnLoginOnline" type="button" class="secondary" hidden>Login E-Kin online (sumber data halaman BKN)</button>
+  </div>
+
+  <!-- Pesan status tampil di kedua halaman. -->
+  <p id="status" role="status"></p>
+
+  <!-- Halaman 1 -->
+  <section id="step1" aria-labelledby="judulStep1">
+    <h2 id="judulStep1">Step 1 · Ambil dan isi data</h2>
+    <button id="btnScrape" type="button">Ambil data dari E-Kin</button><!-- di tab BKN: mengikuti daftar hari belum diisi -->
+    <button id="btnFill" type="button">Isi data berikutnya ke BKN</button>
+    <button id="btnReset" type="button" class="secondary">Reset antrean</button>
+    <button id="btnForm" type="button" class="secondary">Salin struktur form BKN</button>
+    <label class="filter"><input type="checkbox" id="otomatis" checked> Tarik data otomatis saat halaman BKN dibuka</label>
+    <button id="btnLihat" type="button" class="secondary" hidden>Lihat laporan belum disubmit →</button>
+  </section>
+
+  <!-- Halaman 2: terbuka setelah data berhasil diambil. -->
+  <section id="step2" aria-labelledby="judulStep2" hidden>
+    <button id="btnKembali" type="button" class="secondary">← Kembali ke Step 1</button>
+    <h2 id="judulStep2">Step 2 · Laporan Kegiatan yang Belum Disubmit</h2>
+    <p id="ringkasan"></p>
+    <label class="filter"><input type="checkbox" id="hanyaBelum" checked> Tampilkan yang belum disubmit saja</label>
+    <ol id="antrean"></ol>
+  </section>
+  <!-- Ringkasan yang muncul saat masuk ke Step 2. -->
+  <dialog id="dialogInfo" aria-labelledby="judulInfo">
+    <h2 id="judulInfo">Ringkasan data</h2>
+    <p id="isiInfo"></p>
+    <form method="dialog"><button id="btnOkInfo">OK</button></form>
+  </dialog>
+  <script src="shared.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

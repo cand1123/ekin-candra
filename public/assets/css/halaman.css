@@ -28,6 +28,7 @@
 .mg-hari__aksi { display: flex; flex-direction: column; gap: 4px; padding: 6px; border-top: 1px solid var(--border-light); }
 .mg-hari__aksi > * { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 32px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: #fff; font-size: var(--fs-xs); font-weight: 600; color: var(--primary); cursor: pointer; text-decoration: none; }
 .mg-hari__aksi > *:hover, .mg-kartu__aksi > *:hover { background: var(--primary-light); }
+.mg-hari__aksi > a { padding: 4px 6px; line-height: 1.3; text-align: center; } /* label panjang boleh dua baris */
 
 .mg-hari__aksi > .mg-kunci { border-style: dashed; border-color: #f0b8bf; background: #fff0f2; color: #9e3440; cursor: not-allowed; }
 .mg-hari__aksi > .mg-kunci:hover { background: #fff0f2; }
@@ -57,6 +58,17 @@
     .mg-hari__aksi > * { flex: 1 1 0; min-height: 40px; }
     .mg-kartu__aksi > * { height: 38px; }
 }
+
+/* Status submit E-Kinerja BKN. */
+.bkn-filter { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.bkn-filter button { min-height: 34px; padding: 4px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: #fff; font-size: var(--fs-xs); font-weight: 600; color: var(--primary); cursor: pointer; }
+.bkn-filter button[aria-pressed="true"] { border-color: var(--primary); background: var(--primary); color: #fff; }
+.bkn-label { display: block; margin-top: 5px; padding: 2px 6px; border: 1px solid #e3c47a; border-radius: var(--radius-sm); background: #fff6e0; font-size: var(--fs-2xs); font-weight: 700; text-align: center; color: #7a5200; }
+.bkn-label[hidden] { display: none; }
+.bkn-label--tolak { border-color: #f0b8bf; background: #fff0f2; color: #9e3440; }
+.mg-kartu[data-bkn="sudah"] { background: #f1f8f3; border-color: #a9d3b5; }
+.mg-kartu[data-bkn="sudah"] .bkn-label { border-color: #a9d3b5; background: #e2f2e7; color: #1b6e35; }
+.bkn-tombol { display: block; width: 100%; min-height: 30px; margin-top: 5px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: #fff; font-size: var(--fs-2xs); font-weight: 600; color: var(--primary); cursor: pointer; }
 
 /* ===== rekap_bulanan.php ===== */
 .rk-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-bottom: 16px; }

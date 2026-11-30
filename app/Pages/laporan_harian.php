@@ -249,7 +249,9 @@ $result = $stmt->get_result();
 $totalLaporan = 0;
 $totalKegiatan = 0;
 $totalDetikDurasi = 0;
+$daftarLaporan = [];
 while ($row = $result->fetch_assoc()) {
+    $daftarLaporan[] = $row;
     $totalLaporan++;
     $totalKegiatan += (int)$row['jumlah_kegiatan'];
     if (
@@ -266,6 +268,13 @@ while ($row = $result->fetch_assoc()) {
 $result->data_seek(0);
 
 $labelDurasi = laporan_harian_format_durasi($totalDetikDurasi);
+
+/* Status submit BKN; null = gagal dibaca, sehingga label dan tombolnya disembunyikan. */
+require_once __DIR__ . '/../helpers/bkn_status.php';
+require_once __DIR__ . '/../helpers/drive_folder.php';
+$statusBkn = asn_bkn_status($mysqli, $uid, $startDate, $endDate);
+$tautanDrive = asn_drive_tautan_harian($mysqli, $uid, $daftarLaporan);
+
 $namaBulan = ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 $dtLap = DateTime::createFromFormat('Y-m-d', $tanggalDefault);
 $dtPrev = clone $dtLap;
@@ -569,6 +578,19 @@ foreach ([$dtSenin, $dtMinggu] as $dtCek) {
     </div></div>
 </div>
 <?php endif; ?>
+<?php if ($statusBkn === null): ?>
+<div class="md-alert md-alert--warning md-alert--sm md-sp-4" role="alert">
+    <span class="md-alert__icon"><i class="bi bi-exclamation-triangle"></i></span>
+    <div><div class="md-alert__text">Status submit BKN gagal dibaca. Muat ulang halaman sebelum mengisi ke BKN.</div></div>
+</div>
+<?php elseif ($totalLaporan > 0): ?>
+<?php $jmlSudahBkn = count($statusBkn); ?>
+<div class="bkn-filter" role="group" aria-label="Filter status BKN">
+    <button type="button" data-bkn-filter="semua" aria-pressed="true">Semua (<span data-bkn-jumlah="semua"><?= (int)$totalLaporan ?></span>)</button>
+    <button type="button" data-bkn-filter="belum" aria-pressed="false">Belum disubmit BKN (<span data-bkn-jumlah="belum"><?= (int)($totalLaporan - $jmlSudahBkn) ?></span>)</button>
+    <button type="button" data-bkn-filter="sudah" aria-pressed="false">Sudah disubmit (<span data-bkn-jumlah="sudah"><?= (int)$jmlSudahBkn ?></span>)</button>
+</div>
+<?php endif; ?>
 <div class="mg-minggu">
 <?php for ($i = 0; $i < 7; $i++):
     $dtHari = clone $dtSenin;
@@ -597,8 +619,11 @@ foreach ([$dtSenin, $dtMinggu] as $dtCek) {
         <?php foreach ($daftar as $row):
             $uraianFull = trim((string)$row['uraian_kegiatan']);
             $jmlBukti = (int)$row['jml_bukti'];
+            $idLap = (int)$row['id'];
+            $sudahBkn = isset($statusBkn[$idLap]);
+            $adaDrive = (bool)preg_match('#^https://(drive|docs)\.google\.com/[^\s"<>]+$#', $tautanDrive[$idLap] ?? '');
         ?>
-        <article class="mg-kartu">
+        <article class="mg-kartu"<?php if ($statusBkn !== null): ?> data-bkn-id="<?= $idLap ?>" data-bkn="<?= $sudahBkn ? 'sudah' : 'belum' ?>"<?php endif; ?>>
             <span class="mg-kartu__jam"><?= htmlspecialchars(substr((string)$row['jam_mulai'], 0, 5)) ?>–<?= htmlspecialchars(substr((string)$row['jam_selesai'], 0, 5)) ?></span>
             <strong><?= htmlspecialchars(laporan_harian_label_rencana($row)) ?></strong>
             <?php if ($uraianFull !== ''): ?><p title="<?= htmlspecialchars($uraianFull) ?>"><?= htmlspecialchars($uraianFull) ?></p><?php endif; ?>
@@ -612,6 +637,15 @@ foreach ([$dtSenin, $dtMinggu] as $dtCek) {
                     Tanpa bukti
                 <?php endif; ?>
             </small>
+            <?php if ($statusBkn !== null): ?>
+            <span class="bkn-label" data-bkn-label
+                  <?= $sudahBkn ? 'title="Dicatat ' . htmlspecialchars($statusBkn[$idLap]['disubmit_pada']) . '"' : '' ?>><?= $sudahBkn ? 'Sudah disubmit BKN' : 'Belum disubmit BKN' ?></span>
+            <?php if (!$sudahBkn && !$adaDrive): ?>
+            <span class="bkn-label bkn-label--tolak" data-bkn-tanpa-drive
+                  title="Pengiriman ke BKN akan ditolak. Kirim laporan ini ke Google Drive lewat tombol Cetak dan Generate Drive.">Tanpa link Drive</span>
+            <?php endif; ?>
+            <button type="button" class="bkn-tombol" data-bkn-ubah><?= $sudahBkn ? 'Batalkan status' : 'Tandai sudah disubmit' ?></button>
+            <?php endif; ?>
             <div class="mg-kartu__aksi">
                 <a href="edit_laporan.php?id=<?= (int)$row['id'] ?>" title="Edit" aria-label="Edit"
                    onclick="return typeof openEditLaporan === 'function' ? openEditLaporan(<?= (int)$row['id'] ?>) : true;">
@@ -636,9 +670,9 @@ foreach ([$dtSenin, $dtMinggu] as $dtCek) {
         </button>
         <?php endif; ?>
         <?php if ($daftar): ?>
-        <a href="<?= htmlspecialchars($urlCetak, ENT_QUOTES, 'UTF-8') ?>" aria-label="Cetak laporan <?= htmlspecialchars($namaTgl) ?>"
+        <a href="<?= htmlspecialchars($urlCetak, ENT_QUOTES, 'UTF-8') ?>" aria-label="Cetak dan Generate Drive laporan <?= htmlspecialchars($namaTgl) ?>"
            onclick='<?= htmlspecialchars($klikCetak, ENT_QUOTES, 'UTF-8') ?>'>
-            <i class="bi bi-printer"></i>Cetak
+            <i class="bi bi-printer"></i><span>Cetak dan Generate Drive</span>
         </a>
         <?php endif; ?>
     </footer>
@@ -655,6 +689,8 @@ document.querySelectorAll('[data-tambah-tanggal]').forEach(function (tombol) {
     }, true);
 });
 </script>
+
+<script src="<?= asn_asset_href('assets/js/status-bkn.js') ?>" defer></script>
 
 <?php require __DIR__ . '/../Views/partial/modal_tambah_laporan.php'; ?>
 

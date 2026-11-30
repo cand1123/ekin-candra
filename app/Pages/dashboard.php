@@ -124,6 +124,11 @@ if ($stmtCalendar) {
     $stmtCalendar->close();
 }
 
+/* Laporan yang sudah disubmit ke BKN per tanggal; null = status gagal dibaca. */
+require_once __DIR__ . '/../helpers/bkn_status.php';
+$bknBulan = asn_bkn_status($mysqli, $uid, $calendarStart, $calendarEnd);
+$bknSudah = $bknBulan === null ? [] : array_count_values(array_column($bknBulan, 'tanggal'));
+
 function dashboard_calendar_url($bulan, $tahun) {
     return 'dashboard.php?' . http_build_query([
         'cal_bulan' => (int)$bulan,
@@ -217,6 +222,10 @@ function dashboard_calendar_url($bulan, $tahun) {
                     <a href="laporan_harian.php?tanggal=<?= e($cellDateKey) ?>" class="calendar-cell__event">
                         <div class="calendar-cell__event-title"><?= e($calendarMap[$cellDateKey]['uraian']) ?></div>
                         <div class="calendar-cell__event-meta"><?= (int)$calendarMap[$cellDateKey]['jumlah_kegiatan'] ?> kegiatan</div>
+                        <?php if ($bknBulan !== null):
+                            $belumBkn = max(0, $calendarMap[$cellDateKey]['jumlah_laporan'] - ($bknSudah[$cellDateKey] ?? 0)); ?>
+                        <div class="calendar-cell__event-meta"><?= $belumBkn > 0 ? (int)$belumBkn . ' belum BKN' : 'Sudah BKN' ?></div>
+                        <?php endif; ?>
                     </a>
                 <?php elseif ($canAdd): ?>
                     <span class="calendar-cell__empty">Belum ada laporan</span>

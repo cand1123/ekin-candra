@@ -1,0 +1,31 @@
+{
+  "manifest_version": 3,
+  "name": "Bridge E-Kin ke E-Kinerja BKN",
+  "version": "0.5.4",
+  "description": "Memindahkan laporan harian dari E-Kin ke form Kinerja Harian E-Kinerja BKN, satu per satu.",
+  "permissions": ["storage", "activeTab", "scripting"],
+  "host_permissions": [
+    "https://ekin-candra.vercel.app/*",
+    "https://kinerja.bkn.go.id/*",
+    "http://localhost/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Bridge E-Kin",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://ekin-candra.vercel.app/*", "http://localhost/*"],
+      "js": ["shared.js", "ekin-reader.js", "content-ekin.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://kinerja.bkn.go.id/*"],
+      "js": ["shared.js", "ekin-reader.js", "content-bkn.js", "bkn-kalender.js", "bkn-simpan.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
