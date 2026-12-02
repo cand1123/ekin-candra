@@ -157,12 +157,6 @@ function dashboard_calendar_url($bulan, $tahun) {
             <i class="bi bi-briefcase"></i>
             <span><?= e($currUser['jabatan']) ?></span>
         </div>
-        <div class="profile-card__date">
-            <span class="badge badge--primary">
-                <i class="bi bi-calendar2-check"></i>
-                <?= e($_tglLengkap) ?>
-            </span>
-        </div>
     </div>
     <a href="profil.php" class="profile-card__chev" aria-label="Detail Profil">
         <i class="bi bi-chevron-right"></i>

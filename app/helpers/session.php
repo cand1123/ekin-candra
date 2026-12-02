@@ -53,7 +53,7 @@ class AsnPgSession implements SessionHandlerInterface, SessionIdInterface, Sessi
     private function ttl(): int
     {
         $ttl = (int)ini_get('session.gc_maxlifetime');
-        return $ttl > 0 ? $ttl : 43200;
+        return $ttl > 0 ? $ttl : 1200;
     }
 
     private function validId(string $id): bool
@@ -206,7 +206,7 @@ function asn_request_is_https(): bool
 }
 
 if (!headers_sent() && session_status() === PHP_SESSION_NONE) {
-    $lifetime = 43200;
+    $lifetime = 1200; // sesi berakhir setelah 20 menit tanpa aktivitas
     ini_set('session.use_cookies', '1');
     ini_set('session.use_only_cookies', '1');
     ini_set('session.use_strict_mode', '1');

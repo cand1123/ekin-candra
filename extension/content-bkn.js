@@ -410,7 +410,11 @@ function buildSteps(item, count) {
       apply: () => currentForm() && pickRencanaAksi(currentForm(), item.rencanaAksi),
       reason: () => "pilihan tidak ditemukan"
     },
-    ...FIELDS.map((field) => inputStep(field.label, item[field.key], () => findField(field))),
+    ...FIELDS.map((field) => inputStep(
+      field.label,
+      field.key === "kegiatanHarian" ? Bridge.kegiatanBkn(item) : item[field.key],
+      () => findField(field)
+    )),
     // Satuan sebelum realisasi: perubahannya bisa merender ulang kolom realisasi.
     { label: "Satuan", check: satuanOk, apply: ensureSatuan, reason: () => "satuan tidak dapat diubah" },
     inputStep("Realisasi", String(count), realisasi)
@@ -556,7 +560,7 @@ globalThis.BknForm = {
     const activity = findField(FIELDS[0]);
     const date = findDateInput();
     const shown = date ? parseFormDate(date.value) : "";
-    return !!activity && norm(activity.value) === norm(item.kegiatanHarian) && (!shown || shown === item.tanggal);
+    return !!activity && norm(activity.value) === norm(Bridge.kegiatanBkn(item)) && (!shown || shown === item.tanggal);
   }
 };
 
@@ -576,6 +580,78 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   (async () => {
     try {
       sendResponse(await fillNext(msg.itemId));
+    } catch (err) {
+      sendResponse({ status: "ERROR", message: (err && err.message) || "Gagal mengisi form." });
+    } finally {
+      busy = false;
+    }
+  })();
+  return true;
+});
+
+// ---- Otomasi: isi dan simpan (tombol OK) semua item yang belum disubmit, satu per satu. ----
+const OK_SELECTOR = ".modal.show .modal-footer button.btn-primary";
+
+function tombolOk() {
+  const list = Array.from(document.querySelectorAll(OK_SELECTOR));
+  return list.find((btn) => norm(btn.textContent) === "ok" && !btn.disabled) || null;
+}
+
+// Menunggu isian dicatat sebagai terkirim oleh bkn-simpan.js; dialog konfirmasi BKN (swal) ikut disetujui.
+async function tungguTersimpan(itemId) {
+  for (let i = 0; i < 80; i++) { // maksimal sekitar 20 detik
+    await sleep(250);
+    const konfirmasi = document.querySelector(".swal2-popup .swal2-confirm");
+    if (konfirmasi && !/gagal|error|tidak (dapat|bisa|boleh|valid)|ditolak/.test(norm(document.querySelector(".swal2-popup").textContent))) {
+      konfirmasi.click();
+    }
+    const queue = await Bridge.getQueue();
+    const item = queue.find((q) => q.itemId === itemId);
+    if (item && item.statusBkn === "sudah") {
+      for (let j = 0; j < 20 && document.querySelector(".modal.show"); j++) await sleep(100);
+      return true;
+    }
+  }
+  return false;
+}
+
+async function fillAll() {
+  let tersimpan = 0;
+  let ditolak = 0;
+  for (let guard = 0; guard < 400; guard++) {
+    const res = await fillNext();
+    if (res.status === "EMPTY") break;
+    if (res.status === "REJECTED_NO_DRIVE") { ditolak++; continue; }
+    if (res.status !== "FILLED") {
+      return { status: "ERROR", message: `Berhenti setelah ${tersimpan} tersimpan.\n${res.message || res.status}` };
+    }
+    if (res.manualCheck && res.manualCheck.length) {
+      return { status: "ERROR", message: `Berhenti: ${res.tanggal} perlu diisi manual (${res.manualCheck.join(", ")}). ${tersimpan} sebelumnya tersimpan.` };
+    }
+    const ok = tombolOk();
+    if (!ok) {
+      return { status: "ERROR", message: `Berhenti: tombol OK di form ${res.tanggal} tidak ditemukan. ${tersimpan} sebelumnya tersimpan.` };
+    }
+    ok.click();
+    if (!(await tungguTersimpan(res.itemId))) {
+      return { status: "ERROR", message: `Berhenti: BKN belum menerima isian ${res.tanggal}. Periksa form di layar. ${tersimpan} sebelumnya tersimpan.` };
+    }
+    tersimpan++;
+    await sleep(800);
+  }
+  return { status: "ALL_DONE", message: `Selesai: ${tersimpan} laporan diisi dan disimpan` + (ditolak ? `, ${ditolak} dilewati (tanpa link Drive).` : ".") };
+}
+
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (!msg || msg.type !== "FILL_BKN_ALL") return false;
+  if (busy) {
+    sendResponse({ status: "ERROR", message: "Pengisian sebelumnya masih berjalan." });
+    return false;
+  }
+  busy = true;
+  (async () => {
+    try {
+      sendResponse(await fillAll());
     } catch (err) {
       sendResponse({ status: "ERROR", message: (err && err.message) || "Gagal mengisi form." });
     } finally {

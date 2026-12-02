@@ -19,6 +19,12 @@
   // Banyaknya item antrean pada tanggal yang sama, termasuk yang sudah disubmit.
   const countSameDay = (queue, item) => Math.max(1, queue.filter((q) => q.tanggal === item.tanggal).length);
 
+  // Teks Kegiatan Harian yang diisikan ke BKN: hanya uraian kegiatan, tanpa tanggal dan jam
+  // (tanggal dan jam sudah punya kolom sendiri di form BKN).
+  function kegiatanBkn(item) {
+    return String(item.kegiatanHarian || "").trim();
+  }
+
   async function getQueue() {
     const { ekinQueue = [] } = await chrome.storage.local.get("ekinQueue");
     return ekinQueue;
@@ -45,5 +51,5 @@
     });
   }
 
-  globalThis.Bridge = { REJECT_MESSAGE, isDriveLink, isPending, countSameDay, getQueue, updateItem, markSubmitted };
+  globalThis.Bridge = { REJECT_MESSAGE, isDriveLink, isPending, countSameDay, kegiatanBkn, getQueue, updateItem, markSubmitted };
 })();

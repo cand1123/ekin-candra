@@ -38,6 +38,8 @@ if ($__pdfPrintUrl === '') {
 /*
  * Tujuan di Google Drive: folder bulan pilihan pengguna (menu Setting Drive), lalu
  * subfolder "Laporan Harian" atau "Laporan Bulanan" (kolektif dan per RHK).
+ * Laporan harian per tanggal masuk ke folder harinya sendiri (mis. "02 Desember"), dan
+ * link yang disimpan adalah link folder itu: kirim ulang setelah perbaikan tidak mengubah link.
  */
 $__driveClientId = defined('GOOGLE_CLIENT_ID') ? GOOGLE_CLIENT_ID : '';
 $__driveQuery = [];
@@ -47,9 +49,11 @@ $__driveTahun = (int)($__driveQuery['tahun'] ?? 0);
 $__driveJenis = strpos($__pdfViewerUrl, 'cetak_pdf.php') === 0
     ? (!empty($__driveQuery['rhk']) ? 'Per RHK' : 'Bulanan')
     : ($__driveBulan ? 'Bulanan' : 'Harian');
-if (!empty($__driveQuery['tanggal']) && preg_match('/^(\d{4})-(\d{2})-\d{2}$/', (string)$__driveQuery['tanggal'], $__m)) {
+$__driveHari = 0;
+if (!empty($__driveQuery['tanggal']) && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', (string)$__driveQuery['tanggal'], $__m)) {
     $__driveTahun = (int)$__m[1];
     $__driveBulan = (int)$__m[2];
+    $__driveHari = (int)$__m[3];
 }
 if ($__driveBulan < 1 || $__driveBulan > 12 || $__driveTahun < 2000) {
     $__driveBulan = (int)date('n');
@@ -58,6 +62,10 @@ if ($__driveBulan < 1 || $__driveBulan > 12 || $__driveTahun < 2000) {
 $__driveNamaBulan = [1 => 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 $__driveFolder = [$__driveJenis === 'Harian' ? 'Laporan Harian' : 'Laporan Bulanan'];
 $__driveLabelBulan = $__driveNamaBulan[$__driveBulan] . ' ' . $__driveTahun;
+$__driveLinkFolder = $__driveJenis === 'Harian' && $__driveHari >= 1 && $__driveHari <= 31;
+if ($__driveLinkFolder) {
+    $__driveFolder[] = sprintf('%02d', $__driveHari) . ' ' . $__driveNamaBulan[$__driveBulan];
+}
 
 /* Folder pilihan pengguna (halaman Pengaturan) menggantikan folder otomatis. */
 $__drivePilihan = null;
@@ -154,6 +162,7 @@ if (isset($mysqli) && function_exists('current_user_id')) {
                         data-folder="<?= htmlspecialchars(json_encode($__driveFolder), ENT_QUOTES, 'UTF-8') ?>"
                         data-bulan-label="<?= htmlspecialchars($__driveLabelBulan, ENT_QUOTES, 'UTF-8') ?>"
                         data-folder-id="<?= htmlspecialchars($__drivePilihan['id'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                        data-link-folder="<?= $__driveLinkFolder ? '1' : '' ?>"
                         data-folder-name="<?= htmlspecialchars($__drivePilihan['name'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
                         title="Kirim ke Google Drive" aria-label="Kirim ke Google Drive">
                     <i class="bi bi-cloud-arrow-up"></i><span><?= $__driveKirim ? 'Kirim Ulang' : 'Kirim ke Drive' ?></span>

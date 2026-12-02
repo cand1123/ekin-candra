@@ -257,6 +257,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta name="theme-color" content="#C4E2F5">
     <title><?= $mode === 'daftar' ? 'Daftar Akun' : 'Masuk' ?> - Sistem Laporan ASN</title>
     <link rel="icon" type="image/png" href="<?= asn_asset_href('assets/images/favicon-64.png') ?>">
+    <link rel="apple-touch-icon" href="<?= asn_asset_href('assets/images/apple-touch-icon.png') ?>">
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -270,8 +271,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <div class="auth-wrapper">
         <div class="auth-card">
             <div class="auth-logo">
-                <div class="auth-logo-icon" aria-hidden="true">
-                    <i class="bi bi-mortarboard"></i>
+                <div class="auth-logo-icon brand-img" aria-hidden="true">
+                    <img src="<?= asn_asset_href('assets/images/logo-kinerjaku.png') ?>" alt="">
                 </div>
                 <h1>Sistem Laporan ASN</h1>
             </div>

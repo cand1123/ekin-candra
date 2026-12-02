@@ -54,6 +54,7 @@ $_mobileTitle = $_mobileTitles[$currPage] ?? 'Laporan ASN';
     <meta name="theme-color" content="#C4E2F5">
     <title><?= $pageTitle ?? 'Sistem Laporan ASN' ?></title>
     <link rel="icon" type="image/png" href="<?= asn_asset_href('assets/images/favicon-64.png') ?>">
+    <link rel="apple-touch-icon" href="<?= asn_asset_href('assets/images/apple-touch-icon.png') ?>">
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -85,7 +86,7 @@ $_mobileTitle = $_mobileTitles[$currPage] ?? 'Laporan ASN';
     <!-- Sidebar -->
     <aside class="sidebar" id="sidebarNav" aria-label="Sidebar Navigasi">
         <div class="sidebar__brand">
-            <span class="sidebar__logo" aria-hidden="true"><i class="bi bi-mortarboard-fill"></i></span>
+            <span class="sidebar__logo brand-img" aria-hidden="true"><img src="<?= asn_asset_href('assets/images/logo-kinerjaku.png') ?>" alt=""></span>
             <span>
                 <span class="sidebar__brand-title">Sistem Laporan ASN</span>
                 <span class="sidebar__brand-sub">Pelaporan Kinerja Harian</span>
@@ -171,7 +172,7 @@ $_mobileTitle = $_mobileTitles[$currPage] ?? 'Laporan ASN';
                     <i class="bi bi-layout-sidebar-inset"></i>
                 </button>
                 <a class="m-brand" href="dashboard.php">
-                    <span class="m-brand__mark" aria-hidden="true"><i class="bi bi-mortarboard"></i></span>
+                    <span class="m-brand__mark brand-img" aria-hidden="true"><img src="<?= asn_asset_href('assets/images/logo-kinerjaku.png') ?>" alt=""></span>
                     <span class="m-brand__copy">
                         <strong><?= e($_mobileTitle) ?></strong>
                         <small>Sistem Laporan ASN</small>

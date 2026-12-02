@@ -4,6 +4,8 @@
  * - Token disimpan di memori halaman saja; server tidak pernah menerimanya.
  * - Folder: folder bulan pilihan pengguna (menu Setting Drive), lalu subfolder
  *   "Laporan Harian" atau "Laporan Bulanan". Tanpa folder bulan, tidak ada yang dikirim.
+ * - Laporan harian per tanggal masuk subfolder harinya (mis. "02 Desember"); link yang
+ *   disimpan adalah link folder itu, jadi perbaikan cukup dikirim ulang tanpa link baru.
  * - Nama file yang sama di folder yang sama diperbarui, bukan digandakan.
  */
 (function () {
@@ -263,10 +265,14 @@
                 return cari(pdf.nama, folderId, false).then(function (idLama) {
                     return unggah(pdf.blob, pdf.nama, folderId, idLama).then(function (file) {
                         var pesan = (idLama ? 'Diperbarui di ' : 'Terkirim ke ') + tujuan + '.';
-                        tautanTerkirim = file.webViewLink;
+                        /* Laporan harian: link folder harinya, tetap sama walau file dikirim ulang. */
+                        var tautan = tombol.getAttribute('data-link-folder') === '1'
+                            ? 'https://drive.google.com/drive/folders/' + folderId
+                            : file.webViewLink;
+                        tautanTerkirim = tautan;
                         status('ok', '');
                         tampilkanSalin(pesan);
-                        return catat(file.webViewLink, tujuan).then(function (tersimpan) {
+                        return catat(tautan, tujuan).then(function (tersimpan) {
                             if (!tersimpan) status('error', pesan + ' Salin link sekarang, karena gagal disimpan di aplikasi.');
                         });
                     });

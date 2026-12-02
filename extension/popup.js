@@ -1,15 +1,17 @@
 // Samakan dengan "version" di manifest.json setiap kali ekstensi diubah.
-const VERSI = "0.5.6";
+const VERSI = "0.6.0";
 const BATAS_TUNGGU = 3 * 60 * 1000;
 const EKIN_SOURCES =["https://ekin-candra.vercel.app/", "http://localhost/", "http://localhost:"];
 const BKN_ORIGIN = "https://kinerja.bkn.go.id/";
 const LOGIN_LOKAL = "http://localhost/asn-candra%20supa/public/login.php";
 const LOGIN_ONLINE = "https://ekin-candra.vercel.app/login.php";
 const COLOR = { ok: "#1b6e35", warn: "#8a5a00", error: "#a8201a", info: "#323f4b" };
+// Nada tampilan (ok/warn/error/info) untuk warna pesan; gaya diatur popup.html.
+const toneOf = (color) => Object.keys(COLOR).find((k) => COLOR[k] === color) || "info";
+document.getElementById("versi").textContent = "v" + VERSI;
 
-const buttons = ["btnScrape", "btnFill", "btnReset", "btnForm"].map((id) => document.getElementById(id));
-const [btnScrape, btnFill, btnReset, btnForm] = buttons;
-const autoToggle = document.getElementById("otomatis");
+const buttons = ["btnScrape", "btnFill", "btnReset", "btnForm", "btnAuto"].map((id) => document.getElementById(id));
+const [btnScrape, btnFill, btnReset, btnForm, btnAuto] = buttons;
 const onlyPending = document.getElementById("hanyaBelum");
 const statusEl = document.getElementById("status");
 const summaryEl = document.getElementById("ringkasan");
@@ -34,11 +36,30 @@ function showLogin(online) {
   btnLoginOnline.hidden = !online;
 }
 
+// Status tampil sebagai pop-up ringan di atas popup. Pesan error tetap tampil sampai diklik;
+// pesan lain hilang sendiri. Klik pop-up untuk menutupnya.
+let statusTimer = null;
 function show(text, color = COLOR.info) {
   loginBox.hidden = true;
+  clearTimeout(statusTimer);
   statusEl.textContent = text;
-  statusEl.style.color = color;
+  statusEl.dataset.tone = toneOf(color);
+  if (!text) return;
+  statusEl.classList.remove("muncul");
+  void statusEl.offsetWidth; // ulangi animasi masuk
+  statusEl.classList.add("muncul");
+  if (color !== COLOR.error) {
+    statusEl.title = "Klik untuk menutup";
+    statusEl.style.cursor = "pointer";
+    statusTimer = setTimeout(() => show(""), color === COLOR.warn ? 8000 : 5000);
+  } else {
+    statusEl.title = "";
+    statusEl.style.cursor = "default";
+  }
 }
+statusEl.addEventListener("click", () => {
+  if (statusEl.style.cursor === "pointer") show("");
+});
 
 function setBusy(busy) {
   buttons.forEach((btn) => { btn.disabled = busy; });
@@ -53,8 +74,8 @@ function element(tag, text, className) {
   return el;
 }
 
-function actionButton(label, onClick) {
-  const btn = element("button", label, "kecil");
+function actionButton(label, onClick, className = "") {
+  const btn = element("button", label, ("kecil " + className).trim());
   btn.type = "button";
   btn.addEventListener("click", onClick);
   return btn;
@@ -79,7 +100,7 @@ function renderItem(item, isNext, waiting) {
       if (!confirm("Tandai item ini belum disubmit? Item dapat terisi lagi ke BKN.")) return;
       await Bridge.markSubmitted(item, false);
       show("Item ditandai belum disubmit.", COLOR.ok);
-    }));
+    }, "secondary"));
   } else {
     actions.append(
       actionButton(item.terisiPada ? "Isi ulang" : "Isi ke BKN", () => fill(item.itemId)),
@@ -87,14 +108,14 @@ function renderItem(item, isNext, waiting) {
         if (!confirm(`Sudah Anda simpan di BKN untuk ${item.tanggal}, ${item.jamMulai}–${item.jamSelesai}?`)) return;
         await Bridge.markSubmitted(item, true);
         show("Dicatat sudah disubmit.", COLOR.ok);
-      })
+      }, "secondary")
     );
   }
 
   li.append(
     element("strong", `${item.hari}, ${item.tanggal}, ${item.jamMulai}–${item.jamSelesai}`),
-    element("div", item.rencanaAksi || "-"),
-    element("div", item.kegiatanHarian || "-"),
+    element("div", item.rencanaAksi || "-", "rencana"),
+    element("div", item.kegiatanHarian || "-", "kegiatan"),
     element("div", waiting ? `${text} · belum terkirim ke web` : text, `label ${kind}`),
     actions
   );
@@ -105,11 +126,15 @@ async function renderQueue() {
   const queue = await Bridge.getQueue();
   const { bknPending = {}, webStatus = "" } = await chrome.storage.local.get(["bknPending", "webStatus"]);
   listEl.textContent = "";
+  summaryEl.textContent = "";
+  summaryEl.className = "";
+  step2.querySelectorAll(".catatan-web").forEach((el) => el.remove());
 
   // Halaman 2 hanya tersedia bila antrean berisi data.
   const onStep2 = halaman === 2 && queue.length > 0;
   step1.hidden = onStep2;
   step2.hidden = !onStep2;
+  document.body.dataset.step = onStep2 ? "2" : "1";
   btnLihat.hidden = queue.length === 0;
   headingStep2.textContent = onlyPending.checked
     ? "Step 2 · Laporan Kegiatan yang Belum Disubmit"
@@ -117,19 +142,25 @@ async function renderQueue() {
   if (queue.length === 0) return;
   if (queue.some((item) => !item.itemId)) {
     summaryEl.textContent = "Antrean berasal dari versi lama. Ambil ulang data dari E-Kin.";
+    summaryEl.className = "teks";
     return;
   }
 
   const done = queue.filter((item) => item.statusBkn === "sudah").length;
   const waiting = queue.filter((item) => bknPending[item.itemId]).length;
-  summaryEl.textContent = `${queue.length - done} belum disubmit · ${done} sudah disubmit` +
-    (waiting ? ` · ${waiting} status belum terkirim ke web` : "") +
-    (waiting && webStatus ? `. ${webStatus}` : "");
+  const stat = (n, text, kind) => {
+    const box = element("div", "", `stat ${kind}`);
+    box.append(element("b", String(n)), element("small", text));
+    return box;
+  };
+  summaryEl.append(stat(queue.length - done, "Belum disubmit", "belum"), stat(done, "Sudah disubmit", "sudah"));
+  if (waiting) summaryEl.append(stat(waiting, "Belum terkirim ke web", "tunggu"));
+  if (waiting && webStatus) summaryEl.after(element("p", webStatus, "catatan-web"));
 
   const next = queue.find(Bridge.isPending);
   const visible = queue.filter((item) => !onlyPending.checked || item.statusBkn !== "sudah");
   visible.forEach((item) => listEl.append(renderItem(item, item === next, !!bknPending[item.itemId])));
-  if (visible.length === 0) listEl.append(element("li", "Semua item sudah disubmit ke BKN."));
+  if (visible.length === 0) listEl.append(element("li", "Semua item sudah disubmit ke BKN.", "kosong"));
 }
 
 // textContent dipakai agar isi ringkasan tidak dibaca sebagai HTML.
@@ -137,7 +168,7 @@ function popUp(text, color = COLOR.info, title = "Ringkasan data") {
   show("");
   judulInfo.textContent = title;
   infoText.textContent = text;
-  infoText.style.color = color;
+  dialogInfo.dataset.tone = toneOf(color);
   if (!dialogInfo.open) dialogInfo.showModal();
 }
 
@@ -196,6 +227,9 @@ function handleResponse(res) {
     case "WRONG_PAGE":
       show(res.message, COLOR.warn);
       break;
+    case "MENUNGGU":
+      show(res.message, COLOR.info);
+      break;
     case "REJECTED_NO_DRIVE":
       // Pop-up agar penolakan tidak terlewat.
       popUp([
@@ -203,6 +237,9 @@ function handleResponse(res) {
         `Item: ${res.tanggal}, ${res.jamMulai} — ${res.kegiatanHarian || "-"}`,
         "Kirim laporannya ke Google Drive di E-Kin, lalu ambil data ulang."
       ].join("\n"), COLOR.error, "Pengiriman ditolak");
+      break;
+    case "ALL_DONE":
+      show(res.message, COLOR.ok);
       break;
     case "EMPTY": {
       if (!res.total) {
@@ -231,7 +268,7 @@ function handleResponse(res) {
 }
 
 // Mengirim pesan ke tab aktif setelah alamatnya diperiksa.
-function sendToTab({ message, accept, wrong, disconnected, progress }) {
+function sendToTab({ message, accept, wrong, disconnected, progress, after, batas = BATAS_TUNGGU }) {
   setBusy(true);
   show(progress);
   chrome.tabs.query({ active: true, currentWindow: true }, ([tab]) => {
@@ -244,7 +281,7 @@ function sendToTab({ message, accept, wrong, disconnected, progress }) {
     const timer = setTimeout(() => {
       setBusy(false);
       show("Tidak ada jawaban dari halaman. Muat ulang tab (F5) lalu coba lagi.", COLOR.error);
-    }, BATAS_TUNGGU);
+    }, batas);
     chrome.tabs.sendMessage(tab.id, message, async (res) => {
       const error = chrome.runtime.lastError; // wajib dibaca sebelum respons
       clearTimeout(timer);
@@ -252,6 +289,7 @@ function sendToTab({ message, accept, wrong, disconnected, progress }) {
         if (error || !res) show(disconnected, COLOR.error);
         else handleResponse({ ...res, online: !(tab.url || "").startsWith("http://localhost") });
         await renderQueue();
+        if (!error && res && res.status === "OK" && after) await after();
       } catch (err) {
         show(`Popup gagal memproses jawaban: ${err.message}`, COLOR.error);
       } finally {
@@ -264,7 +302,8 @@ function sendToTab({ message, accept, wrong, disconnected, progress }) {
 const isBknPage = (url) => url.startsWith(BKN_ORIGIN) && new URL(url).pathname.includes("/kinerja_harian/");
 
 // Pesan ke tab Kinerja Harian BKN.
-const toBkn = (message, progress) => sendToTab({
+const toBkn = (message, progress, batas) => sendToTab({
+  batas,
   message,
   accept: isBknPage,
   wrong: "Buka halaman Kinerja Harian (/kinerja_harian/) di E-Kinerja BKN terlebih dahulu.",
@@ -285,14 +324,38 @@ btnScrape.addEventListener("click", () => chrome.tabs.query({ active: true, curr
     accept: (url) => EKIN_SOURCES.some((s) => url.startsWith(s)),
     wrong: "Buka tab Kinerja Harian BKN atau ekin-candra.vercel.app terlebih dahulu.",
     disconnected: "Koneksi ke halaman terputus atau halaman sedang memuat ulang/logout. Periksa tab ekin-candra.vercel.app, muat ulang (F5), lalu coba lagi.",
-    progress: "Mengambil data..."
+    progress: "Mengambil data...",
+    after: bacaKosongBkn
   });
 }));
 
-btnFill.addEventListener("click", () => fill());
-btnForm.addEventListener("click", () => toBkn({ type: "SALIN_FORM" }, "Membaca form..."));
+// Setelah data E-Kin ditarik: tanggal yang masih kosong di BKN dibaca dari tab BKN yang terbuka,
+// lalu antrean hanya menyisakan tanggal tersebut (yang sudah disubmit atau sudah diisikan tetap ada).
+async function bacaKosongBkn() {
+  const [tab] = await chrome.tabs.query({ url: BKN_ORIGIN + "*kinerja_harian*" });
+  if (!tab) {
+    show("Data E-Kin sudah ditarik. Buka tab Kinerja Harian BKN untuk memeriksa tanggal kosong.", COLOR.warn);
+    return;
+  }
+  const res = await chrome.tabs.sendMessage(tab.id, { type: "BACA_KOSONG" }).catch(() => null);
+  if (!res || res.status !== "OK") {
+    show((res && res.message) || "Tanggal kosong di BKN tidak dapat dibaca. Muat ulang tab BKN (F5).", COLOR.warn);
+    return;
+  }
+  const queue = await Bridge.getQueue();
+  const kept = queue.filter((q) => q.statusBkn === "sudah" || q.terisiPada || res.tanggal.includes(q.tanggal));
+  await chrome.storage.local.set({ ekinQueue: kept });
+  show(`${res.tanggal.length} tanggal kosong di BKN ditemukan. Antrean disesuaikan dengan tanggal tersebut.`, COLOR.ok);
+}
 
-autoToggle.addEventListener("change", () => chrome.storage.local.set({ otomatis: autoToggle.checked }));
+btnAuto.addEventListener("click", () => {
+  if (!confirm("Isi dan simpan SEMUA tanggal yang belum diisi di BKN secara otomatis? Tab BKN harus tetap terbuka. Proses berhenti bila ada yang gagal.")) return;
+  toBkn({ type: "FILL_BKN_ALL" }, "Mengisi dan menyimpan semua... (jangan tutup tab BKN)", 60 * 60 * 1000);
+});
+
+btnFill.addEventListener("click", () => fill());
+
+btnForm.addEventListener("click", () => toBkn({ type: "SALIN_FORM" }, "Membaca form..."));
 
 btnReset.addEventListener("click", () => {
   if (!confirm("Hapus seluruh antrean?")) return;
@@ -330,11 +393,9 @@ chrome.storage.onChanged.addListener((changes, area) => {
 });
 
 (async () => {
-  const { hanyaBelum = true, otomatis = true, lastSync } =
-    await chrome.storage.local.get(["hanyaBelum", "otomatis", "lastSync"]);
+  const { hanyaBelum = true, lastSync } = await chrome.storage.local.get(["hanyaBelum", "lastSync"]);
   halaman = (await chrome.storage.local.get("halaman")).halaman || 1;
   onlyPending.checked = hanyaBelum;
-  autoToggle.checked = otomatis;
   if (lastSync) {
     show(`Penarikan terakhir ${new Date(lastSync.waktu).toLocaleTimeString("id-ID")}:\n${lastSync.message}`,
       lastSync.status === "SYNCED" ? COLOR.info : COLOR.warn);
@@ -374,6 +435,6 @@ function checkVersion() {
   show(`Ekstensi yang berjalan masih versi ${loaded}, berkas terbaru ${VERSI}.\n` +
     "Muat ulang ekstensi, lalu tekan F5 pada tab E-Kin dan BKN.", COLOR.error);
   const btn = actionButton("Muat ulang ekstensi sekarang", () => chrome.runtime.reload());
-  statusEl.after(btn);
+  document.querySelector("main").prepend(btn);
   return false;
 }

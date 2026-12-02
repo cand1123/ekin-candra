@@ -121,3 +121,47 @@
     .rk-list__foto { grid-column: 2; justify-content: flex-start; max-width: none; margin-top: 4px; }
     .rk-list__foto:empty { display: none; }
 }
+
+/* ===== laporan_harian.php: pilih bulan aktif & batas bulan ===== */
+.pb-sub { margin: 4px 0 0; font-size: var(--fs-sm); color: var(--text-muted); }
+.pb-kembali { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 4px; font-size: var(--fs-sm); font-weight: 600; color: var(--primary); text-decoration: none; }
+.pb-kembali:hover { color: var(--primary-hover); text-decoration: underline; }
+.pb-tahun + .pb-tahun { margin-top: 24px; }
+.pb-tahun__judul { margin: 0 0 10px; font-size: var(--fs-xs); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); }
+.pb-daftar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.pb-kartu { display: grid; grid-template-columns: minmax(180px, 1.2fr) minmax(0, 2fr) auto; align-items: center; gap: 10px 24px; padding: 16px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; transition: border-color var(--transition), background var(--transition); }
+.pb-kartu:hover { border-color: var(--primary); }
+.pb-kartu--ini { border-left: 4px solid var(--primary); background: var(--primary-50); }
+.pb-kartu__kepala { display: flex; align-items: center; gap: 10px; }
+.pb-kartu__ikon { display: none; }
+.pb-kartu__judul { min-width: 0; flex: 1; }
+.pb-kartu__judul h4 { margin: 0; font-size: var(--fs-lg); font-weight: 700; color: var(--text); }
+.pb-kartu__judul p { margin: 2px 0 0; font-size: var(--fs-xs); color: var(--text-muted); }
+.pb-status { flex: none; align-self: flex-start; padding: 1px 8px; border-radius: 4px; background: var(--bg); font-size: var(--fs-2xs); font-weight: 600; color: var(--text-muted); }
+.pb-status--ini { background: var(--primary); color: #fff; }
+.pb-status--tuntas { background: var(--success-light); color: var(--success); }
+.pb-angka { display: flex; gap: 24px; margin: 0; }
+.pb-angka div { padding: 0; background: none; border: 0; }
+.pb-angka dt { font-size: var(--fs-2xs); font-weight: 400; color: var(--text-muted); }
+.pb-angka dd { margin: 0; font-size: var(--fs-xl); font-weight: 700; line-height: 1.2; color: var(--text); }
+.pb-angka .is-sudah dd { color: var(--success); }
+.pb-angka .is-belum dd { color: var(--warning); }
+.pb-progres { grid-column: 1 / -1; height: 5px; border-radius: 3px; background: var(--border-light); overflow: hidden; }
+.pb-progres span { display: block; height: 100%; border-radius: 3px; background: var(--success); }
+.pb-kartu__aksi { display: flex; gap: 6px; }
+.pb-kartu__aksi .md-btn { padding: 5px 12px; min-height: 0; font-size: var(--fs-xs); gap: 5px; }
+.pb-catatan { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 20px 0 0; font-size: var(--fs-sm); color: var(--text-muted); }
+
+/* Hari di luar bulan terpilih: tetap tampil, tetapi tidak dapat diisi. */
+.mg-hari--luar { opacity: .55; background: repeating-linear-gradient(135deg, var(--surface) 0 10px, var(--bg) 10px 20px); }
+.mg-hari--luar .mg-hari__head { background: #eef1f4; }
+.mg-hari--luar.mg-hari--libur .mg-hari__head { background: #c98a91; border-bottom-color: #c98a91; }
+.mg-hari--luar .mg-kunci { border-color: var(--border); background: #eef1f4; color: var(--text-muted); }
+.md-day-picker__nav.is-disabled { opacity: .35; pointer-events: none; }
+.md-id-cal__day.is-luar { opacity: .25; cursor: not-allowed; }
+
+@media (max-width: 575.98px) {
+    .pb-daftar { grid-template-columns: minmax(0, 1fr); }
+    .pb-kartu { grid-template-columns: minmax(0, 1fr); }
+    .pb-angka { flex-wrap: wrap; }
+}

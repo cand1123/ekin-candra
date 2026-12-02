@@ -109,6 +109,7 @@
         : "Daftar \"hari kerja belum Anda isi\" tidak ada di halaman ini. Antrean tidak diubah.";
       return { status: "ERROR", message };
     }
+    await chrome.storage.local.set({ bknKosong: { tanggal: missing.tanggal, waktu: Date.now() } });
     const signature = JSON.stringify(missing);
     if (!force && signature === lastSignature && Date.now() - lastRun < JEDA_ULANG) return null;
     lastSignature = signature;
@@ -124,33 +125,18 @@
     return running;
   }
 
-  async function autoSync() {
-    const { otomatis = true } = await chrome.storage.local.get("otomatis");
-    if (!otomatis || !location.pathname.includes("/kinerja_harian/") || !readMissing()) return;
-    await sync(false); // hasilnya tampil di popup
-  }
-
-  const runAuto = () => autoSync().catch((err) => console.warn("Otomasi E-Kin gagal:", err));
-
-  // Daftar dimuat dan berubah tanpa muat ulang halaman: pantau perubahannya.
-  let timer = null;
-  let seen = "";
-  const schedule = () => {
-    clearTimeout(timer);
-    timer = setTimeout(() => {
-      const current = location.pathname + JSON.stringify(readMissing());
-      if (current === seen) return;
-      seen = current;
-      runAuto();
-    }, 1500);
-  };
-  new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true, characterData: true });
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") runAuto();
-  });
-  schedule();
-
   chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+    // Popup meminta daftar tanggal kosong setelah data E-Kin ditarik. Tidak menarik data E-Kin.
+    if (msg && msg.type === "BACA_KOSONG") {
+      const missing = readMissing();
+      if (!missing) {
+        sendResponse({ status: "ERROR", message: "Daftar \"hari kerja belum Anda isi\" tidak ada di halaman ini." });
+        return false;
+      }
+      chrome.storage.local.set({ bknKosong: { tanggal: missing.tanggal, waktu: Date.now() } })
+        .then(() => sendResponse({ status: "OK", tanggal: missing.tanggal }));
+      return true;
+    }
     if (!msg || msg.type !== "SYNC_KALENDER") return false;
     sync(true).then(sendResponse, (err) => sendResponse({ status: "ERROR", message: err.message }));
     return true;

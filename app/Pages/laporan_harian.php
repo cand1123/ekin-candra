@@ -200,8 +200,22 @@ $uid = current_user_id();
 ensure_rhk_schema_ready($mysqli);
 
 $today = (new DateTime())->format('Y-m-d');
+$namaBulan = ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+
+/* Alur: Menu Kegiatan > pilih bulan aktif > masuk ke bulan tersebut.
+   ?bulan=YYYY-MM membuka bulan itu; ?tanggal=YYYY-MM-DD membuka bulan dari tanggal tersebut.
+   Tanpa keduanya, halaman menampilkan pilihan bulan aktif. */
+$paramBulan = trim((string)($_GET['bulan'] ?? ''));
 $filter_tanggal = trim((string)($_GET['tanggal'] ?? ''));
-if ($filter_tanggal === '' || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $filter_tanggal)) {
+if ($filter_tanggal === '' && preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $paramBulan)) {
+    $filter_tanggal = substr($today, 0, 7) === $paramBulan ? $today : $paramBulan . '-01';
+}
+if ($filter_tanggal === '') {
+    require __DIR__ . '/../Views/partial/pilih_bulan_kegiatan.php';
+    require_once __DIR__ . '/../Views/layouts/footer.php';
+    return;
+}
+if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $filter_tanggal)) {
     $filter_tanggal = $today;
 } else {
     $dt = DateTime::createFromFormat('Y-m-d', $filter_tanggal);
@@ -275,21 +289,32 @@ require_once __DIR__ . '/../helpers/drive_folder.php';
 $statusBkn = asn_bkn_status($mysqli, $uid, $startDate, $endDate);
 $tautanDrive = asn_drive_tautan_harian($mysqli, $uid, $daftarLaporan);
 
-$namaBulan = ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 $dtLap = DateTime::createFromFormat('Y-m-d', $tanggalDefault);
+
+/* Bulan terpilih: hanya tanggal di bulan ini yang dapat diisi dan dituju. */
+$awalBulan = $dtLap->format('Y-m-01');
+$akhirBulan = $dtLap->format('Y-m-t');
+$kodeBulan = $dtLap->format('Y-m');
+$labelBulanPilih = $namaBulan[(int)$dtLap->format('n')] . ' ' . $dtLap->format('Y');
+$hariIniDiBulan = ($today >= $awalBulan && $today <= $akhirBulan);
+$adaMingguPrev = $startDate > $awalBulan;
+$adaMingguNext = $endDate < $akhirBulan;
+
 $dtPrev = clone $dtLap;
 $dtPrev->modify('-7 days');
 $dtNext = clone $dtLap;
 $dtNext->modify('+7 days');
-$tanggalPrev = $dtPrev->format('Y-m-d');
-$tanggalNext = $dtNext->format('Y-m-d');
+$tanggalPrev = max($dtPrev->format('Y-m-d'), $awalBulan);
+$tanggalNext = min($dtNext->format('Y-m-d'), $akhirBulan);
+$dtPrev = DateTime::createFromFormat('Y-m-d', $tanggalPrev);
+$dtNext = DateTime::createFromFormat('Y-m-d', $tanggalNext);
 $urlHariPrev = 'laporan_harian.php?tanggal=' . rawurlencode($tanggalPrev);
 $urlHariNext = 'laporan_harian.php?tanggal=' . rawurlencode($tanggalNext);
 $labelHariPrev = nama_hari($tanggalPrev) . ', ' . (int)$dtPrev->format('d') . ' ' . $namaBulan[(int)$dtPrev->format('m')];
 $labelHariNext = nama_hari($tanggalNext) . ', ' . (int)$dtNext->format('d') . ' ' . $namaBulan[(int)$dtNext->format('m')];
 $labelHariAktif = nama_hari($tanggalDefault);
 $labelTanggalAktif = (int)$dtLap->format('d') . ' ' . $namaBulan[(int)$dtLap->format('m')] . ' ' . $dtLap->format('Y');
-$isHariIni = ($today >= $startDate && $today <= $endDate); // minggu berjalan
+$isHariIni = ($today >= $startDate && $today <= $endDate) && $hariIniDiBulan; // minggu berjalan
 $labelMinggu = (int)$dtSenin->format('d')
     . ($dtSenin->format('Y-m') === $dtMinggu->format('Y-m') ? '' : ' ' . $namaBulan[(int)$dtSenin->format('m')]
         . ($dtSenin->format('Y') === $dtMinggu->format('Y') ? '' : ' ' . $dtSenin->format('Y')))
@@ -325,10 +350,11 @@ require __DIR__ . '/../Views/partial/pdf_preview_panel.php';
 <?php else: ?>
 <div class="md-page-header">
     <div>
-        <h2 class="md-page-header__title"><i class="bi bi-journal-text"></i>Laporan Harian</h2>
+        <a href="laporan_harian.php" class="pb-kembali"><i class="bi bi-arrow-left"></i>Pilih bulan</a>
+        <h2 class="md-page-header__title"><i class="bi bi-journal-text"></i>Laporan Harian · <?= htmlspecialchars($labelBulanPilih) ?></h2>
     </div>
     <div class="md-filter-bar__group">
-        <button type="button" class="md-btn md-btn--primary" data-bs-toggle="modal" data-bs-target="#tambahLaporanModal">
+        <button type="button" class="md-btn md-btn--primary" data-bs-toggle="modal" data-bs-target="#tambahLaporanModal" data-tambah-tanggal="<?= htmlspecialchars($hariIniDiBulan ? $today : $awalBulan) ?>">
             <i class="bi bi-plus-lg"></i>Tambah Laporan
         </button>
     </div>
@@ -396,7 +422,7 @@ require __DIR__ . '/../Views/partial/pdf_preview_panel.php';
     <form method="GET" action="" id="filterForm" class="md-filter-form md-filter-form--date-only">
         <div class="md-day-picker" role="navigation" aria-label="Navigasi minggu laporan">
             <a href="<?= htmlspecialchars($urlHariPrev, ENT_QUOTES, 'UTF-8') ?>"
-               class="md-day-picker__nav"
+               class="md-day-picker__nav<?= $adaMingguPrev ? '' : ' is-disabled' ?>"<?= $adaMingguPrev ? '' : ' aria-disabled="true" tabindex="-1"' ?>
                title="Minggu sebelumnya: <?= htmlspecialchars($labelHariPrev, ENT_QUOTES, 'UTF-8') ?>"
                aria-label="Minggu sebelumnya: <?= htmlspecialchars($labelHariPrev, ENT_QUOTES, 'UTF-8') ?>">
                 <i class="bi bi-chevron-left"></i>
@@ -418,16 +444,17 @@ require __DIR__ . '/../Views/partial/pdf_preview_panel.php';
             </button>
 
             <a href="<?= htmlspecialchars($urlHariNext, ENT_QUOTES, 'UTF-8') ?>"
-               class="md-day-picker__nav"
+               class="md-day-picker__nav<?= $adaMingguNext ? '' : ' is-disabled' ?>"<?= $adaMingguNext ? '' : ' aria-disabled="true" tabindex="-1"' ?>
                title="Minggu berikutnya: <?= htmlspecialchars($labelHariNext, ENT_QUOTES, 'UTF-8') ?>"
                aria-label="Minggu berikutnya: <?= htmlspecialchars($labelHariNext, ENT_QUOTES, 'UTF-8') ?>">
                 <i class="bi bi-chevron-right"></i>
             </a>
         </div>
         <input type="hidden" name="tanggal" id="filter-tanggal" value="<?= htmlspecialchars($tanggalDefault) ?>">
-        <div class="md-id-cal" id="filter-tanggal-cal" hidden role="dialog" aria-label="Kalender"></div>
+        <div class="md-id-cal" id="filter-tanggal-cal" hidden role="dialog" aria-label="Kalender"
+             data-awal="<?= htmlspecialchars($awalBulan) ?>" data-akhir="<?= htmlspecialchars($akhirBulan) ?>"></div>
 
-        <?php if (!$isHariIni): ?>
+        <?php if (!$isHariIni && $hariIniDiBulan): ?>
             <div class="md-filter-form__actions">
                 <a href="laporan_harian.php?tanggal=<?= htmlspecialchars($today, ENT_QUOTES, 'UTF-8') ?>" class="md-btn md-btn--secondary md-btn--sm">
                     <i class="bi bi-lightning-charge"></i>Minggu Ini
@@ -447,6 +474,9 @@ require __DIR__ . '/../Views/partial/pdf_preview_panel.php';
     var bulanNama = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
     var hariNama = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
     var view = parseTanggal(fTanggal.value) || new Date();
+    var batasAwal = fCal.getAttribute('data-awal');
+    var batasAkhir = fCal.getAttribute('data-akhir');
+    function diBulan(t) { return iso(t) >= batasAwal && iso(t) <= batasAkhir; }
 
     function pad(n) { return n < 10 ? '0' + n : String(n); }
     function iso(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
@@ -467,10 +497,9 @@ require __DIR__ . '/../Views/partial/pdf_preview_panel.php';
         var mulai = new Date(tahun, bulan, 1 - offset);
         var dipilih = parseTanggal(fTanggal.value);
         var hariIni = new Date();
+        /* Hanya bulan terpilih: tanpa tombol pindah bulan. */
         var html = '<div class="md-id-cal__head">'
-            + '<button type="button" class="md-id-cal__nav" data-cal="prev" aria-label="Bulan sebelumnya"><i class="bi bi-chevron-left"></i></button>'
             + '<div class="md-id-cal__title">' + bulanNama[bulan] + ' ' + tahun + '</div>'
-            + '<button type="button" class="md-id-cal__nav" data-cal="next" aria-label="Bulan berikutnya"><i class="bi bi-chevron-right"></i></button>'
             + '</div><div class="md-id-cal__grid">';
         for (var h = 0; h < 7; h++) {
             html += '<div class="md-id-cal__dow' + (h >= 5 ? ' is-weekend' : '') + '">' + hariNama[h] + '</div>';
@@ -482,9 +511,14 @@ require __DIR__ . '/../Views/partial/pdf_preview_panel.php';
             if (tgl.getDay() === 0 || tgl.getDay() === 6) cls += ' is-weekend';
             if (samaHari(tgl, hariIni)) cls += ' is-today';
             if (samaHari(tgl, dipilih)) cls += ' is-selected';
+            if (!diBulan(tgl)) {
+                html += '<button type="button" class="' + cls + ' is-luar" disabled aria-hidden="true" tabindex="-1">' + tgl.getDate() + '</button>';
+                continue;
+            }
             html += '<button type="button" class="' + cls + '" data-date="' + iso(tgl) + '">' + tgl.getDate() + '</button>';
         }
-        html += '</div><button type="button" class="md-id-cal__today" data-cal="today">Hari ini</button>';
+        html += '</div>';
+        if (diBulan(hariIni)) html += '<button type="button" class="md-id-cal__today" data-cal="today">Hari ini</button>';
         fCal.innerHTML = html;
     }
 
@@ -517,7 +551,7 @@ require __DIR__ . '/../Views/partial/pdf_preview_panel.php';
 
     fCal.addEventListener('click', function (e) {
         var tombol = e.target.closest('button');
-        if (!tombol) return;
+        if (!tombol || tombol.disabled) return;
         var arah = tombol.getAttribute('data-cal');
         if (arah === 'prev' || arah === 'next') {
             view = new Date(view.getFullYear(), view.getMonth() + (arah === 'next' ? 1 : -1), 1);
@@ -563,10 +597,8 @@ while ($row = $result->fetch_assoc()) {
 <?php
 $bulanAktif = ra_bulan_aktif($mysqli, $uid);
 $bulanBelum = [];
-foreach ([$dtSenin, $dtMinggu] as $dtCek) {
-    if (!isset($bulanAktif[$dtCek->format('Y-m')])) {
-        $bulanBelum[$dtCek->format('Y-m')] = $namaBulan[(int)$dtCek->format('n')] . ' ' . $dtCek->format('Y');
-    }
+if (!isset($bulanAktif[$kodeBulan])) {
+    $bulanBelum[$kodeBulan] = $labelBulanPilih;
 }
 ?>
 <?php if ($bulanBelum): ?>
@@ -604,8 +636,9 @@ foreach ([$dtSenin, $dtMinggu] as $dtCek) {
         . json_encode('Tanggal Laporan: ' . $namaTgl . ' ' . $dtHari->format('Y'), JSON_UNESCAPED_UNICODE) . ')';
     $akhirPekan = (int)$dtHari->format('N') >= 6; // Sabtu & Minggu
     $bulanKunci = !isset($bulanAktif[$dtHari->format('Y-m')]); // belum ada Rencana Aksi
+    $luarBulan = $dtHari->format('Y-m') !== $kodeBulan; // hanya bulan terpilih yang dapat diisi
 ?>
-<section class="mg-hari<?= $akhirPekan ? ' mg-hari--libur' : '' ?><?= $bulanKunci ? ' mg-hari--kunci' : '' ?><?= $tglHari === $today ? ' mg-hari--ini' : '' ?>">
+<section class="mg-hari<?= $akhirPekan ? ' mg-hari--libur' : '' ?><?= $bulanKunci ? ' mg-hari--kunci' : '' ?><?= $luarBulan ? ' mg-hari--luar' : '' ?><?= $tglHari === $today ? ' mg-hari--ini' : '' ?>">
     <header class="mg-hari__head">
         <h3><?= htmlspecialchars($namaHari) ?></h3>
         <span class="mg-hari__tgl"><?= (int)$dtHari->format('d') ?></span>
@@ -661,7 +694,9 @@ foreach ([$dtSenin, $dtMinggu] as $dtCek) {
     </div>
 
     <footer class="mg-hari__aksi">
-        <?php if ($akhirPekan || $bulanKunci): ?>
+        <?php if ($luarBulan): ?>
+        <span class="mg-kunci" title="Di luar bulan <?= htmlspecialchars($labelBulanPilih) ?>. Pilih bulan <?= htmlspecialchars($namaBulan[(int)$dtHari->format('n')]) ?> untuk mengisi."><i class="bi bi-lock-fill"></i>Di luar bulan</span>
+        <?php elseif ($akhirPekan || $bulanKunci): ?>
         <span class="mg-kunci" title="<?= $bulanKunci ? 'Belum ada Rencana Aksi untuk bulan ini' : 'Sabtu dan Minggu tidak dapat diisi laporan' ?>"><i class="bi bi-lock-fill"></i>Terkunci</span>
         <?php else: ?>
         <button type="button" data-bs-toggle="modal" data-bs-target="#tambahLaporanModal"
@@ -688,6 +723,31 @@ document.querySelectorAll('[data-tambah-tanggal]').forEach(function (tombol) {
         if (kolom) kolom.value = tombol.getAttribute('data-tambah-tanggal');
     }, true);
 });
+
+/* Laporan baru hanya boleh bertanggal di bulan terpilih. Laporan lama yang diedit
+   (punya data-asal) tetap boleh di tanggalnya sendiri. */
+(function () {
+    var kolom = document.getElementById('mdTanggal');
+    var modal = document.getElementById('tambahLaporanModal');
+    if (!kolom) return;
+    var awal = <?= json_encode($awalBulan) ?>;
+    var akhir = <?= json_encode($akhirBulan) ?>;
+    var bawaan = <?= json_encode($hariIniDiBulan ? $today : $awalBulan) ?>;
+    kolom.setAttribute('data-default', bawaan);
+    if (kolom.value < awal || kolom.value > akhir) kolom.value = bawaan;
+    function sesuaikan() {
+        if (kolom.hasAttribute('data-asal')) {
+            kolom.removeAttribute('min');
+            kolom.removeAttribute('max');
+        } else {
+            kolom.min = awal;
+            kolom.max = akhir;
+        }
+    }
+    sesuaikan();
+    kolom.addEventListener('input', sesuaikan);
+    if (modal) modal.addEventListener('show.bs.modal', sesuaikan);
+})();
 </script>
 
 <script src="<?= asn_asset_href('assets/js/status-bkn.js') ?>" defer></script>

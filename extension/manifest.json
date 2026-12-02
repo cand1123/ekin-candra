@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
   "name": "Kinerjaku",
-  "version": "0.5.6",
+  "version": "0.6.0",
   "description": "Memindahkan laporan harian ke form Kinerja Harian, satu per satu.",
+  "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
   "permissions": ["storage", "activeTab", "scripting"],
   "host_permissions": [
     "https://ekin-candra.vercel.app/*",
@@ -14,6 +15,7 @@
   },
   "action": {
     "default_title": "Kinerjaku",
+    "default_icon": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
     "default_popup": "popup.html"
   },
   "content_scripts": [
