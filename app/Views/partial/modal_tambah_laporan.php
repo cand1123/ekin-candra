@@ -29,7 +29,6 @@ if ($__errTambah === 1) {
                 <input type="hidden" name="jumlah_kegiatan" id="mdJumlah" value="1">
                 <input type="hidden" name="hasil" id="mdHasil" value="">
                 <div class="modal-header">
-                    <span class="md-icon-tile md-icon-tile--primary" aria-hidden="true"><i class="bi bi-plus-circle" id="mdModalIcon"></i></span>
                     <div>
                         <h5 class="md-modal__title" id="tambahLaporanModalLabel">Tambah Laporan Harian</h5>
                     </div>

@@ -552,7 +552,6 @@ $_onclickPdf = 'return openPreviewLaporan(' . json_encode($_pdfUrl, JSON_UNESCAP
                 <input type="hidden" name="bulan"  id="cap_bulan" value="">
                 <input type="hidden" name="tahun"  id="cap_tahun" value="">
                 <div class="modal-header md-modal__header">
-                    <span class="md-icon-tile md-icon-tile--primary" aria-hidden="true"><i class="bi bi-trophy"></i></span>
                     <div>
                         <h5 class="md-modal__title" id="modalCapaianLabel">Output / Hasil Rencana Hasil Kerja (RHK)</h5>
                         <p class="md-modal__subtitle" id="cap_subtitle">Periode</p>

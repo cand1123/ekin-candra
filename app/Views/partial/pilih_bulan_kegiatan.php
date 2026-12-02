@@ -95,16 +95,16 @@ foreach ($pbBulanAktif as $kode) {
                     <b><?= (int)$dtAwal->format('n') ?></b>
                 </span>
                 <div class="pb-kartu__judul">
-                    <h4><?= htmlspecialchars($nama) ?></h4>
+                    <div class="pb-kartu__nama"><h4><?= htmlspecialchars($nama) ?></h4>
+                    <?php if ($berjalan): ?>
+                        <span class="pb-status pb-status--ini">Bulan berjalan</span>
+                    <?php elseif ($lewat && $rk['laporan'] > 0 && $belum === 0 && !$pbBknGagal): ?>
+                        <span class="pb-status pb-status--tuntas"><i class="bi bi-check2"></i>Tuntas</span>
+                    <?php elseif (!$lewat): ?>
+                        <span class="pb-status">Akan datang</span>
+                    <?php endif; ?></div>
                     <p><?= htmlspecialchars($periode) ?></p>
                 </div>
-                <?php if ($berjalan): ?>
-                    <span class="pb-status pb-status--ini">Bulan berjalan</span>
-                <?php elseif ($lewat && $rk['laporan'] > 0 && $belum === 0 && !$pbBknGagal): ?>
-                    <span class="pb-status pb-status--tuntas"><i class="bi bi-check2"></i>Tuntas</span>
-                <?php elseif (!$lewat): ?>
-                    <span class="pb-status">Akan datang</span>
-                <?php endif; ?>
             </header>
 
             <dl class="pb-angka">

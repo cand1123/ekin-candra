@@ -97,7 +97,7 @@ function renderItem(item, isNext, waiting) {
 
   if (item.statusBkn === "sudah") {
     actions.append(actionButton("Batalkan status", async () => {
-      if (!confirm("Tandai item ini belum disubmit? Item dapat terisi lagi ke BKN.")) return;
+      if (!(await konfirmasi("Tandai item ini belum disubmit? Item dapat terisi lagi ke BKN."))) return;
       await Bridge.markSubmitted(item, false);
       show("Item ditandai belum disubmit.", COLOR.ok);
     }, "secondary"));
@@ -105,7 +105,7 @@ function renderItem(item, isNext, waiting) {
     actions.append(
       actionButton(item.terisiPada ? "Isi ulang" : "Isi ke BKN", () => fill(item.itemId)),
       actionButton("Sudah disubmit", async () => {
-        if (!confirm(`Sudah Anda simpan di BKN untuk ${item.tanggal}, ${item.jamMulai}–${item.jamSelesai}?`)) return;
+        if (!(await konfirmasi(`Sudah Anda simpan di BKN untuk ${item.tanggal}, ${item.jamMulai}–${item.jamSelesai}?`))) return;
         await Bridge.markSubmitted(item, true);
         show("Dicatat sudah disubmit.", COLOR.ok);
       }, "secondary")
@@ -161,6 +161,18 @@ async function renderQueue() {
   const visible = queue.filter((item) => !onlyPending.checked || item.statusBkn !== "sudah");
   visible.forEach((item) => listEl.append(renderItem(item, item === next, !!bknPending[item.itemId])));
   if (visible.length === 0) listEl.append(element("li", "Semua item sudah disubmit ke BKN.", "kosong"));
+}
+
+// Pengganti confirm(): popup di dalam ekstensi; menghasilkan true bila OK ditekan.
+function konfirmasi(text, title = "Konfirmasi") {
+  const dlg = document.getElementById("dialogKonfirmasi");
+  document.getElementById("judulKonfirmasi").textContent = title;
+  document.getElementById("isiKonfirmasi").textContent = text;
+  return new Promise((resolve) => {
+    dlg.addEventListener("close", () => resolve(dlg.returnValue === "ok"), { once: true });
+    dlg.returnValue = "batal";
+    dlg.showModal();
+  });
 }
 
 // textContent dipakai agar isi ringkasan tidak dibaca sebagai HTML.
@@ -348,8 +360,8 @@ async function bacaKosongBkn() {
   show(`${res.tanggal.length} tanggal kosong di BKN ditemukan. Antrean disesuaikan dengan tanggal tersebut.`, COLOR.ok);
 }
 
-btnAuto.addEventListener("click", () => {
-  if (!confirm("Isi dan simpan SEMUA tanggal yang belum diisi di BKN secara otomatis? Tab BKN harus tetap terbuka. Proses berhenti bila ada yang gagal.")) return;
+btnAuto.addEventListener("click", async () => {
+  if (!(await konfirmasi("Isi dan simpan SEMUA tanggal yang belum diisi di BKN secara otomatis? Tab BKN harus tetap terbuka. Proses berhenti bila ada yang gagal."))) return;
   toBkn({ type: "FILL_BKN_ALL" }, "Mengisi dan menyimpan semua... (jangan tutup tab BKN)", 60 * 60 * 1000);
 });
 
@@ -357,8 +369,8 @@ btnFill.addEventListener("click", () => fill());
 
 btnForm.addEventListener("click", () => toBkn({ type: "SALIN_FORM" }, "Membaca form..."));
 
-btnReset.addEventListener("click", () => {
-  if (!confirm("Hapus seluruh antrean?")) return;
+btnReset.addEventListener("click", async () => {
+  if (!(await konfirmasi("Hapus seluruh antrean?"))) return;
   chrome.runtime.sendMessage({ type: "RESET_QUEUE" }, async (res) => {
     const error = chrome.runtime.lastError;
     if (error || !res || res.status !== "OK") {

@@ -136,6 +136,9 @@
     /* Tombol aksi utama dengan ikon besar */
     .aksi-utama { display: grid; gap: 8px; }
     .aksi-utama button { justify-content: flex-start; padding: 11px 12px; }
+    .aksi-dua { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .aksi-dua button { flex-direction: column; align-items: flex-start; gap: 8px; }
+    .aksi-dua .label-btn { flex: 0 1 auto; }
     .aksi-utama .bulat {
       display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px;
       background: rgba(255, 255, 255, .18);
@@ -281,6 +284,9 @@
     dialog[data-tone="error"] .dlg-ikon { background: var(--error-soft); color: var(--error); }
     dialog h2 { margin: 0; color: var(--ink); font-size: 15px; letter-spacing: -.01em; text-transform: none; }
     #isiInfo { margin: 12px 18px 16px; white-space: pre-line; overflow-wrap: anywhere; font-weight: 500; line-height: 1.6; }
+    .isi-dlg { margin: 12px 18px 16px; overflow-wrap: anywhere; font-weight: 500; line-height: 1.6; }
+    .dlg-aksi { display: flex; gap: 8px; }
+    .dlg-aksi button { flex: 1 1 0; }
     dialog form { margin: 0; padding: 12px 18px 16px; background: var(--soft); border-top: 1px solid var(--line-soft); }
   </style>
 </head>
@@ -331,24 +337,25 @@
     <section id="step1" aria-labelledby="judulStep1">
       <div class="card">
         <h2 id="judulStep1">Langkah kerja</h2>
-        <p class="hint">Buka tab E-Kin atau Kinerja Harian BKN, lalu jalankan langkah di bawah secara berurutan.</p>
         <div class="aksi-utama">
           <!-- di tab BKN: mengikuti daftar hari belum diisi -->
           <button id="btnScrape" type="button">
             <span class="bulat"><svg class="ic"><use href="#i-unduh"/></svg></span>
-            <span class="label-btn"><small>Langkah 1</small>Ambil data dari E-Kin<em>Tarik laporan harian yang belum masuk BKN</em></span>
+            <span class="label-btn"><small>Langkah 1</small>Ambil data dari E-Kin</span>
           </button>
-          <button id="btnFill" type="button">
-            <span class="bulat"><svg class="ic"><use href="#i-kirim"/></svg></span>
-            <span class="label-btn"><small>Langkah 2</small>Isi data berikutnya ke BKN<em>Isi form, periksa, lalu simpan di BKN</em></span>
-          </button>
-          <button id="btnAuto" type="button" class="secondary" title="Mengisi lalu menekan OK otomatis untuk semua tanggal yang belum diisi. Berhenti bila ada yang gagal.">
-            <span class="bulat"><svg class="ic"><use href="#i-kirim"/></svg></span>
-            <span class="label-btn"><small>Otomatis</small>Isi &amp; simpan semua tanggal kosong<em>Menekan OK di BKN untuk setiap laporan</em></span>
-          </button>
+          <div class="aksi-dua">
+            <button id="btnFill" type="button">
+              <span class="bulat"><svg class="ic"><use href="#i-kirim"/></svg></span>
+              <span class="label-btn"><small>Langkah 2</small>Isi data berikutnya ke BKN</span>
+            </button>
+            <button id="btnAuto" type="button" class="secondary" title="Mengisi lalu menekan OK otomatis untuk semua tanggal yang belum diisi. Berhenti bila ada yang gagal.">
+              <span class="bulat"><svg class="ic"><use href="#i-kirim"/></svg></span>
+              <span class="label-btn"><small>Otomatis</small>Isi &amp; simpan semua tanggal kosong</span>
+            </button>
+          </div>
           <button id="btnLihat" type="button" class="secondary" hidden>
             <span class="bulat"><svg class="ic"><use href="#i-daftar"/></svg></span>
-            <span class="label-btn"><small>Langkah 3</small>Lihat laporan belum disubmit<em>Pantau sisa antrean dan tandai yang sudah disubmit</em></span>
+            <span class="label-btn"><small>Langkah 3</small>Lihat laporan belum disubmit</span>
             <svg class="ic chev"><use href="#i-kanan"/></svg>
           </button>
         </div>
@@ -383,6 +390,18 @@
     </div>
     <p id="isiInfo"></p>
     <form method="dialog"><button id="btnOkInfo">OK</button></form>
+  </dialog>
+  <!-- Konfirmasi (pengganti confirm() bawaan browser). -->
+  <dialog id="dialogKonfirmasi" aria-labelledby="judulKonfirmasi" data-tone="warn">
+    <div class="dlg-kepala">
+      <span class="dlg-ikon"><svg class="ic"><use href="#i-info"/></svg></span>
+      <h2 id="judulKonfirmasi">Konfirmasi</h2>
+    </div>
+    <p id="isiKonfirmasi" class="isi-dlg"></p>
+    <form method="dialog" class="dlg-aksi">
+      <button id="btnBatalKonfirmasi" value="batal" class="secondary">Batal</button>
+      <button id="btnOkKonfirmasi" value="ok">OK</button>
+    </form>
   </dialog>
   <script src="shared.js"></script>
   <script src="popup.js"></script>

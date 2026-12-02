@@ -738,9 +738,6 @@ if ($mRT !== null) {
             <div class="modal-content md-modal__content">
                 <div class="modal-header md-modal__header">
                     <div class="d-flex align-items-start gap-3 flex-grow-1">
-                        <div class="md-icon-tile md-icon-tile--primary" id="rhkModalIconTile">
-                            <i class="bi bi-journal-plus"></i>
-                        </div>
                         <div class="flex-grow-1 min-w-0">
                             <h5 class="md-modal__title" id="rhkFormModalLabel">Tambah Rencana Aksi</h5>
                         </div>
@@ -837,9 +834,6 @@ if ($mRT !== null) {
             <div class="modal-content md-modal__content">
                 <div class="modal-header md-modal__header">
                     <div class="d-flex align-items-start gap-3 flex-grow-1">
-                        <div class="md-icon-tile md-icon-tile--primary">
-                            <i class="bi bi-list-check"></i>
-                        </div>
                         <div class="flex-grow-1 min-w-0">
                             <h5 class="md-modal__title" id="rencanaAksiModalLabel">Rencana Aksi</h5>
                             <div class="md-modal__subtitle" id="rencanaAksiModalSubtitle"></div>
@@ -851,13 +845,6 @@ if ($mRT !== null) {
                     <div class="modal-body md-modal__body">
                         <input type="hidden" name="simpan_rencana_aksi" value="1">
                         <input type="hidden" name="rhk_id" id="raRHKId" value="">
-
-                        <div class="md-callout md-callout--info md-sp-4" id="raInfoCallout">
-                            <i class="bi bi-info-circle"></i>
-                            <div>
-                                Hanya bulan berjalan yang bisa diubah.
-                            </div>
-                        </div>
 
                         <!-- Section 1: Rencana Aksi Bulan Ini (bisa beberapa item) -->
                         <div class="md-form-section">
@@ -871,17 +858,6 @@ if ($mRT !== null) {
                                 </button>
                             </div>
                             <div id="raIndikatorList" class="ra-indikator-list"></div>
-                            <div class="md-hint md-mt-2">Isi satu atau lebih rencana aksi. Gunakan tombol <strong>Tambah Item</strong> untuk menambah baris.</div>
-                        </div>
-
-                        <!-- Section 2: Riwayat -->
-                        <div class="md-form-section">
-                            <div class="md-form-section__title"><i class="bi bi-clock-history" aria-hidden="true"></i> Riwayat Rencana Aksi</div>
-                            <div id="raHistoryList">
-                                <div class="md-empty md-empty--sm">
-                                    <div class="md-empty__desc text-muted">Belum ada riwayat rencana aksi.</div>
-                                </div>
-                            </div>
                         </div>
                     </div>
                     <div class="modal-footer md-modal__footer">

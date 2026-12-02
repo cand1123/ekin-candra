@@ -438,7 +438,6 @@ $hasRHK = count($opsiRencanaAksi) > 0;
                 <input type="hidden" name="MAX_FILE_SIZE" value="5242880">
                 <input type="hidden" name="aksi" value="tambah">
                 <div class="modal-header">
-                    <span class="md-icon-tile md-icon-tile--primary" aria-hidden="true"><i class="bi bi-plus-circle"></i></span>
                     <div>
                         <h5 class="md-modal__title" id="tambahLaporanModalLabel">Tambah Laporan Harian</h5>
                     </div>

@@ -54,6 +54,25 @@ if (!$stmtList) {
 }
 $jmlRHK = count($listRHK);
 
+/* ---- Realisasi per RHK dari laporan bulanan (output_hasil per bulan) ---- */
+$realisasi = [];
+$namaBulanReal = [1=>'Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+if ($errorQueryRHK === '') {
+    $stmtReal = $mysqli->prepare("SELECT rhk_id, bulan, output_hasil FROM rhk_bulanan_capaian
+                                 WHERE user_id = ? AND tahun = ? AND output_hasil IS NOT NULL AND output_hasil <> ''
+                                 ORDER BY bulan ASC");
+    if ($stmtReal) {
+        $stmtReal->bind_param('ii', $uid, $filter['tahun']);
+        if ($stmtReal->execute()) {
+            $resReal = $stmtReal->get_result();
+            while ($r = $resReal->fetch_assoc()) {
+                $realisasi[(int)$r['rhk_id']][] = $r;
+            }
+        }
+        $stmtReal->close();
+    }
+}
+
 /* Total RHK user keseluruhan */
 if ($errorQueryRHK === '') {
     $sqlTotal = "SELECT COUNT(*) FROM rencana_hasil_kerja WHERE user_id = ?";
@@ -91,7 +110,7 @@ require_once __DIR__ . '/../Views/layouts/header.php';
 
     <!-- ============== FILTER BAR ============== -->
     <div class="md-filter-bar md-sp-6">
-        <form method="GET" id="formFilterRHK" action="pengaturan.php" class="md-filter-bar__group">
+        <form method="GET" id="formFilterRHK" action="pengaturan.php" class="md-filter-bar__group" style="flex:0 1 auto;">
             <div class="md-filter-bar__item">
                 <div class="md-label-group">
                     <i class="bi bi-calendar-check md-label-group__icon"></i>
@@ -117,9 +136,6 @@ require_once __DIR__ . '/../Views/layouts/header.php';
             <div class="modal-content md-modal__content">
                 <form method="POST" action="rhk.php?aksi=tambah" id="formTambahRHK" novalidate data-guard-submit>
                     <div class="modal-header md-modal__header">
-                        <span class="md-icon-tile md-icon-tile--primary" aria-hidden="true">
-                            <i class="bi bi-journal-plus"></i>
-                        </span>
                         <div>
                             <h5 class="md-modal__title" id="modalFormRHKLabel">Tambah Rencana Hasil Kerja</h5>
                         </div>
@@ -232,13 +248,14 @@ require_once __DIR__ . '/../Views/layouts/header.php';
         </div>
 
         <div class="md-sp-8 table-responsive">
-            <table class="rhk-table rhk-table--compact">
+            <table class="rhk-table rhk-table--compact rhk-table--setting">
                 <thead>
                     <tr>
                         <th class="rhk-table__no">NO.</th>
                         <th class="rhk-table__rhk">NAMA RHK</th>
                         <th class="rhk-table__target">TARGET</th>
                         <th class="rhk-table__output">OUTPUT</th>
+                        <th class="rhk-table__realisasi">REALISASI</th>
                         <th class="rhk-table__aksi">AKSI</th>
                     </tr>
                 </thead>
@@ -262,6 +279,7 @@ require_once __DIR__ . '/../Views/layouts/header.php';
                             <td class="rhk-table__output">
                                 <div class="rhk-aksi-item mb-0"><?= htmlspecialchars(trim((string)$rhk['output']) !== '' ? $rhk['output'] : '-') ?></div>
                             </td>
+                            <td class="rhk-table__realisasi"><div class="rhk-aksi-item mb-0"><?= count($realisasi[(int)$rhk['id']] ?? []) ?> bulan</div></td>
                             <td class="rhk-table__aksi">
                                 <div class="rhk-btn-group">
                                     <a href="<?= htmlspecialchars($_hrefKelola) ?>" class="rhk-btn rhk-btn--green">

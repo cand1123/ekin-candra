@@ -758,7 +758,6 @@ document.querySelectorAll('[data-tambah-tanggal]').forEach(function (tombol) {
     <div class="modal-dialog modal-lg md-modal__dialog">
         <div class="modal-content">
             <div class="modal-header">
-                <span class="md-icon-tile md-icon-tile--primary"><i class="bi bi-images"></i></span>
                 <div>
                     <h5 class="md-modal__title">Bukti Kegiatan</h5>
                 </div>

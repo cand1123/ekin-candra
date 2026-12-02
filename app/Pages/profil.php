@@ -432,7 +432,6 @@ $totalSemuaData = $totalLaporan + $totalBukti + $totalRHK + $totalAksi + $totalC
             <form method="POST" action="" data-guard-submit>
                 <input type="hidden" name="hapus_semua" value="1">
                 <div class="modal-header">
-                    <span class="md-icon-tile md-icon-tile--danger" aria-hidden="true"><i class="bi bi-exclamation-octagon"></i></span>
                     <div>
                         <h5 class="md-modal__title" id="modalHapusSemuaLabel">Hapus semua data</h5>
                     </div>
