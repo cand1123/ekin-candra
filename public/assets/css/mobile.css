@@ -759,7 +759,7 @@
 @media (max-width: 767.98px) {
     .auth-wrapper {
         display: grid;
-        place-items: start center;
+        place-items: safe center;
         min-height: 100dvh;
         padding:
             calc(28px + env(safe-area-inset-top, 0px))
