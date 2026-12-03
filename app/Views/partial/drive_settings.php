@@ -2,10 +2,8 @@
 /* Kartu "Folder Google Drive" pada halaman Pengaturan. Memakai $mysqli & $uid halaman pemanggil. */
 require_once __DIR__ . '/../../helpers/drive_folder.php';
 
-/* Satu folder per bulan, dipakai untuk semua jenis laporan, pada tahun berjalan. */
-$dJenis = 'bulanan';
-$dTahun = (int)date('Y');
-$dFolders = asn_drive_folders($mysqli, $uid, $dJenis, $dTahun);
+$dJenis = 'utama';
+$dFolder = asn_drive_utama($mysqli, $uid);
 $dClientId = defined('GOOGLE_CLIENT_ID') ? GOOGLE_CLIENT_ID : '';
 $dApiKey = asn_google_api_key();
 $dSiap = $dClientId !== '' && $dApiKey !== '';
@@ -15,12 +13,12 @@ $dSiap = $dClientId !== '' && $dApiKey !== '';
          data-client-id="<?= htmlspecialchars($dClientId, ENT_QUOTES, 'UTF-8') ?>"
          data-api-key="<?= htmlspecialchars($dApiKey, ENT_QUOTES, 'UTF-8') ?>"
          data-app-id="<?= htmlspecialchars((string)strtok($dClientId, '-'), ENT_QUOTES, 'UTF-8') ?>"
-         data-jenis="<?= $dJenis ?>" data-tahun="<?= $dTahun ?>">
+         data-jenis="<?= $dJenis ?>">
     <div class="md-card__accent"></div>
     <div class="md-card__header">
         <div>
             <h3 class="md-card__title"><i class="bi bi-folder-symlink me-2"></i>Folder Google Drive</h3>
-            <p class="md-card__subtitle">Pilih satu folder untuk tiap bulan tahun <strong><?= $dTahun ?></strong>. Dipakai untuk laporan harian, bulanan, dan per RHK. Di dalam folder itu dibuat subfolder <strong>Laporan Harian</strong> dan <strong>Laporan Bulanan</strong>. Bulan tanpa pilihan tidak dapat dikirim.</p>
+            <p class="md-card__subtitle">Cukup pilih satu folder, misalnya <strong>EKinerjaku</strong>. Folder tahun, bulan, RHK, dan tanggal dibuat otomatis saat laporan dikirim.</p>
         </div>
     </div>
     <div class="md-card__body">
@@ -39,40 +37,43 @@ $dSiap = $dClientId !== '' && $dApiKey !== '';
             <div><div class="md-alert__text"></div></div>
         </div>
 
-        <ul class="drive-folder-list">
-            <?php foreach (asn_drive_nama_bulan() as $no => $namaBulan): $f = $dFolders[$no] ?? null; ?>
-            <li class="drive-folder" data-bulan="<?= $no ?>">
-                <span class="drive-folder__bulan"><?= $namaBulan ?></span>
-                <span class="drive-folder__nama<?= $f ? ' is-set' : '' ?>" data-nama>
-                    <?= $f ? htmlspecialchars($f['name'], ENT_QUOTES, 'UTF-8') : 'Belum dipilih' ?>
-                </span>
-                <span class="drive-folder__aksi">
-                    <button type="button" class="md-btn md-btn--secondary md-btn--sm" data-pilih<?= $dSiap ? '' : ' disabled' ?>>
-                        <i class="bi bi-folder2-open"></i><span><?= $f ? 'Ganti' : 'Pilih' ?></span>
-                    </button>
-                    <button type="button" class="md-btn-icon md-btn-icon--danger" data-hapus title="Hapus pilihan" aria-label="Hapus folder <?= $namaBulan ?>"<?= $f ? '' : ' hidden' ?>>
-                        <i class="bi bi-x-lg"></i>
-                    </button>
-                </span>
-            </li>
-            <?php endforeach; ?>
-        </ul>
+        <div class="drive-folder">
+            <i class="bi bi-folder2 drive-folder__ikon" aria-hidden="true"></i>
+            <span class="drive-folder__nama<?= $dFolder ? ' is-set' : '' ?>" data-nama>
+                <?= $dFolder ? htmlspecialchars($dFolder['name'], ENT_QUOTES, 'UTF-8') : 'Belum dipilih' ?>
+            </span>
+            <span class="drive-folder__aksi">
+                <button type="button" class="md-btn md-btn--secondary md-btn--sm" data-pilih<?= $dSiap ? '' : ' disabled' ?>>
+                    <i class="bi bi-folder2-open"></i><span><?= $dFolder ? 'Ganti' : 'Pilih' ?></span>
+                </button>
+                <button type="button" class="md-btn-icon md-btn-icon--danger" data-hapus title="Hapus pilihan" aria-label="Hapus pilihan folder"<?= $dFolder ? '' : ' hidden' ?>>
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </span>
+        </div>
+<pre class="drive-pohon" aria-label="Susunan folder yang dibuat otomatis">Folder pilihan Anda
+└─ <?= date('Y') ?>
+
+   └─ November
+      ├─ Laporan Bulanan
+      │  ├─ RHK 1
+      │  └─ RHK 2
+      └─ Laporan Harian
+         ├─ 01 November
+         └─ 02 November</pre>
     </div>
 </section>
 <style>
-    .drive-folder-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: var(--radius-md); }
-    .drive-folder { display: flex; align-items: center; gap: 12px; padding: 10px 14px; }
-    .drive-folder + .drive-folder { border-top: 1px solid var(--border); }
-    .drive-folder__bulan { flex: 0 0 96px; font-weight: 600; }
+    .drive-folder { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius-md); }
+    .drive-folder__ikon { font-size: var(--fs-xl); color: var(--primary); }
+    .drive-pohon { margin: 16px 0 0; padding: 14px 16px; border-radius: var(--radius-md); background: var(--bg); font-size: var(--fs-sm); line-height: 1.6; color: var(--text-muted); }
     .drive-folder__nama { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--text-muted); }
     .drive-folder__nama.is-set { color: var(--text); font-weight: 600; }
     .drive-folder__aksi { display: flex; align-items: center; gap: 6px; }
     .drive-folder__aksi [hidden] { display: none !important; }
     @media (max-width: 575.98px) {
-        .drive-folder { flex-wrap: wrap; row-gap: 4px; }
-        .drive-folder__bulan { flex-basis: calc(100% - 150px); }
+        .drive-folder { flex-wrap: wrap; row-gap: 8px; }
         .drive-folder__aksi { margin-left: auto; }
-        .drive-folder__nama { order: 3; flex-basis: 100%; }
     }
 
     /* Jendela pemilih folder Google: selalu di atas bilah samping/atas, di tengah layar. */

@@ -4,290 +4,214 @@
   <meta charset="UTF-8">
   <title>Kinerjaku</title>
   <style>
-    /* Warna dasar disamakan dengan token di public/assets/css/style.css */
+    /* Warna aksen disamakan dengan token di public/assets/css/style.css */
     :root {
-      --ink: #14293a;
-      --body: #33495b;
-      --muted: #5c7385;
-      --light: #8199ab;
-      --line: #d6e5f0;
-      --line-soft: #e8f1f8;
-      --soft: #f2f7fb;
+      --ink: #0f1f2d;
+      --body: #3d5163;
+      --muted: #6b7f90;
+      --line: #e4ebf1;
+      --soft: #f6f8fa;
       --card: #ffffff;
       --accent: #1f6a99;
       --accent-hover: #175377;
-      --accent-2: #2b8cc4;
-      --accent-soft: #e3f2fc;
-      --accent-tint: #f2f9fe;
-      --warn: #95651b;
-      --warn-soft: #fff7e8;
-      --error: #b5414c;
-      --error-soft: #fff0f2;
-      --ok: #247653;
-      --ok-soft: #edf8f2;
-      --info: #1f6a99;
-      --info-soft: #e3f2fc;
+      --accent-soft: #eaf4fb;
+      --warn: #8f5f12;
+      --warn-soft: #fff6e5;
+      --error: #b3313f;
+      --error-soft: #fdeff1;
+      --ok: #1f7a51;
+      --ok-soft: #eaf7f0;
       --radius: 12px;
-      --shadow-sm: 0 1px 2px rgba(20, 41, 58, .06), 0 1px 3px rgba(20, 41, 58, .05);
-      --shadow-md: 0 4px 14px rgba(20, 41, 58, .08);
-      --shadow-lg: 0 14px 36px rgba(20, 41, 58, .2);
+      --shadow-lg: 0 12px 32px rgba(15, 31, 45, .16);
     }
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
     body {
-      width: 380px; margin: 0;
+      width: 360px; margin: 0;
       font: 13px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
       color: var(--ink); background: var(--soft);
       -webkit-font-smoothing: antialiased;
     }
     svg.ic { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor;
-      stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+      stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
     /* ===== Header ===== */
-    .hero {
-      position: relative; overflow: hidden;
-      padding: 16px 16px 18px; color: #fff;
-      background: linear-gradient(135deg, var(--accent-hover) 0%, var(--accent) 45%, var(--accent-2) 100%);
-    }
-    .hero::before, .hero::after {
-      content: ""; position: absolute; border-radius: 50%; background: rgba(255, 255, 255, .08);
-    }
-    .hero::before { width: 160px; height: 160px; right: -50px; top: -70px; }
-    .hero::after { width: 90px; height: 90px; right: 70px; bottom: -55px; }
-    .brand { position: relative; display: flex; align-items: center; gap: 10px; }
-    .logo {
-      display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px;
-      background: #fff; box-shadow: 0 4px 12px rgba(10, 40, 62, .25);
-    }
-    .logo img { display: block; width: 28px; height: 28px; }
-    h1 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -.01em; line-height: 1.2; }
-    .tagline { margin: 1px 0 0; font-size: 11.5px; opacity: .82; }
+    header { padding: 14px 16px 0; background: var(--card); border-bottom: 1px solid var(--line); }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand img { display: block; width: 32px; height: 32px; }
+    h1 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -.01em; line-height: 1.25; }
+    .tagline { margin: 0; font-size: 11.5px; color: var(--muted); }
     #versi {
-      margin-left: auto; padding: 2px 8px; border-radius: 999px;
-      background: rgba(255, 255, 255, .16); border: 1px solid rgba(255, 255, 255, .25);
-      font-size: 11px; font-weight: 600; letter-spacing: .02em;
+      margin-left: auto; align-self: flex-start; padding: 1px 8px; border-radius: 999px;
+      background: var(--soft); color: var(--muted); font-size: 11px; font-weight: 600;
     }
-
-    /* Penanda langkah */
-    .steps { position: relative; display: flex; align-items: center; gap: 8px; margin-top: 14px; }
+    /* Penanda halaman */
+    .steps { display: grid; grid-template-columns: 1fr 1fr; margin-top: 12px; }
     .steps span {
-      display: flex; align-items: center; gap: 6px;
-      font-size: 11.5px; font-weight: 600; opacity: .65; transition: opacity .2s;
+      padding: 0 0 8px; text-align: center; font-size: 12px; font-weight: 600; color: var(--muted);
+      border-bottom: 2px solid transparent; margin-bottom: -1px;
     }
-    .steps b {
-      display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%;
-      background: rgba(255, 255, 255, .18); font-size: 11px; transition: background .2s, color .2s;
-    }
-    .steps i { flex: 1; height: 2px; border-radius: 2px; background: rgba(255, 255, 255, .25); }
     body:not([data-step="2"]) .steps .s1,
-    body[data-step="2"] .steps .s2 { opacity: 1; }
-    body:not([data-step="2"]) .steps .s1 b,
-    body[data-step="2"] .steps .s2 b { background: #fff; color: var(--accent); }
-    body[data-step="2"] .steps .s1 b { background: rgba(255, 255, 255, .9); color: var(--ok); }
+    body[data-step="2"] .steps .s2 { color: var(--accent); border-bottom-color: var(--accent); }
 
-    main { padding: 14px 14px 16px; }
-    main > * + * { margin-top: 12px; }
+    main { padding: 12px; }
+    main > * + * { margin-top: 10px; }
 
     /* ===== Tombol ===== */
     button {
       display: flex; align-items: center; justify-content: center; gap: 8px;
-      width: 100%; margin: 0; padding: 10px 14px;
-      border: 1px solid transparent; border-radius: 10px;
-      background: linear-gradient(180deg, var(--accent-2), var(--accent));
-      color: #fff; font: inherit; font-weight: 600; cursor: pointer;
-      box-shadow: 0 1px 2px rgba(20, 41, 58, .12), inset 0 1px 0 rgba(255, 255, 255, .15);
-      transition: transform .12s, box-shadow .15s, background .15s, filter .15s;
+      width: 100%; margin: 0; padding: 9px 14px;
+      border: 1px solid var(--accent); border-radius: 10px;
+      background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer;
+      transition: background .15s, border-color .15s, color .15s;
     }
-    button:hover { filter: brightness(1.06); box-shadow: 0 4px 12px rgba(31, 106, 153, .28); }
-    button:active { transform: translateY(1px); }
+    button:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
     button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-    button.secondary {
-      background: var(--card); color: var(--body); border-color: var(--line); box-shadow: var(--shadow-sm);
-    }
-    button.secondary:hover { filter: none; color: var(--accent); border-color: #b9d4e6; background: var(--accent-tint); box-shadow: var(--shadow-sm); }
-    button.secondary svg.ic { color: var(--accent); }
-    button.danger { color: var(--error); }
-    button.danger svg.ic { color: var(--error); }
-    button.danger:hover { color: var(--error); border-color: #f0c4c9; background: var(--error-soft); }
-    button.kecil { width: auto; padding: 6px 10px; border-radius: 8px; font-size: 12px; }
-    button:disabled, button:disabled:hover {
-      opacity: .5; cursor: default; transform: none; filter: none; box-shadow: none;
-    }
-    .label-btn { flex: 1; display: flex; flex-direction: column; text-align: left; line-height: 1.3; }
-    .label-btn small {
-      font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: .75;
-    }
-    .label-btn em { font-style: normal; font-size: 11px; font-weight: 500; opacity: .8; }
-    .chev { opacity: .7; }
+    button.secondary { background: var(--card); color: var(--body); border-color: var(--line); }
+    button.secondary:hover { color: var(--accent); border-color: #b5d2e6; background: var(--accent-soft); }
+    button.danger, button.danger:hover { color: var(--error); }
+    button.danger:hover { border-color: #f1c5ca; background: var(--error-soft); }
+    button.kecil { width: auto; padding: 5px 10px; border-radius: 8px; font-size: 12px; }
+    button:disabled { opacity: .5; cursor: default; pointer-events: none; }
 
-    /* ===== Kartu ===== */
-    .card {
-      padding: 14px; border-radius: var(--radius);
-      background: var(--card); border: 1px solid var(--line-soft); box-shadow: var(--shadow-sm);
-    }
-    .card > * + * { margin-top: 8px; }
-    h2 {
-      display: flex; align-items: center; gap: 6px;
-      margin: 0 0 10px; font-size: 11px; font-weight: 700;
-      letter-spacing: .07em; text-transform: uppercase; color: var(--muted);
-    }
-    .hint { margin: -4px 0 10px; color: var(--light); font-size: 12px; }
-
-    /* Tombol aksi utama dengan ikon besar */
+    /* Baris aksi: ikon, judul, keterangan */
     .aksi-utama { display: grid; gap: 8px; }
-    .aksi-utama button { justify-content: flex-start; padding: 11px 12px; }
-    .aksi-dua { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .aksi-dua button { flex-direction: column; align-items: flex-start; gap: 8px; }
-    .aksi-dua .label-btn { flex: 0 1 auto; }
-    .aksi-utama .bulat {
-      display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px;
-      background: rgba(255, 255, 255, .18);
+    .aksi-utama button { justify-content: flex-start; gap: 12px; padding: 10px 12px; border-radius: var(--radius); }
+    .label-btn { flex: 1; display: flex; flex-direction: column; text-align: left; line-height: 1.35; }
+    .label-btn small { font-size: 11.5px; font-weight: 400; color: var(--muted); }
+    .aksi-utama button:not(.secondary) small { color: rgba(255, 255, 255, .8); }
+    .bulat {
+      display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 9px;
+      background: var(--accent-soft); color: var(--accent);
     }
-    .aksi-utama button.secondary .bulat { background: var(--accent-soft); }
-    .alat { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .alat button { font-size: 12px; padding: 9px 10px; }
+    .aksi-utama button:not(.secondary) .bulat { background: rgba(255, 255, 255, .16); color: #fff; }
+    .aksi-utama button.secondary:hover .bulat { background: #fff; }
+    .chev { color: var(--muted); }
+
+    /* Dua aksi pengisian berdampingan: ikon di atas, teks di bawah */
+    .aksi-dua { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .aksi-utama .aksi-dua button { flex-direction: column; align-items: flex-start; gap: 8px; }
+    .aksi-dua .label-btn { flex: none; }
+
+    /* Alat tambahan */
+    .alat {
+      display: flex; justify-content: space-between; gap: 8px;
+      margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--line);
+    }
+    .alat button {
+      width: auto; padding: 5px 8px; border-color: transparent; background: none;
+      font-size: 12px; font-weight: 500; color: var(--muted);
+    }
+    .alat button.danger { color: var(--error); }
+    .alat button.danger:hover { background: var(--error-soft); border-color: transparent; }
 
     /* ===== Login ===== */
-    #login {
-      padding: 12px; border-radius: var(--radius);
-      background: var(--warn-soft); border: 1px solid #f3dfb8;
-    }
-    #login p { display: flex; align-items: center; gap: 6px; margin: 0 0 10px; color: var(--warn); font-weight: 600; }
-    #login > * + * { margin-top: 6px; }
-    #login p + * { margin-top: 0; }
+    #login { padding: 12px; border-radius: var(--radius); background: var(--warn-soft); }
+    #login p { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; color: var(--warn); font-weight: 600; }
+    #login button + button { margin-top: 6px; }
 
-    /* ===== Status (pop-up ringan mengambang) ===== */
+    /* ===== Status (mengambang di atas popup) ===== */
     #status:empty { display: none; }
     #status {
-      position: fixed; top: 10px; left: 12px; right: 12px; z-index: 10;
-      margin: 0; padding: 10px 12px 10px 40px; border-radius: 10px;
-      background: #fff; color: var(--ink);
-      border: 1px solid var(--line); border-left: 4px solid var(--tone, var(--info));
-      box-shadow: var(--shadow-lg);
+      position: fixed; top: 10px; left: 10px; right: 10px; z-index: 10;
+      margin: 0; padding: 10px 12px 10px 28px; border-radius: 10px;
+      background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow-lg);
       max-height: 45vh; overflow-y: auto;
       white-space: pre-line; overflow-wrap: anywhere; font-weight: 500;
     }
     #status::before {
-      content: "i"; position: absolute; left: 12px; top: 10px;
-      display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%;
-      background: var(--tone, var(--info)); color: #fff; font-size: 11px; font-weight: 800;
+      content: ""; position: absolute; left: 12px; top: 16px; width: 7px; height: 7px;
+      border-radius: 50%; background: var(--tone, var(--accent));
     }
-    #status[data-tone="ok"] { --tone: var(--ok); background: linear-gradient(90deg, var(--ok-soft), #fff 60%); }
-    #status[data-tone="ok"]::before { content: "✓"; }
-    #status[data-tone="warn"] { --tone: #c58a2a; background: linear-gradient(90deg, var(--warn-soft), #fff 60%); }
-    #status[data-tone="warn"]::before { content: "!"; }
-    #status[data-tone="error"] { --tone: var(--error); background: linear-gradient(90deg, var(--error-soft), #fff 60%); }
-    #status[data-tone="error"]::before { content: "×"; font-size: 14px; }
-    #status.muncul { animation: statusMasuk .22s cubic-bezier(.2, .9, .3, 1.2); }
-    @keyframes statusMasuk {
-      from { opacity: 0; transform: translateY(-8px) scale(.98); }
-      to { opacity: 1; transform: none; }
-    }
+    #status[data-tone="ok"] { --tone: var(--ok); }
+    #status[data-tone="warn"] { --tone: #d0912a; }
+    #status[data-tone="error"] { --tone: var(--error); border-color: #f1c5ca; }
+    #status.muncul { animation: masuk .18s ease-out; }
+    @keyframes masuk { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 
     /* ===== Halaman 2 ===== */
     .bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    #btnKembali { width: auto; padding: 6px 10px; font-size: 12px; }
-    #judulStep2 { margin: 0; font-size: 14px; letter-spacing: -.01em; text-transform: none; color: var(--ink); }
+    #btnKembali { width: auto; padding: 5px 10px; font-size: 12px; }
+    h2 { margin: 0; font-size: 13px; font-weight: 700; }
+    #judulStep2 { margin-top: 14px; }
 
-    #ringkasan { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; margin: 0; }
+    #ringkasan { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin-top: 8px; }
     #ringkasan:empty { display: none; }
     #ringkasan.teks { display: block; padding: 10px 12px; border-radius: 10px; background: var(--warn-soft); color: var(--warn); font-weight: 600; }
-    .stat {
-      padding: 10px 12px; border-radius: 10px; background: var(--card);
-      border: 1px solid var(--line-soft); box-shadow: var(--shadow-sm);
-    }
-    .stat b { display: block; font-size: 20px; font-weight: 700; line-height: 1.1; letter-spacing: -.02em; }
-    .stat small { color: var(--muted); font-size: 11px; font-weight: 600; }
+    .stat { padding: 8px 12px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); }
+    .stat b { display: block; font-size: 18px; line-height: 1.2; }
+    .stat small { display: block; color: var(--muted); font-size: 11px; line-height: 1.3; }
     .stat.belum b { color: var(--warn); }
     .stat.sudah b { color: var(--ok); }
-    .stat.tunggu b { color: var(--info); }
-    .catatan-web { margin: 0; color: var(--muted); font-size: 12px; }
+    .stat.tunggu b { color: var(--accent); }
+    .catatan-web { margin: 6px 0 0; color: var(--muted); font-size: 12px; }
 
-    .filter {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      color: var(--body); font-weight: 500; cursor: pointer; user-select: none;
-    }
+    .filter { display: flex; align-items: center; gap: 8px; color: var(--body); font-size: 12px; cursor: pointer; user-select: none; }
     /* Sakelar */
     .filter input {
-      appearance: none; position: relative; flex: none; margin: 0;
-      width: 34px; height: 20px; border-radius: 999px; background: #c9d9e5; cursor: pointer;
-      transition: background .2s;
+      appearance: none; position: relative; margin: 0; width: 32px; height: 18px;
+      border-radius: 999px; background: #c8d4de; cursor: pointer; transition: background .2s;
     }
     .filter input::after {
-      content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%;
-      background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .2); transition: transform .2s;
+      content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px;
+      border-radius: 50%; background: #fff; transition: transform .2s;
     }
     .filter input:checked { background: var(--accent); }
     .filter input:checked::after { transform: translateX(14px); }
     .filter input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
     ol {
-      max-height: 330px; overflow-y: auto; margin: 0; padding: 2px 4px 4px 0;
+      max-height: 320px; overflow-y: auto; margin: 10px 0 0; padding: 0;
       list-style: none; display: flex; flex-direction: column; gap: 8px;
-      scrollbar-width: thin; scrollbar-color: #c9d9e5 transparent;
+      scrollbar-width: thin; scrollbar-color: #c8d4de transparent;
     }
     li {
-      position: relative; padding: 12px 12px 12px 15px; border-radius: var(--radius);
-      background: var(--card); border: 1px solid var(--line-soft); box-shadow: var(--shadow-sm);
-      overflow-wrap: anywhere; transition: box-shadow .15s, border-color .15s;
+      flex: none; padding: 12px; border-radius: var(--radius);
+      background: var(--card); border: 1px solid var(--line); overflow-wrap: anywhere;
     }
-    li::before {
-      content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px;
-      border-radius: 0 3px 3px 0; background: var(--line);
-    }
-    li:hover { box-shadow: var(--shadow-md); }
-    li strong { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; }
-    li .rencana { margin-top: 4px; color: var(--light); font-size: 11.5px; font-weight: 600; }
+    li strong { display: block; font-size: 12.5px; }
+    li .rencana { margin-top: 4px; color: var(--muted); font-size: 11.5px; }
     li .kegiatan { margin-top: 2px; color: var(--body); }
-    li.next { border-color: #a9cde6; background: linear-gradient(180deg, var(--accent-tint), #fff); box-shadow: 0 0 0 3px rgba(31, 106, 153, .08), var(--shadow-sm); }
-    li.next::before { background: var(--accent); }
-    li.next strong::after {
-      content: "Berikutnya"; margin-left: auto; padding: 1px 8px; border-radius: 999px;
-      background: var(--accent); color: #fff; font-size: 10.5px; font-weight: 700;
+    li.next { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+    li.next strong::before {
+      content: "BERIKUTNYA"; display: block; margin-bottom: 2px;
+      color: var(--accent); font-size: 10px; letter-spacing: .08em;
     }
-    li.done { background: #fafcfd; }
-    li.done::before { background: var(--ok); }
-    li.done strong, li.done .kegiatan, li.done .rencana { opacity: .6; }
-    li.done strong { text-decoration: line-through; }
+    li.done { background: transparent; }
+    li.done strong, li.done .kegiatan, li.done .rencana { color: var(--muted); }
     li.kosong { text-align: center; color: var(--ok); font-weight: 600; padding: 18px; }
-    li.kosong::before { display: none; }
 
     .label {
-      display: inline-flex; align-items: center; gap: 5px; margin-top: 8px; padding: 2px 9px;
-      border-radius: 999px; font-size: 11px; font-weight: 700;
+      display: inline-block; margin-top: 8px; padding: 2px 9px;
+      border-radius: 6px; font-size: 11px; font-weight: 600;
     }
-    .label::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
     .label.belum { background: var(--warn-soft); color: var(--warn); }
-    .label.terisi { background: var(--info-soft); color: var(--info); }
+    .label.terisi { background: var(--accent-soft); color: var(--accent); }
     .label.sudah { background: var(--ok-soft); color: var(--ok); }
     .label.ditolak { background: var(--error-soft); color: var(--error); }
     .aksi { display: flex; gap: 6px; margin-top: 10px; }
     .aksi button { flex: 1 1 0; }
 
-    /* ===== Dialog ringkasan ===== */
+    /* ===== Dialog ===== */
     dialog {
-      width: 310px; padding: 0; border: 0; border-radius: 16px;
-      color: var(--ink); box-shadow: var(--shadow-lg); overflow: hidden;
+      width: 300px; padding: 0; border: 0; border-radius: 14px;
+      color: var(--ink); box-shadow: var(--shadow-lg);
     }
-    dialog[open] { animation: dialogMasuk .22s cubic-bezier(.2, .9, .3, 1.15); }
-    @keyframes dialogMasuk { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
-    dialog::backdrop { background: rgba(20, 41, 58, .45); backdrop-filter: blur(2px); }
-    .dlg-kepala {
-      display: flex; align-items: center; gap: 10px; padding: 16px 18px 0;
-    }
+    dialog[open] { animation: masuk .18s ease-out; }
+    dialog::backdrop { background: rgba(15, 31, 45, .4); }
+    .dlg-kepala { display: flex; align-items: center; gap: 10px; padding: 16px 16px 0; }
     .dlg-ikon {
-      display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px;
+      display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px;
       background: var(--accent-soft); color: var(--accent);
     }
     dialog[data-tone="ok"] .dlg-ikon { background: var(--ok-soft); color: var(--ok); }
     dialog[data-tone="warn"] .dlg-ikon { background: var(--warn-soft); color: var(--warn); }
     dialog[data-tone="error"] .dlg-ikon { background: var(--error-soft); color: var(--error); }
-    dialog h2 { margin: 0; color: var(--ink); font-size: 15px; letter-spacing: -.01em; text-transform: none; }
-    #isiInfo { margin: 12px 18px 16px; white-space: pre-line; overflow-wrap: anywhere; font-weight: 500; line-height: 1.6; }
-    .isi-dlg { margin: 12px 18px 16px; overflow-wrap: anywhere; font-weight: 500; line-height: 1.6; }
+    #isiInfo, .isi-dlg { margin: 10px 16px 16px; overflow-wrap: anywhere; color: var(--body); line-height: 1.6; }
+    #isiInfo { white-space: pre-line; }
+    dialog form { margin: 0; padding: 0 16px 16px; }
     .dlg-aksi { display: flex; gap: 8px; }
     .dlg-aksi button { flex: 1 1 0; }
-    dialog form { margin: 0; padding: 12px 18px 16px; background: var(--soft); border-top: 1px solid var(--line-soft); }
   </style>
 </head>
 <body>
@@ -302,23 +226,22 @@
     <symbol id="i-kanan" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></symbol>
     <symbol id="i-masuk" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></symbol>
     <symbol id="i-kunci" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
-    <symbol id="i-alat" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></symbol>
+    <symbol id="i-otomatis" viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></symbol>
     <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
   </svg>
 
-  <header class="hero">
+  <header>
     <div class="brand">
-      <span class="logo"><img src="icons/logo.png" alt=""></span>
+      <img src="icons/logo.png" alt="">
       <div>
         <h1>Kinerjaku</h1>
-        <p class="tagline">Bridge E-Kin → Kinerja Harian BKN</p>
+        <p class="tagline">E-Kin → Kinerja Harian BKN</p>
       </div>
       <span id="versi"></span>
     </div>
     <div class="steps" aria-hidden="true">
-      <span class="s1"><b>1</b> Ambil &amp; isi</span>
-      <i></i>
-      <span class="s2"><b>2</b> Daftar laporan</span>
+      <span class="s1">Ambil &amp; isi</span>
+      <span class="s2">Daftar laporan</span>
     </div>
   </header>
 
@@ -334,51 +257,45 @@
     </div>
 
     <!-- Halaman 1 -->
-    <section id="step1" aria-labelledby="judulStep1">
-      <div class="card">
-        <h2 id="judulStep1">Langkah kerja</h2>
-        <div class="aksi-utama">
-          <!-- di tab BKN: mengikuti daftar hari belum diisi -->
-          <button id="btnScrape" type="button">
-            <span class="bulat"><svg class="ic"><use href="#i-unduh"/></svg></span>
-            <span class="label-btn"><small>Langkah 1</small>Ambil data dari E-Kin</span>
+    <section id="step1" aria-label="Langkah kerja">
+      <div class="aksi-utama">
+        <!-- di tab BKN: mengikuti daftar hari belum diisi -->
+        <button id="btnScrape" type="button">
+          <span class="bulat"><svg class="ic"><use href="#i-unduh"/></svg></span>
+          <span class="label-btn">Ambil data dari E-Kin<small>Langkah 1</small></span>
+        </button>
+        <div class="aksi-dua">
+          <button id="btnFill" type="button" class="secondary">
+            <span class="bulat"><svg class="ic"><use href="#i-kirim"/></svg></span>
+            <span class="label-btn">Isi data berikutnya ke BKN<small>Langkah 2 · satu per satu</small></span>
           </button>
-          <div class="aksi-dua">
-            <button id="btnFill" type="button">
-              <span class="bulat"><svg class="ic"><use href="#i-kirim"/></svg></span>
-              <span class="label-btn"><small>Langkah 2</small>Isi data berikutnya ke BKN</span>
-            </button>
-            <button id="btnAuto" type="button" class="secondary" title="Mengisi lalu menekan OK otomatis untuk semua tanggal yang belum diisi. Berhenti bila ada yang gagal.">
-              <span class="bulat"><svg class="ic"><use href="#i-kirim"/></svg></span>
-              <span class="label-btn"><small>Otomatis</small>Isi &amp; simpan semua tanggal kosong</span>
-            </button>
-          </div>
-          <button id="btnLihat" type="button" class="secondary" hidden>
-            <span class="bulat"><svg class="ic"><use href="#i-daftar"/></svg></span>
-            <span class="label-btn"><small>Langkah 3</small>Lihat laporan belum disubmit</span>
-            <svg class="ic chev"><use href="#i-kanan"/></svg>
+          <button id="btnAuto" type="button" class="secondary" title="Mengisi lalu menekan OK otomatis untuk semua tanggal yang belum diisi. Berhenti bila ada yang gagal.">
+            <span class="bulat"><svg class="ic"><use href="#i-otomatis"/></svg></span>
+            <span class="label-btn">Isi &amp; simpan semua tanggal kosong<small>Otomatis</small></span>
           </button>
         </div>
+        <button id="btnLihat" type="button" class="secondary" hidden>
+          <span class="bulat"><svg class="ic"><use href="#i-daftar"/></svg></span>
+          <span class="label-btn">Lihat laporan belum disubmit<small>Langkah 3</small></span>
+          <svg class="ic chev"><use href="#i-kanan"/></svg>
+        </button>
       </div>
 
-      <div class="card" style="margin-top:12px">
-        <h2><svg class="ic" style="width:13px;height:13px"><use href="#i-alat"/></svg> Alat</h2>
-        <div class="alat">
-          <button id="btnForm" type="button" class="secondary" title="Menyalin kerangka form tambah BKN (tanpa isian) ke clipboard. Pakai bila pengisian form BKN gagal, lalu tempelkan hasilnya untuk perbaikan ekstensi."><svg class="ic"><use href="#i-salin"/></svg> Salin struktur form (untuk perbaikan)</button>
-          <button id="btnReset" type="button" class="secondary danger"><svg class="ic"><use href="#i-hapus"/></svg> Reset antrean</button>
-        </div>
+      <div class="alat">
+        <button id="btnForm" type="button" class="secondary" title="Menyalin kerangka form tambah BKN (tanpa isian) ke clipboard. Pakai bila pengisian form BKN gagal, lalu tempelkan hasilnya untuk perbaikan ekstensi."><svg class="ic"><use href="#i-salin"/></svg> Salin struktur form</button>
+        <button id="btnReset" type="button" class="secondary danger"><svg class="ic"><use href="#i-hapus"/></svg> Reset antrean</button>
       </div>
     </section>
 
     <!-- Halaman 2: terbuka setelah data berhasil diambil. -->
     <section id="step2" aria-labelledby="judulStep2" hidden>
       <div class="bar">
-        <button id="btnKembali" type="button" class="secondary"><svg class="ic"><use href="#i-kiri"/></svg> Step 1</button>
+        <button id="btnKembali" type="button" class="secondary"><svg class="ic"><use href="#i-kiri"/></svg> Kembali</button>
         <label class="filter" for="hanyaBelum">Belum disubmit saja <input type="checkbox" id="hanyaBelum" role="switch" checked></label>
       </div>
-      <h2 id="judulStep2" style="margin-top:14px">Step 2 · Laporan Kegiatan yang Belum Disubmit</h2>
-      <div id="ringkasan" style="margin-top:10px"></div>
-      <ol id="antrean" style="margin-top:12px"></ol>
+      <h2 id="judulStep2">Laporan belum disubmit</h2>
+      <div id="ringkasan"></div>
+      <ol id="antrean"></ol>
     </section>
   </main>
 

@@ -41,7 +41,6 @@ $_mobileTitles = [
     'edit_laporan.php' => 'Edit Laporan',
     'rhk.php' => 'Rencana Aksi',
     'pengaturan.php' => 'Setting RHK',
-    'pengaturan_drive.php' => 'Setting Drive',
     'profil.php' => 'Profil',
 ];
 $_mobileTitle = $_mobileTitles[$currPage] ?? 'Laporan ASN';
@@ -101,12 +100,6 @@ $_mobileTitle = $_mobileTitles[$currPage] ?? 'Laporan ASN';
                 </a>
             </li>
             <li>
-                <a href="rekap_bulanan.php" class="nav-link <?= $_activePage(['rekap_bulanan.php', 'cetak_pdf.php']) ?>">
-                    <i class="bi bi-calendar-month"></i>
-                    <span>Rekap Kegiatan</span>
-                </a>
-            </li>
-            <li>
                 <a href="laporan_harian.php" class="nav-link <?= $_activePage(['laporan_harian.php', 'edit_laporan.php', 'simpan_laporan.php', 'cetak_laporan_harian.php']) ?>">
                     <i class="bi bi-journal-text"></i>
                     <span>Kegiatan</span>
@@ -125,26 +118,10 @@ $_mobileTitle = $_mobileTitles[$currPage] ?? 'Laporan ASN';
                 </a>
             </li>
             <li>
-                <?php $_grupSetting = $_activePage(['pengaturan.php', 'pengaturan_drive.php']) === 'active'; ?>
-                <details class="nav-group<?= $_grupSetting ? ' is-current' : '' ?>"<?= $_grupSetting ? ' open' : '' ?>>
-                    <summary class="nav-link">
-                        <i class="bi bi-gear"></i>
-                        <span>Setting</span>
-                        <span class="nav-group__panah" aria-hidden="true"></span>
-                    </summary>
-                    <ul class="nav-group__menu">
-                        <li>
-                            <a href="pengaturan.php" class="nav-link <?= $_activePage('pengaturan.php') ?>">
-                                <span>Setting RHK</span>
-                            </a>
-                        </li>
-                        <li>
-                            <a href="pengaturan_drive.php" class="nav-link <?= $_activePage('pengaturan_drive.php') ?>">
-                                <span>Setting Drive</span>
-                            </a>
-                        </li>
-                    </ul>
-                </details>
+                <a href="pengaturan.php" class="nav-link <?= $_activePage('pengaturan.php') ?>">
+                    <i class="bi bi-gear"></i>
+                    <span>Setting RHK</span>
+                </a>
             </li>
         </ul>
         <div class="sidebar__user">

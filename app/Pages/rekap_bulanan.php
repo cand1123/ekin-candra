@@ -1,6 +1,6 @@
 <?php
 ob_start(); // kirim halaman utuh sekaligus (tidak tampil setengah jadi)
-$pageTitle = 'Rekap Bulanan - Sistem Laporan ASN';
+$pageTitle = 'Rekap Bulanan';
 
 function rekap_clean_preview_text($text, $maxLength = 180) {
     $text = trim(preg_replace('/\s+/', ' ', strip_tags((string)$text)));
@@ -86,7 +86,7 @@ $previewSubtitle = rekap_clean_preview_text($_GET['preview_subtitle'] ?? '');
 $isPreviewMode = $previewSourceUrl !== '';
 $bodyClass = '';
 if ($isPreviewMode) {
-    $pageTitle = 'Preview PDF - Sistem Laporan ASN';
+    $pageTitle = 'Preview PDF';
     $bodyClass = 'pdf-preview-mode';
 }
 
@@ -267,6 +267,9 @@ if (function_exists('ra_merge_month_groups')) {
     ra_merge_month_groups($grouped, ra_list_for_month($mysqli, $uid, $bulan, $tahun), 'rencana_aksi', 'name');
 }
 
+ra_urutkan_rhk($grouped, ra_nomor_rhk($mysqli, $uid));
+require_once __DIR__ . '/../helpers/drive_folder.php';
+
 /* ============================================================
    3) PRELOAD Capaian RHK untuk BULAN & TAHUN ini (semua group)
       $capaianMap[rhk_id] = output_hasil / NULL jika belum isi
@@ -345,22 +348,11 @@ $_onclickPdf = 'return openPreviewLaporan(' . json_encode($_pdfUrl, JSON_UNESCAP
         <h2>Rekap <?= htmlspecialchars($labelBulan) ?></h2>
         <p><?= $_namaUser ?> · <?= htmlspecialchars($currUser['jabatan'] ?? 'ASN') ?></p>
     </div>
-    <form method="GET" action="" class="rk-filter" id="rekapFilter">
-        <select name="bulan" id="filter-bulan" class="md-select" aria-label="Bulan">
-            <?php for ($b = 1; $b <= 12; $b++): ?>
-                <option value="<?= $b ?>" <?= $bulan == $b ? 'selected' : '' ?>><?= $namaBulan[$b] ?></option>
-            <?php endfor; ?>
-        </select>
-        <select name="tahun" id="filter-tahun" class="md-select" aria-label="Tahun">
-            <?php for ($y = (int)date('Y') - 5; $y <= (int)date('Y') + 1; $y++): ?>
-                <option value="<?= $y ?>" <?= $tahun == $y ? 'selected' : '' ?>><?= $y ?></option>
-            <?php endfor; ?>
-        </select>
-        <noscript><button type="submit" class="md-btn md-btn--secondary md-btn--sm">Tampilkan</button></noscript>
+    <div class="rk-filter">
         <a href="#" class="md-btn md-btn--primary rk-filter__cetak" data-cetak="semua" onclick='<?= htmlspecialchars($_onclickPdf, ENT_QUOTES, 'UTF-8') ?>'>
             <i class="bi bi-printer"></i>Cetak PDF
         </a>
-    </form>
+    </div>
 </header>
 
 <?php if (!empty($flashMsg)):
@@ -404,7 +396,7 @@ $_onclickPdf = 'return openPreviewLaporan(' . json_encode($_pdfUrl, JSON_UNESCAP
     $_onclickPdfRhk = '';
     if ($rhkIdCap > 0) {
         $_pdfUrlRhk = 'cetak_pdf.php?bulan=' . $bulan . '&tahun=' . $tahun . '&rhk=' . $rhkIdCap;
-        $_subPdfRhk = 'Periode: ' . $labelBulan . ' · RHK #' . $noRHK;
+        $_subPdfRhk = 'Periode: ' . $labelBulan . ($g['no'] ? ' · RHK #' . $g['no'] : '');
         $_onclickPdfRhk = 'return openPreviewLaporan(' . json_encode($_pdfUrlRhk, JSON_UNESCAPED_UNICODE) . ',' . json_encode($_subPdfRhk, JSON_UNESCAPED_UNICODE) . ')';
     }
 ?>
@@ -425,25 +417,35 @@ $_onclickPdf = 'return openPreviewLaporan(' . json_encode($_pdfUrl, JSON_UNESCAP
             <button type="button" class="rk-lipat" aria-expanded="<?= $terbuka ? 'true' : 'false' ?>" aria-controls="rk-isi-<?= $noRHK ?>">
                 <span class="rk-lipat__panah" aria-hidden="true"></span>
                 <span class="rk-lipat__teks">
-                    <span class="rk-lipat__nama"><span class="rk-rhk__no">RHK #<?= $noRHK ?></span><?= htmlspecialchars($g['nama']) ?></span>
+                    <span class="rk-lipat__nama"><span class="rk-rhk__no">RHK<?= $g['no'] ? ' #' . (int)$g['no'] : '' ?></span><?= htmlspecialchars($g['nama']) ?></span>
                     <small><?= $n ?> kegiatan · <?= count($g['rencana_aksi']) ?> rencana aksi · volume <?= (int)$sumQty ?> · <?= $jmlFoto ?> foto</small>
                 </span>
             </button>
         </h3>
         <div class="rk-rhk__aksi">
             <?php if ($_onclickPdfRhk !== ''): ?>
-                <a href="#" class="md-btn md-btn--ghost md-btn--sm" title="Cetak laporan khusus RHK ini" data-cetak="rhk"
+                <a href="#" class="rk-ikon" title="Cetak RHK" aria-label="Cetak RHK" data-cetak="rhk"
                    onclick='<?= htmlspecialchars($_onclickPdfRhk, ENT_QUOTES, 'UTF-8') ?>'>
-                    <i class="bi bi-printer"></i>Cetak RHK
+                    <i class="bi bi-printer" aria-hidden="true"></i>
                 </a>
             <?php endif; ?>
-            <button type="button" class="md-btn md-btn--secondary md-btn--sm"
+            <?php
+            /* Tautan Drive tersimpan setelah laporan RHK ini pernah dikirim. */
+            $kirimRhk = $rhkIdCap > 0 ? asn_drive_kiriman($mysqli, $uid, asn_drive_kunci($_pdfUrlRhk)) : null;
+            $tautanRhk = (string)($kirimRhk['tautan'] ?? '');
+            $judulTautan = $tautanRhk !== '' ? 'Salin link Google Drive' : 'Belum dikirim ke Google Drive';
+            ?>
+            <button type="button" class="rk-ikon rk-ikon--drive" title="<?= $judulTautan ?>" aria-label="<?= $judulTautan ?>"
+                    data-salin="<?= htmlspecialchars($tautanRhk, ENT_QUOTES, 'UTF-8') ?>"<?= $tautanRhk === '' ? ' disabled' : '' ?>>
+                <i class="bi bi-link-45deg" aria-hidden="true"></i>
+            </button>
+            <button type="button" class="rk-ikon" title="<?= $adaOutput ? 'Edit Output' : 'Tambah Output' ?>" aria-label="<?= $adaOutput ? 'Edit Output' : 'Tambah Output' ?>"
                     data-bs-toggle="modal" data-bs-target="#modalCapaianRHK"
                     data-rhk-id="<?= $rhkIdCap ?>"
                     data-nama-rhk="<?= htmlspecialchars($g['nama'], ENT_QUOTES) ?>"
                     data-bulan="<?= $bulan ?>" data-tahun="<?= $tahun ?>"
                     data-output="<?= $adaOutput ? htmlspecialchars($capaianRHK, ENT_QUOTES, 'UTF-8') : '' ?>">
-                <i class="bi bi-<?= $adaOutput ? 'pencil-square' : 'plus-circle' ?>"></i><?= $adaOutput ? 'Edit Output' : 'Tambah Output' ?>
+                <i class="bi bi-<?= $adaOutput ? 'pencil-square' : 'plus-circle' ?>" aria-hidden="true"></i>
             </button>
         </div>
     </div>
@@ -526,10 +528,24 @@ $_onclickPdf = 'return openPreviewLaporan(' . json_encode($_pdfUrl, JSON_UNESCAP
         e.preventDefault();
         e.stopPropagation(); /* pratinjau tidak dibuka */
         var nomor = kurang.map(function (k) { return k.querySelector('.rk-rhk__no').textContent.trim(); });
-        window.alert('Output belum ditambahkan untuk ' + nomor.join(', ') + '. Tekan "Tambah Output" terlebih dahulu, lalu cetak kembali.');
+        window.alert('Output belum ditambahkan untuk ' + nomor.join(', ') + '. Tekan tombol Tambah Output (ikon +) terlebih dahulu, lalu cetak kembali.');
         kurang[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
         kurang[0].querySelector('[data-bs-target="#modalCapaianRHK"]').focus({ preventScroll: true });
     }, true);
+
+    /* Salin link Google Drive; ikon berubah centang sebentar sebagai tanda berhasil. */
+    document.querySelectorAll('[data-salin]').forEach(function (tombol) {
+        tombol.addEventListener('click', function () {
+            var tautan = tombol.getAttribute('data-salin');
+            var ikon = tombol.querySelector('i');
+            var manual = function () { window.prompt('Salin link berikut:', tautan); };
+            if (!navigator.clipboard) return manual();
+            navigator.clipboard.writeText(tautan).then(function () {
+                ikon.className = 'bi bi-check2';
+                setTimeout(function () { ikon.className = 'bi bi-link-45deg'; }, 1500);
+            }, manual);
+        });
+    });
 
     /* Tautan #rhk-<id> (mis. kembali dari cetak) langsung membuka RHK tersebut. */
     var jangkar = /^#rhk-\d+$/.test(window.location.hash) && document.querySelector(window.location.hash);
@@ -611,23 +627,6 @@ $_onclickPdf = 'return openPreviewLaporan(' . json_encode($_pdfUrl, JSON_UNESCAP
         sub.textContent = 'Periode: ' + (bulanNama[bln] || '') + ' ' + (thn || '');
     });
     mdl.addEventListener('shown.bs.modal', function () { try { fOut.focus(); } catch(e) {} });
-})();
-</script>
-
-<script>
-(function () {
-    var fBulan = document.getElementById('filter-bulan');
-    var fTahun = document.getElementById('filter-tahun');
-    var fForm  = document.getElementById('rekapFilter');
-    var submitTimer = null;
-    function autoSubmit(delay) {
-        if (submitTimer) clearTimeout(submitTimer);
-        submitTimer = setTimeout(function () {
-            if (fForm) fForm.submit();
-        }, typeof delay === 'number' ? delay : 0);
-    }
-    if (fBulan) fBulan.addEventListener('change', function () { autoSubmit(120); });
-    if (fTahun) fTahun.addEventListener('change', function () { autoSubmit(120); });
 })();
 </script>
 

@@ -137,8 +137,8 @@ async function renderQueue() {
   document.body.dataset.step = onStep2 ? "2" : "1";
   btnLihat.hidden = queue.length === 0;
   headingStep2.textContent = onlyPending.checked
-    ? "Step 2 · Laporan Kegiatan yang Belum Disubmit"
-    : "Step 2 · Semua Laporan Kegiatan";
+    ? "Laporan belum disubmit"
+    : "Semua laporan";
   if (queue.length === 0) return;
   if (queue.some((item) => !item.itemId)) {
     summaryEl.textContent = "Antrean berasal dari versi lama. Ambil ulang data dari E-Kin.";

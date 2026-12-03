@@ -29,7 +29,7 @@ $bulan = (int)($_POST['bulan'] ?? 0);
 $folderId = trim((string)($_POST['folder_id'] ?? ''));
 $folderName = trim((string)($_POST['folder_name'] ?? ''));
 
-if (!array_key_exists($jenis, asn_drive_jenis()) || $tahun < 2000 || $tahun > 2100 || $bulan < 1 || $bulan > 12
+if (!array_key_exists($jenis, asn_drive_jenis()) || $tahun !== 0 || $bulan !== 0
     || ($folderId !== '' && !preg_match('/^[A-Za-z0-9_-]{5,128}$/', $folderId))) {
     drive_balas(422, ['ok' => false, 'error' => 'Data folder tidak valid.']);
 }

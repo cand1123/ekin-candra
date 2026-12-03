@@ -36,21 +36,35 @@ if ($__pdfPrintUrl === '') {
 }
 
 /*
- * Tujuan di Google Drive: folder bulan pilihan pengguna (menu Setting Drive), lalu
- * subfolder "Laporan Harian" atau "Laporan Bulanan" (kolektif dan per RHK).
- * Laporan harian per tanggal masuk ke folder harinya sendiri (mis. "02 Desember"), dan
- * link yang disimpan adalah link folder itu: kirim ulang setelah perbaikan tidak mengubah link.
+ * Tujuan di Google Drive, di bawah folder utama pilihan pengguna (menu Setting Drive):
+ *   <tahun>/<bulan>/Laporan Bulanan            laporan bulanan
+ *   <tahun>/<bulan>/Laporan Bulanan/RHK <no>   laporan per RHK (nomor = kolom NO di Pengaturan)
+ *   <tahun>/<bulan>/Laporan Harian/<dd bulan>  laporan harian
+ * Untuk per RHK dan harian, yang disimpan link foldernya: kirim ulang setelah
+ * perbaikan tidak mengubah link.
  */
 $__driveClientId = defined('GOOGLE_CLIENT_ID') ? GOOGLE_CLIENT_ID : '';
 $__driveQuery = [];
 parse_str((string)parse_url($__pdfViewerUrl, PHP_URL_QUERY), $__driveQuery);
+$__driveBulanan = strpos($__pdfViewerUrl, 'cetak_pdf.php') === 0 || !empty($__driveQuery['bulan']);
+$__driveTanggal = (string)($__driveQuery['tanggal'] ?? '');
+/* Laporan harian yang dibuka per id: ambil tanggalnya agar masuk folder yang benar. */
+if (!empty($__driveQuery['id']) && isset($mysqli) && function_exists('current_user_id')) {
+    $__stmt = $mysqli->prepare('SELECT tanggal FROM laporan_harian WHERE id = ? AND user_id = ?');
+    if ($__stmt) {
+        $__id = (int)$__driveQuery['id'];
+        $__uid = (int)current_user_id();
+        $__stmt->bind_param('ii', $__id, $__uid);
+        if ($__stmt->execute()) {
+            $__driveTanggal = (string)($__stmt->get_result()->fetch_assoc()['tanggal'] ?? '');
+        }
+        $__stmt->close();
+    }
+}
 $__driveBulan = (int)($__driveQuery['bulan'] ?? 0);
 $__driveTahun = (int)($__driveQuery['tahun'] ?? 0);
-$__driveJenis = strpos($__pdfViewerUrl, 'cetak_pdf.php') === 0
-    ? (!empty($__driveQuery['rhk']) ? 'Per RHK' : 'Bulanan')
-    : ($__driveBulan ? 'Bulanan' : 'Harian');
 $__driveHari = 0;
-if (!empty($__driveQuery['tanggal']) && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', (string)$__driveQuery['tanggal'], $__m)) {
+if (preg_match('/^(\d{4})-(\d{2})-(\d{2})/', $__driveTanggal, $__m)) {
     $__driveTahun = (int)$__m[1];
     $__driveBulan = (int)$__m[2];
     $__driveHari = (int)$__m[3];
@@ -60,22 +74,28 @@ if ($__driveBulan < 1 || $__driveBulan > 12 || $__driveTahun < 2000) {
     $__driveTahun = (int)date('Y');
 }
 $__driveNamaBulan = [1 => 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-$__driveFolder = [$__driveJenis === 'Harian' ? 'Laporan Harian' : 'Laporan Bulanan'];
-$__driveLabelBulan = $__driveNamaBulan[$__driveBulan] . ' ' . $__driveTahun;
-$__driveLinkFolder = $__driveJenis === 'Harian' && $__driveHari >= 1 && $__driveHari <= 31;
-if ($__driveLinkFolder) {
+$__driveFolder = [(string)$__driveTahun, $__driveNamaBulan[$__driveBulan], $__driveBulanan ? 'Laporan Bulanan' : 'Laporan Harian'];
+$__driveLinkFolder = false;
+if (!$__driveBulanan && $__driveHari >= 1 && $__driveHari <= 31) {
     $__driveFolder[] = sprintf('%02d', $__driveHari) . ' ' . $__driveNamaBulan[$__driveBulan];
+    $__driveLinkFolder = true;
+}
+if (!empty($__driveQuery['rhk']) && isset($mysqli) && function_exists('current_user_id')) {
+    require_once __DIR__ . '/../../helpers/rencana_aksi.php';
+    $__driveNoRhk = ra_nomor_rhk($mysqli, current_user_id())[(int)$__driveQuery['rhk']] ?? 0;
+    if ($__driveNoRhk) {
+        $__driveFolder[] = 'RHK ' . $__driveNoRhk;
+        $__driveLinkFolder = true;
+    }
 }
 
-/* Folder pilihan pengguna (halaman Pengaturan) menggantikan folder otomatis. */
+/* Folder utama pilihan pengguna (menu Setting Drive). */
 $__drivePilihan = null;
 $__driveKunci = '';
 $__driveKirim = null;
 if (isset($mysqli) && function_exists('current_user_id')) {
     require_once __DIR__ . '/../../helpers/drive_folder.php';
-    /* Satu folder per bulan (menu Setting Drive) untuk semua jenis laporan. */
-    $__driveSemua = asn_drive_folders($mysqli, current_user_id(), 'bulanan', $__driveTahun);
-    $__drivePilihan = $__driveSemua[$__driveBulan] ?? null;
+    $__drivePilihan = asn_drive_utama($mysqli, current_user_id());
     /* Laporan yang pernah dikirim: tautannya tetap tampil setelah halaman dimuat ulang. */
     $__driveKunci = asn_drive_kunci($__pdfViewerUrl);
     $__driveKirim = asn_drive_kiriman($mysqli, current_user_id(), $__driveKunci);
@@ -160,7 +180,6 @@ if (isset($mysqli) && function_exists('current_user_id')) {
                         data-sent-link="<?= htmlspecialchars($__driveKirim['tautan'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
                         data-sent-info="<?= $__driveKirim ? htmlspecialchars('Sudah dikirim ke ' . $__driveKirim['tujuan'] . ' pada ' . date('d-m-Y H:i', strtotime((string)$__driveKirim['dikirim_pada'])) . '.', ENT_QUOTES, 'UTF-8') : '' ?>"
                         data-folder="<?= htmlspecialchars(json_encode($__driveFolder), ENT_QUOTES, 'UTF-8') ?>"
-                        data-bulan-label="<?= htmlspecialchars($__driveLabelBulan, ENT_QUOTES, 'UTF-8') ?>"
                         data-folder-id="<?= htmlspecialchars($__drivePilihan['id'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
                         data-link-folder="<?= $__driveLinkFolder ? '1' : '' ?>"
                         data-folder-name="<?= htmlspecialchars($__drivePilihan['name'] ?? '', ENT_QUOTES, 'UTF-8') ?>"

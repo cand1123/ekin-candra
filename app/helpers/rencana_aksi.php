@@ -66,6 +66,42 @@ function ra_sort_groups(array &$groups)
     });
 }
 
+/** Nomor tiap RHK sama dengan kolom NO di Pengaturan: per tahun, urut nama lalu id. */
+function ra_nomor_rhk($mysqli, $uid)
+{
+    $nomor = [];
+    $stmt = $mysqli->prepare('SELECT id, tahun FROM rencana_hasil_kerja WHERE user_id = ? ORDER BY tahun ASC, nama_rhk ASC, id ASC');
+    if (!$stmt) {
+        return $nomor;
+    }
+    $uid = (int)$uid;
+    $stmt->bind_param('i', $uid);
+    if ($stmt->execute()) {
+        $res = $stmt->get_result();
+        $perTahun = [];
+        while ($row = $res->fetch_assoc()) {
+            $tahun = (int)$row['tahun'];
+            $perTahun[$tahun] = ($perTahun[$tahun] ?? 0) + 1;
+            $nomor[(int)$row['id']] = $perTahun[$tahun];
+        }
+    }
+    $stmt->close();
+    return $nomor;
+}
+
+/** Beri 'no' pada tiap kelompok RHK lalu urutkan; kelompok tanpa RHK di paling bawah. */
+function ra_urutkan_rhk(array &$grouped, array $nomor)
+{
+    foreach ($grouped as &$g) {
+        $milik = array_intersect_key($nomor, array_flip($g['rhk_ids'] ?? []));
+        $g['no'] = $milik ? min($milik) : 0;
+    }
+    unset($g);
+    uasort($grouped, function ($a, $b) {
+        return ($a['no'] ?: PHP_INT_MAX) <=> ($b['no'] ?: PHP_INT_MAX);
+    });
+}
+
 function ra_ensure_schema($mysqli)
 {
     static $done = false;

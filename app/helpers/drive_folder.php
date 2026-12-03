@@ -1,12 +1,13 @@
 <?php
 /**
- * Folder tujuan Google Drive pilihan pengguna, per jenis laporan, tahun, dan bulan.
+ * Folder utama Google Drive pilihan pengguna (satu per pengguna: jenis 'utama', tahun 0, bulan 0).
+ * Subfolder tahun, jenis laporan, dan bulan dibuat otomatis saat laporan dikirim.
  * Hanya ID & nama folder yang disimpan; token Google tidak pernah disimpan.
  */
 
 function asn_drive_jenis()
 {
-    return ['bulanan' => 'Laporan Bulanan', 'rhk' => 'Laporan Per RHK', 'harian' => 'Laporan Harian'];
+    return ['utama' => 'Folder Utama'];
 }
 
 function asn_drive_nama_bulan()
@@ -121,6 +122,12 @@ function asn_drive_tautan_harian($mysqli, $uid, array $laporan)
         $out[$id] = $kiriman[$perLaporan] ?? $kiriman[$perTanggal] ?? '';
     }
     return $out;
+}
+
+/** Folder utama pengguna: ['id' => ..., 'name' => ...] atau null. */
+function asn_drive_utama($mysqli, $uid)
+{
+    return asn_drive_folders($mysqli, $uid, 'utama', 0)[0] ?? null;
 }
 
 /** [bulan => ['id' => ..., 'name' => ...]]. Kosong bila tabel belum ada. */

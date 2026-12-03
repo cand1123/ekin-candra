@@ -255,7 +255,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#C4E2F5">
-    <title><?= $mode === 'daftar' ? 'Daftar Akun' : 'Masuk' ?> - Sistem Laporan ASN</title>
+    <title><?= $mode === 'daftar' ? 'Daftar Akun' : 'Masuk' ?></title>
     <link rel="icon" type="image/png" href="<?= asn_asset_href('assets/images/favicon-64.png') ?>">
     <link rel="apple-touch-icon" href="<?= asn_asset_href('assets/images/apple-touch-icon.png') ?>">
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>

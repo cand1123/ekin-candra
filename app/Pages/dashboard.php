@@ -1,5 +1,5 @@
 <?php
-$pageTitle = 'Dashboard - Sistem Laporan ASN';
+$pageTitle = 'Dashboard';
 require_once __DIR__ . '/../Views/layouts/header.php';
 
 $uid = current_user_id();
@@ -396,13 +396,6 @@ function dashboard_calendar_url($bulan, $tahun) {
         <div class="list__icon list__icon--primary"><i class="bi bi-list-check"></i></div>
         <div class="list__body">
             <div class="list__title">Data Rencana Aksi</div>
-        </div>
-        <div class="list__trail"><i class="bi bi-chevron-right text-muted"></i></div>
-    </a>
-    <a href="rekap_bulanan.php" class="list__item">
-        <div class="list__icon list__icon--info"><i class="bi bi-calendar-month"></i></div>
-        <div class="list__body">
-            <div class="list__title">Rekap Bulanan</div>
         </div>
         <div class="list__trail"><i class="bi bi-chevron-right text-muted"></i></div>
     </a>

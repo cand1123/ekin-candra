@@ -1,5 +1,5 @@
 <?php
-$pageTitle = 'Profil - Sistem Laporan ASN';
+$pageTitle = 'Profil';
 require_once __DIR__ . '/../Views/layouts/header.php';
 
 $uid = current_user_id();
@@ -166,263 +166,173 @@ $totalCapaian = $adaTabelCapaian
 $totalSemuaData = $totalLaporan + $totalBukti + $totalRHK + $totalAksi + $totalCapaian;
 ?>
 
-<div class="md-page-header">
-    <div>
-        <h2 class="md-page-header__title"><i class="bi bi-person-badge"></i>Profil</h2>
+<?php
+$fotoUrl = (string)($user['foto'] ?? '');
+$fotoAda = $fotoUrl !== '' && (
+    preg_match('#^https?://#i', $fotoUrl)
+    || is_file(dirname(__DIR__, 2) . '/public/' . $fotoUrl)
+);
+/* Tab yang dibuka setelah formulir dikirim. */
+$tabAktif = isset($_POST['ubah_password']) ? 'keamanan' : (isset($_POST['hapus_semua']) ? 'lainnya' : 'diri');
+$tabs = ['diri' => 'Data Diri', 'keamanan' => 'Keamanan', 'drive' => 'Google Drive', 'lainnya' => 'Lainnya'];
+$ringkasData = [
+    'Laporan Harian'      => $totalLaporan . ' data',
+    'Bukti Kegiatan'      => $totalBukti . ' berkas',
+    'Rencana Hasil Kerja' => $totalRHK . ' data',
+    'Rencana Aksi'        => $totalAksi . ' data',
+    'Capaian Bulanan'     => $totalCapaian . ' data',
+];
+?>
+
+<div class="pf">
+<header class="pf-kepala">
+    <?php if ($fotoAda): ?>
+        <img src="<?= htmlspecialchars($fotoUrl) ?>" alt="Foto Profil" class="pf-foto">
+    <?php else: ?>
+        <span class="pf-foto" aria-hidden="true"><i class="bi bi-person"></i></span>
+    <?php endif; ?>
+    <div class="pf-kepala__teks">
+        <h2><?= htmlspecialchars((string)$user['nama']) ?></h2>
+        <p><?= htmlspecialchars(implode(' · ', array_filter([(string)($user['jabatan'] ?? ''), (string)($user['unit_kerja'] ?? '')]))) ?></p>
     </div>
-</div>
+</header>
 
 <?php if ($msg): ?>
-    <div class="md-alert md-alert--<?= $msgType === 'success' ? 'success' : 'danger' ?> md-sp-6" role="alert">
+    <div class="md-alert md-alert--<?= $msgType === 'success' ? 'success' : 'danger' ?> md-sp-4" role="alert">
         <span class="md-alert__icon" aria-hidden="true">
             <i class="bi bi-<?= $msgType === 'success' ? 'check-circle' : 'exclamation-triangle' ?>"></i>
         </span>
-        <div>
-            <div class="md-alert__title"><?= $msgType === 'success' ? 'Berhasil' : 'Periksa kembali' ?></div>
-            <div class="md-alert__text"><?= htmlspecialchars($msg) ?></div>
-        </div>
+        <div><div class="md-alert__text"><?= htmlspecialchars($msg) ?></div></div>
     </div>
 <?php endif; ?>
 
-<div class="row g-4">
-    <div class="col-lg-6">
-        <div class="md-card h-100">
-            <div class="md-card__accent"></div>
-            <div class="md-card__header">
-                <div>
-                    <h5 class="md-card__title"><i class="bi bi-person-vcard me-2"></i>Data Diri</h5>
-                </div>
-            </div>
+<div class="pf-tabs" role="tablist" aria-label="Bagian profil">
+    <?php foreach ($tabs as $id => $judul): ?>
+        <button type="button" class="pf-tab<?= $id === $tabAktif ? ' active' : '' ?>" role="tab" id="tab-<?= $id ?>"
+                data-bs-toggle="tab" data-bs-target="#panel-<?= $id ?>" aria-controls="panel-<?= $id ?>"
+                aria-selected="<?= $id === $tabAktif ? 'true' : 'false' ?>"><?= $judul ?></button>
+    <?php endforeach; ?>
+</div>
+
+<div class="tab-content">
+    <div class="tab-pane<?= $tabAktif === 'diri' ? ' show active' : '' ?>" id="panel-diri" role="tabpanel" aria-labelledby="tab-diri">
+        <section class="md-card">
             <div class="md-card__body">
                 <form method="POST" action="" enctype="multipart/form-data" data-guard-submit>
-                    <div class="md-form-section">
-                        <div class="md-form-section__title"><i class="bi bi-image" aria-hidden="true"></i> Foto Profil</div>
-                        <div class="d-flex align-items-center gap-3 md-mb-3">
-                            <?php
-                            $fotoUrl = (string)($user['foto'] ?? '');
-                            $fotoAda = $fotoUrl !== '' && (
-                                preg_match('#^https?://#i', $fotoUrl)
-                                || is_file(dirname(__DIR__, 2) . '/public/' . $fotoUrl)
-                            );
-                            ?>
-                            <?php if ($fotoAda): ?>
-                                <img src="<?= htmlspecialchars($fotoUrl) ?>" alt="Foto Profil" class="rounded-circle"
-                                     style="width: 72px; height: 72px; object-fit: cover; border:1px solid var(--md-border);">
-                            <?php else: ?>
-                                <div class="rounded-circle d-inline-flex align-items-center justify-content-center"
-                                     style="width: 72px; height: 72px; font-size: var(--md-fs-3xl); background:var(--md-secondary); color:var(--md-primary); border:1px solid var(--md-border);">
-                                    <i class="bi bi-person-circle" aria-hidden="true"></i>
-                                </div>
-                            <?php endif; ?>
-                            <div class="md-hint">Foto saat ini. Unggah foto baru untuk menggantinya.</div>
+                    <div class="row g-3">
+                        <?php
+                        $isian = [
+                            ['nama', 'profilNama', 'Nama Lengkap', true],
+                            ['nip', 'profilNip', 'NIP', false],
+                            ['jabatan', 'profilJabatan', 'Jabatan', false],
+                            ['unit_kerja', 'profilUnit', 'Unit Kerja', false],
+                            ['instansi', 'profilInstansi', 'Instansi', false],
+                            ['username', 'profilUsername', 'Username', true],
+                        ];
+                        foreach ($isian as [$kolom, $idIsian, $label, $wajib]): ?>
+                        <div class="col-12 col-md-6">
+                            <div class="md-field">
+                                <label class="md-label<?= $wajib ? ' md-label--req' : '' ?>" for="<?= $idIsian ?>"><?= $label ?></label>
+                                <input type="text" name="<?= $kolom ?>" id="<?= $idIsian ?>" class="md-input"<?= $wajib ? ' required' : '' ?> value="<?= htmlspecialchars((string)$user[$kolom]) ?>">
+                            </div>
                         </div>
-                        <div class="md-upload" id="uploadAreaProfil" role="button" tabindex="0" data-upload-target="foto_profil" aria-label="Pilih atau seret foto profil">
-                            <i class="bi bi-cloud-upload md-upload__icon" aria-hidden="true"></i>
-                            <div class="md-upload__text">Seret file ke sini atau <strong>klik untuk memilih</strong></div>
-                            <div class="md-upload__hint">Format: JPG/PNG · Maks. 2 MB</div>
-                        </div>
-                        <input type="file" name="foto" id="foto_profil" class="md-input" accept="image/jpeg,image/png,image/jpg" style="display:none;">
-                        <div id="foto_preview" class="md-upload-preview"></div>
-                    </div>
-
-                    <div class="md-form-section">
-                        <div class="md-form-section__title"><i class="bi bi-person-lines" aria-hidden="true"></i> Identitas</div>
-                        <div class="row g-3">
-                            <div class="col-12">
-                                <div class="md-field">
-                                    <label class="md-label md-label--req" for="profilNama">Nama Lengkap</label>
-                                    <div class="md-label-group">
-                                        <span class="md-label-group__icon" aria-hidden="true"><i class="bi bi-person"></i></span>
-                                        <input type="text" name="nama" id="profilNama" class="md-input md-label-group__text" required value="<?= htmlspecialchars($user['nama']) ?>">
-                                    </div>
-                                </div>
+                        <?php endforeach; ?>
+                        <div class="col-12">
+                            <span class="md-label">Ganti Foto Profil</span>
+                            <div class="md-upload pf-unggah" id="uploadAreaProfil" role="button" tabindex="0" data-upload-target="foto_profil" aria-label="Pilih atau seret foto profil">
+                                <i class="bi bi-cloud-upload md-upload__icon" aria-hidden="true"></i>
+                                <div class="md-upload__text">Seret foto ke sini atau <strong>klik untuk memilih</strong></div>
+                                <div class="md-upload__hint">JPG/PNG · maks. 2 MB</div>
                             </div>
-                            <div class="col-12">
-                                <div class="md-field">
-                                    <label class="md-label" for="profilNip">NIP</label>
-                                    <div class="md-label-group">
-                                        <span class="md-label-group__icon" aria-hidden="true"><i class="bi bi-credit-card-2-front"></i></span>
-                                        <input type="text" name="nip" id="profilNip" class="md-input md-label-group__text" value="<?= htmlspecialchars($user['nip']) ?>">
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="col-12">
-                                <div class="md-field">
-                                    <label class="md-label" for="profilJabatan">Jabatan</label>
-                                    <div class="md-label-group">
-                                        <span class="md-label-group__icon" aria-hidden="true"><i class="bi bi-briefcase"></i></span>
-                                        <input type="text" name="jabatan" id="profilJabatan" class="md-input md-label-group__text" value="<?= htmlspecialchars($user['jabatan']) ?>">
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="col-12">
-                                <div class="md-field">
-                                    <label class="md-label" for="profilUnit">Unit Kerja</label>
-                                    <div class="md-label-group">
-                                        <span class="md-label-group__icon" aria-hidden="true"><i class="bi bi-building"></i></span>
-                                        <input type="text" name="unit_kerja" id="profilUnit" class="md-input md-label-group__text" value="<?= htmlspecialchars($user['unit_kerja']) ?>">
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="col-12">
-                                <div class="md-field">
-                                    <label class="md-label" for="profilInstansi">Instansi</label>
-                                    <div class="md-label-group">
-                                        <span class="md-label-group__icon" aria-hidden="true"><i class="bi bi-bank"></i></span>
-                                        <input type="text" name="instansi" id="profilInstansi" class="md-input md-label-group__text" value="<?= htmlspecialchars($user['instansi']) ?>">
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="col-12">
-                                <div class="md-field">
-                                    <label class="md-label md-label--req" for="profilUsername">Username</label>
-                                    <div class="md-label-group">
-                                        <span class="md-label-group__icon" aria-hidden="true"><i class="bi bi-at"></i></span>
-                                        <input type="text" name="username" id="profilUsername" class="md-input md-label-group__text" required value="<?= htmlspecialchars($user['username']) ?>">
-                                    </div>
-                                </div>
-                            </div>
+                            <input type="file" name="foto" id="foto_profil" accept="image/jpeg,image/png,image/jpg" style="display:none;">
+                            <div id="foto_preview" class="md-upload-preview"></div>
                         </div>
                     </div>
-
-                    <div class="md-form-section d-flex flex-wrap gap-2">
-                        <button type="submit" name="simpan_profil" value="1" class="md-btn md-btn--primary">
-                            <i class="bi bi-save" aria-hidden="true"></i> Perbarui Data
-                        </button>
+                    <div class="pf-aksi">
+                        <button type="submit" name="simpan_profil" value="1" class="md-btn md-btn--primary">Simpan Perubahan</button>
                     </div>
                 </form>
             </div>
-        </div>
+        </section>
     </div>
 
-    <div class="col-lg-6">
-        <div class="md-card md-sp-4">
-            <div class="md-card__accent"></div>
-            <div class="md-card__header">
-                <div>
-                    <h5 class="md-card__title"><i class="bi bi-shield-lock me-2"></i>Ubah Password</h5>
-                </div>
-            </div>
+    <div class="tab-pane<?= $tabAktif === 'keamanan' ? ' show active' : '' ?>" id="panel-keamanan" role="tabpanel" aria-labelledby="tab-keamanan">
+        <section class="md-card">
+            <div class="md-card__header"><div><h5 class="md-card__title">Ubah Password</h5></div></div>
             <div class="md-card__body">
                 <form method="POST" action="" data-guard-submit>
-                    <div class="md-form-section">
-                        <div class="md-form-section__title"><i class="bi bi-key" aria-hidden="true"></i> Keamanan Akun</div>
-                        <div class="md-field">
-                            <label class="md-label md-label--req" for="profilPassLama">Password Lama</label>
-                            <div class="md-label-group">
-                                <span class="md-label-group__icon" aria-hidden="true"><i class="bi bi-lock"></i></span>
-                                <input type="password" name="password_lama" id="profilPassLama" class="md-input md-label-group__text" required>
+                    <div class="row g-3">
+                        <div class="col-12 col-md-6">
+                            <div class="md-field">
+                                <label class="md-label md-label--req" for="profilPassLama">Password Lama</label>
+                                <input type="password" name="password_lama" id="profilPassLama" class="md-input" autocomplete="current-password" required>
                             </div>
                         </div>
-                        <div class="md-field">
-                            <label class="md-label md-label--req" for="profilPassBaru">Password Baru</label>
-                            <div class="md-label-group">
-                                <span class="md-label-group__icon" aria-hidden="true"><i class="bi bi-key"></i></span>
-                                <input type="password" name="password_baru" id="profilPassBaru" class="md-input md-label-group__text" required minlength="6">
+                        <div class="col-12 col-md-6">
+                            <div class="md-field">
+                                <label class="md-label md-label--req" for="profilPassBaru">Password Baru</label>
+                                <input type="password" name="password_baru" id="profilPassBaru" class="md-input" autocomplete="new-password" required minlength="6">
+                                <div class="md-hint">Minimal 6 karakter.</div>
                             </div>
-                            <div class="md-hint"><i class="bi bi-info-circle me-1"></i>Minimal 6 karakter.</div>
                         </div>
-                        <div class="md-field">
-                            <label class="md-label md-label--req" for="profilPassKonfirmasi">Konfirmasi Password Baru</label>
-                            <div class="md-label-group">
-                                <span class="md-label-group__icon" aria-hidden="true"><i class="bi bi-shield-check"></i></span>
-                                <input type="password" name="password_konfirmasi" id="profilPassKonfirmasi" class="md-input md-label-group__text" required>
+                        <div class="col-12 col-md-6">
+                            <div class="md-field">
+                                <label class="md-label md-label--req" for="profilPassKonfirmasi">Konfirmasi Password Baru</label>
+                                <input type="password" name="password_konfirmasi" id="profilPassKonfirmasi" class="md-input" autocomplete="new-password" required>
                             </div>
                         </div>
                     </div>
-                    <div class="md-form-section d-flex flex-wrap gap-2">
-                        <button type="submit" name="ubah_password" value="1" class="md-btn md-btn--primary">
-                            <i class="bi bi-key" aria-hidden="true"></i> Perbarui Password
-                        </button>
+                    <div class="pf-aksi">
+                        <button type="submit" name="ubah_password" value="1" class="md-btn md-btn--primary">Perbarui Password</button>
                     </div>
-                </form>
+                
+</form>
+                <p class="md-hint">Akun dibuat <?= tanggal_id($user['created_at']) . ' ' . (new DateTime($user['created_at']))->format('Y H:i') ?></p>
             </div>
-        </div>
+        </section>
+        <?php require __DIR__ . '/../Views/partial/google_account.php'; ?>
+    </div>
 
-        <div class="md-card">
-            <div class="md-card__accent"></div>
-            <div class="md-card__header">
-                <div>
-                    <h5 class="md-card__title"><i class="bi bi-info-circle me-2"></i>Informasi Akun</h5>
-                </div>
-            </div>
+    <div class="tab-pane<?= $tabAktif === 'drive' ? ' show active' : '' ?>" id="panel-drive" role="tabpanel" aria-labelledby="tab-drive">
+        <?php require __DIR__ . '/../Views/partial/drive_settings.php'; ?>
+    </div>
+
+    <div class="tab-pane<?= $tabAktif === 'lainnya' ? ' show active' : '' ?>" id="panel-lainnya" role="tabpanel" aria-labelledby="tab-lainnya">
+        <section class="md-card">
+            <div class="md-card__header"><div><h5 class="md-card__title">Ekstensi Kinerjaku</h5></div></div>
             <div class="md-card__body">
-                <table class="table table-sm mb-0">
-                    <tr><td width="150" class="text-muted">Tanggal Dibuat</td>
-                        <td><?= tanggal_id($user['created_at']) . ' ' . (new DateTime($user['created_at']))->format('Y H:i') ?></td></tr>
-                    <tr><td class="text-muted">Password</td>
-                        <td><span class="md-badge md-badge--primary md-badge--pill md-badge--sm">Terenkripsi (BCRYPT)</span></td></tr>
-                    <tr><td class="text-muted">Akses Sistem</td>
-                        <td><span class="md-badge md-badge--success md-badge--pill md-badge--sm">Aktif</span></td></tr>
-                </table>
+                <p class="md-mb-3">Ekstensi Chrome untuk memindahkan laporan harian ke form Kinerja Harian BKN, satu per satu.</p>
+                <ol class="md-mb-3">
+                    <li>Unduh berkas zip dan ekstrak ke folder tetap, misalnya <code>Documents\Kinerjaku</code>.</li>
+                    <li>Buka <code>chrome://extensions</code>, nyalakan <strong>Mode pengembang</strong>.</li>
+                    <li>Klik <strong>Muat yang belum dibungkus</strong>, lalu pilih folder hasil ekstraksi.</li>
+                </ol>
+                <a class="md-btn md-btn--secondary" href="downloads/Kinerjaku-0.5.6.zip" download>
+                    <i class="bi bi-download"></i> Unduh Kinerjaku (v0.5.6)
+                </a>
             </div>
-        </div>
+        </section>
+        <section class="pf-zona" aria-labelledby="judulZona">
+            <h5 class="pf-zona__judul" id="judulZona"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i>Zona Berbahaya</h5>
+            <div class="pf-zona__kotak">
+                <div class="pf-zona__baris">
+                    <div>
+                        <strong>Hapus semua data</strong>
+                        <p>Akun dan profil tetap tersimpan. Tindakan ini tidak dapat dibatalkan.</p>
+                    </div>
+                    <button type="button" class="pf-zona__tombol" data-bs-toggle="modal" data-bs-target="#modalHapusSemua" <?= $totalSemuaData === 0 ? 'disabled' : '' ?>>
+                        Hapus Semuanya
+                    </button>
+                </div>
+                <dl class="pf-zona__data">
+                    <?php foreach ($ringkasData as $label => $nilai): ?>
+                    <div><dt><?= $label ?></dt><dd><?= (int)$nilai ?></dd></div>
+                    <?php endforeach; ?>
+                </dl>
+            </div>
+        </section>
     </div>
 </div>
-
-<div class="md-card md-mt-4">
-    <div class="md-card__accent"></div>
-    <div class="md-card__header">
-        <div>
-            <h5 class="md-card__title"><i class="bi bi-puzzle me-2"></i>Ekstensi Kinerjaku</h5>
-        </div>
-    </div>
-    <div class="md-card__body">
-        <p class="md-mb-3">Ekstensi Chrome untuk memindahkan laporan harian ke form Kinerja Harian BKN, satu per satu. Pasang dengan cara berikut:</p>
-        <ol class="md-mb-3">
-            <li>Unduh berkas zip dan ekstrak ke folder tetap, misalnya <code>Documents\Kinerjaku</code>.</li>
-            <li>Buka <code>chrome://extensions</code>, nyalakan <strong>Mode pengembang</strong>.</li>
-            <li>Klik <strong>Muat yang belum dibungkus</strong>, lalu pilih folder hasil ekstraksi.</li>
-        </ol>
-        <a class="md-btn md-btn--primary" href="downloads/Kinerjaku-0.5.6.zip" download>
-            <i class="bi bi-download"></i> Unduh Kinerjaku (v0.5.6)
-        </a>
-    </div>
-</div>
-
-<?php require __DIR__ . '/../Views/partial/google_account.php'; ?>
-
-<div class="md-card md-mt-4">
-    <div class="md-card__accent md-card__accent--danger"></div>
-    <div class="md-card__header">
-        <div>
-            <h5 class="md-card__title"><i class="bi bi-exclamation-octagon me-2"></i>Hapus Data</h5>
-        </div>
-    </div>
-    <div class="md-card__body">
-        <div class="md-alert md-alert--danger md-alert--sm md-sp-6" role="alert">
-            <span class="md-alert__icon" aria-hidden="true"><i class="bi bi-exclamation-triangle"></i></span>
-            <div>
-                <div class="md-alert__title">Tindakan ini tidak dapat dibatalkan</div>
-                <div class="md-alert__text">Menu <strong>Hapus Semuanya</strong> akan menghapus semua laporan harian, dokumentasi bukti, Rencana Hasil Kerja, Rencana Aksi, dan capaian bulanan milik akun Anda. Akun dan profil tetap tersimpan.</div>
-            </div>
-        </div>
-        <div class="md-confirm-list md-mb-3">
-            <div class="md-confirm-list__row">
-                <div class="md-confirm-list__label">Laporan Harian</div>
-                <div class="md-confirm-list__value"><?= (int)$totalLaporan ?> data</div>
-            </div>
-            <div class="md-confirm-list__row">
-                <div class="md-confirm-list__label">Bukti Kegiatan</div>
-                <div class="md-confirm-list__value"><?= (int)$totalBukti ?> berkas</div>
-            </div>
-            <div class="md-confirm-list__row">
-                <div class="md-confirm-list__label">Rencana Hasil Kerja</div>
-                <div class="md-confirm-list__value"><?= (int)$totalRHK ?> data</div>
-            </div>
-            <div class="md-confirm-list__row">
-                <div class="md-confirm-list__label">Rencana Aksi</div>
-                <div class="md-confirm-list__value"><?= (int)$totalAksi ?> data</div>
-            </div>
-            <div class="md-confirm-list__row">
-                <div class="md-confirm-list__label">Capaian Bulanan</div>
-                <div class="md-confirm-list__value"><?= (int)$totalCapaian ?> data</div>
-            </div>
-        </div>
-        <button type="button" class="md-btn md-btn--danger" data-bs-toggle="modal" data-bs-target="#modalHapusSemua" <?= $totalSemuaData === 0 ? 'disabled' : '' ?>>
-            <i class="bi bi-trash3" aria-hidden="true"></i> Hapus Semuanya
-        </button>
-    </div>
 </div>
 
 <!-- ============== MODAL KONFIRMASI HAPUS SEMUA ============== -->
@@ -484,6 +394,12 @@ $totalSemuaData = $totalLaporan + $totalBukti + $totalRHK + $totalAksi + $totalC
 <?php require_once __DIR__ . '/../Views/layouts/footer.php'; ?>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+    /* Tautan seperti profil.php#folder-drive membuka tab yang memuatnya. */
+    var sasaran = window.location.hash && document.getElementById(window.location.hash.slice(1));
+    var panel = sasaran && sasaran.closest('.tab-pane');
+    if (panel && window.bootstrap) {
+        bootstrap.Tab.getOrCreateInstance(document.querySelector('[data-bs-target="#' + panel.id + '"]')).show();
+    }
     if (typeof setupImagePreview === 'function') {
         setupImagePreview('foto_profil', 'foto_preview', 1);
     }

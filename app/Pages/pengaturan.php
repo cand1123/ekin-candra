@@ -93,7 +93,7 @@ if ($errorQueryRHK === '') {
     }
 }
 
-$pageTitle = 'Setting RHK - Sistem Laporan ASN';
+$pageTitle = 'Setting RHK';
 require_once __DIR__ . '/../Views/layouts/header.php';
 ?>
 

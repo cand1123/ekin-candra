@@ -1,6 +1,6 @@
 <?php
 ob_start(); // kirim halaman utuh sekaligus (tidak tampil setengah jadi)
-$pageTitle = 'Laporan Harian - Sistem Laporan ASN';
+$pageTitle = 'Laporan Harian';
 
 /* Jalur lama `?aksi=tambah` dialihkan ke modal di halaman daftar. */
 if (isset($_GET['aksi']) && $_GET['aksi'] === 'tambah') {
@@ -175,7 +175,7 @@ $previewSubtitle = laporan_harian_clean_preview_text($_GET['preview_subtitle'] ?
 $isPreviewMode = $previewSourceUrl !== '';
 $bodyClass = '';
 if ($isPreviewMode) {
-    $pageTitle = 'Preview PDF - Sistem Laporan ASN';
+    $pageTitle = 'Preview PDF';
     $bodyClass = 'pdf-preview-mode';
 }
 

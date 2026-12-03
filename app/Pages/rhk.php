@@ -447,7 +447,7 @@ if (($aksi === 'tambah') && $_SERVER['REQUEST_METHOD'] !== 'POST' && $rhkFlashFo
     $autoOpenId = 0;
 }
 
-$pageTitle = 'Data Rencana Aksi - Sistem Laporan ASN';
+$pageTitle = 'Data Rencana Aksi';
 require_once __DIR__ . '/../Views/layouts/header.php';
 
 $namaBulanRHK = [1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April', 5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus', 9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember'];

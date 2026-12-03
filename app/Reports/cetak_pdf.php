@@ -171,25 +171,16 @@ while ($row = $resultLaporan->fetch_assoc()) {
 $stmtLaporan->close();
 ra_merge_month_groups($grouped, ra_list_for_month($mysqli, $uid, $bulan, $tahun), 'aksi_groups', 'nama');
 
+/* Urutan dan nomor RHK sama dengan halaman Rekap dan tabel Pengaturan. */
+ra_urutkan_rhk($grouped, ra_nomor_rhk($mysqli, $uid));
+
 if ($filterRhkId > 0) {
-    /* Nomor RHK sama dengan "RHK #n" di halaman Rekap (kelompok tanpa RHK tidak dihitung). */
-    $nomorRhk = 0;
-    $urut = 0;
-    foreach ($grouped as $g) {
-        if (($g['nama'] ?? '') === '(Tidak ada RHK)') {
-            continue;
-        }
-        $urut++;
-        if (in_array($filterRhkId, array_map('intval', $g['rhk_ids'] ?? []), true)) {
-            $nomorRhk = $urut;
-            break;
-        }
-    }
     $grouped = array_filter($grouped, function ($g) use ($filterRhkId) {
         return in_array($filterRhkId, array_map('intval', $g['rhk_ids'] ?? []), true);
     });
     if ($grouped) {
         $firstGroup = reset($grouped);
+        $nomorRhk = (int)$firstGroup['no'];
         $labelRhkFilter = (string)$firstGroup['nama'];
         $namaFileDokumen = 'Laporan RHK' . $nomorRhk . '_' . $namaBulanPanjang[$bulan];
     }

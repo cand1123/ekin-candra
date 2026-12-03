@@ -2,10 +2,11 @@
  * Kirim laporan (PDF yang sama dengan pratinjau) ke Google Drive milik pengguna.
  * - Izin hanya "drive.file": aplikasi cuma bisa melihat file/folder buatannya sendiri.
  * - Token disimpan di memori halaman saja; server tidak pernah menerimanya.
- * - Folder: folder bulan pilihan pengguna (menu Setting Drive), lalu subfolder
- *   "Laporan Harian" atau "Laporan Bulanan". Tanpa folder bulan, tidak ada yang dikirim.
- * - Laporan harian per tanggal masuk subfolder harinya (mis. "02 Desember"); link yang
- *   disimpan adalah link folder itu, jadi perbaikan cukup dikirim ulang tanpa link baru.
+ * - Folder: satu folder utama pilihan pengguna (Profil, tab Google Drive); subfolder tahun,
+ *   bulan, "Laporan Bulanan"/"Laporan Harian", lalu RHK atau tanggal mengikuti
+ *   susunan dari panel pratinjau (data-folder). Tanpa folder utama, tidak ada yang dikirim.
+ * - Untuk per RHK dan harian per tanggal, link yang disimpan adalah link foldernya,
+ *   jadi perbaikan cukup dikirim ulang tanpa link baru.
  * - Nama file yang sama di folder yang sama diperbarui, bukan digandakan.
  */
 (function () {
@@ -112,14 +113,13 @@
 
     tampilkanSalin(tombol.getAttribute('data-sent-info') || '');
 
-    function folderBulan() {
+    function folderUtama() {
         return tombol.getAttribute('data-folder-id') || '';
     }
     function pesanBelumDipilih() {
-        return 'Folder Google Drive untuk ' + tombol.getAttribute('data-bulan-label')
-            + ' belum dipilih. Pilih dulu di menu Setting \u2192 Setting Drive.';
+        return 'Folder utama Google Drive belum dipilih. Pilih dulu di Profil \u2192 Google Drive.';
     }
-    tombol.title = folderBulan()
+    tombol.title = folderUtama()
         ? 'Kirim ke folder "' + tombol.getAttribute('data-folder-name') + '"'
         : pesanBelumDipilih();
 
@@ -244,7 +244,7 @@
 
     tombol.addEventListener('click', function () {
         if (sibuk) return;
-        var pilihanId = folderBulan();
+        var pilihanId = folderUtama();
         if (!pilihanId) {
             /* Tidak ada folder otomatis: beri tahu pengguna dan berhenti. */
             status('error', pesanBelumDipilih());
@@ -280,7 +280,7 @@
             })
             .catch(function (err) {
                 if (pilihanId && err && (err.kode === 404 || err.kode === 403)) {
-                    status('error', 'Folder "' + tombol.getAttribute('data-folder-name') + '" tidak dapat diakses akun Google ini. Pakai akun yang sama saat memilih folder, atau pilih ulang di menu Setting Drive.');
+                    status('error', 'Folder "' + tombol.getAttribute('data-folder-name') + '" tidak dapat diakses akun Google ini. Pakai akun yang sama saat memilih folder, atau pilih ulang di Profil \u2192 Google Drive.');
                     return;
                 }
                 status('error', err && err.message ? err.message : 'Laporan gagal dikirim.');

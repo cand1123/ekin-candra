@@ -15,9 +15,8 @@
 <?php
 $_mHome = $_activePage('dashboard.php') === 'active';
 $_mKegiatan = $_activePage(['laporan_harian.php', 'edit_laporan.php']) === 'active';
-$_mRekap = $_activePage('rekap_bulanan.php') === 'active';
 $_mRencana = $_activePage('rhk.php') === 'active';
-$_mMenu = $_activePage(['pengaturan.php', 'pengaturan_drive.php', 'profil.php', 'perjadin.php']) === 'active';
+$_mMenu = $_activePage(['pengaturan.php', 'profil.php', 'perjadin.php']) === 'active';
 ?>
 <nav class="m-tabbar" aria-label="Navigasi utama">
     <a href="dashboard.php" class="m-tabbar__item<?= $_mHome ? ' is-active' : '' ?>"<?= $_mHome ? ' aria-current="page"' : '' ?>>
@@ -25,9 +24,6 @@ $_mMenu = $_activePage(['pengaturan.php', 'pengaturan_drive.php', 'profil.php', 
     </a>
     <a href="laporan_harian.php" class="m-tabbar__item<?= $_mKegiatan ? ' is-active' : '' ?>"<?= $_mKegiatan ? ' aria-current="page"' : '' ?>>
         <i class="bi bi-journal-text"></i><span>Kegiatan</span>
-    </a>
-    <a href="rekap_bulanan.php" class="m-tabbar__item<?= $_mRekap ? ' is-active' : '' ?>"<?= $_mRekap ? ' aria-current="page"' : '' ?>>
-        <i class="bi bi-calendar-month"></i><span>Rekap</span>
     </a>
     <a href="rhk.php" class="m-tabbar__item<?= $_mRencana ? ' is-active' : '' ?>"<?= $_mRencana ? ' aria-current="page"' : '' ?>>
         <i class="bi bi-list-check"></i><span>Rencana</span>
@@ -57,12 +53,8 @@ $_mMenu = $_activePage(['pengaturan.php', 'pengaturan_drive.php', 'profil.php', 
             <a class="m-sheet__link<?= $_activePage('perjadin.php') === 'active' ? ' is-active' : '' ?>" href="perjadin.php">
                 <i class="bi bi-signpost-2"></i><span>Perjalanan Dinas</span>
             </a>
-            <div class="m-sheet__group"><i class="bi bi-gear"></i><span>Setting</span></div>
-            <a class="m-sheet__link m-sheet__link--sub<?= $_activePage('pengaturan.php') === 'active' ? ' is-active' : '' ?>" href="pengaturan.php">
-                <i class="bi bi-list-check"></i><span>Setting RHK</span>
-            </a>
-            <a class="m-sheet__link m-sheet__link--sub<?= $_activePage('pengaturan_drive.php') === 'active' ? ' is-active' : '' ?>" href="pengaturan_drive.php">
-                <i class="bi bi-cloud"></i><span>Setting Drive</span>
+            <a class="m-sheet__link<?= $_activePage('pengaturan.php') === 'active' ? ' is-active' : '' ?>" href="pengaturan.php">
+                <i class="bi bi-gear"></i><span>Setting RHK</span>
             </a>
             <a class="m-sheet__link<?= $_activePage('profil.php') === 'active' ? ' is-active' : '' ?>" href="profil.php">
                 <i class="bi bi-person-gear"></i><span>Profil Saya</span>

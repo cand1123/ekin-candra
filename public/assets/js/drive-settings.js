@@ -101,11 +101,11 @@
         });
     }
 
-    function simpan(bulan, folder) {
+    function simpan(folder) {
         var data = new FormData();
         data.append('jenis', akar.getAttribute('data-jenis'));
-        data.append('tahun', akar.getAttribute('data-tahun'));
-        data.append('bulan', bulan);
+        data.append('tahun', '0');
+        data.append('bulan', '0');
         data.append('folder_id', folder ? folder.id : '');
         data.append('folder_name', folder ? folder.name : '');
         return fetch('simpan_folder_drive.php', {
@@ -131,20 +131,18 @@
     akar.addEventListener('click', function (e) {
         var tombol = e.target.closest('[data-pilih], [data-hapus]');
         if (!tombol) return;
-        var baris = tombol.closest('[data-bulan]');
-        var bulan = baris.getAttribute('data-bulan');
-        var namaBulan = baris.querySelector('.drive-folder__bulan').textContent.trim();
+        var baris = tombol.closest('.drive-folder');
         var hapus = tombol.hasAttribute('data-hapus');
         tampilError('');
 
         var proses = hapus
             ? Promise.resolve(null)
-            : mintaToken().then(function () { return pilihFolder('Folder untuk ' + namaBulan); });
+            : mintaToken().then(function () { return pilihFolder('Pilih folder utama'); });
 
         proses.then(function (folder) {
             if (!hapus && !folder) return null; // dibatalkan
             tombol.disabled = true;
-            return simpan(bulan, folder).then(function () { perbarui(baris, folder); });
+            return simpan(folder).then(function () { perbarui(baris, folder); });
         })
             .catch(function (err) { tampilError(err && err.message ? err.message : 'Gagal menyimpan folder.'); })
             .then(function () { tombol.disabled = false; });
