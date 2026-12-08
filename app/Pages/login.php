@@ -253,7 +253,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="theme-color" content="#C4E2F5">
     <title><?= $mode === 'daftar' ? 'Daftar Akun' : 'Masuk' ?></title>
     <link rel="icon" type="image/png" href="<?= asn_asset_href('assets/images/favicon-64.png') ?>">
@@ -266,6 +266,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="<?= asn_asset_href('assets/css/style.css') ?>" rel="stylesheet">
     <link href="<?= asn_asset_href('assets/css/mobile.css') ?>" rel="stylesheet">
+    <link href="<?= asn_asset_href('assets/css/mobile-app.css') ?>" rel="stylesheet">
+    <script src="<?= asn_asset_href('assets/js/mobile-app.js') ?>"></script>
 </head>
 <body>
     <div class="auth-wrapper">

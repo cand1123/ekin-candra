@@ -1,0 +1,37 @@
+/* ==========================================================
+   Perilaku ala aplikasi di perangkat sentuh: tanpa zoom cubit /
+   ketuk dua kali, tanpa pantulan gulir dan sorotan ketukan.
+   Pasangannya: assets/js/mobile-app.js dan meta viewport.
+   ========================================================== */
+@media (pointer: coarse) {
+    html,
+    body,
+    body * {
+        touch-action: pan-x pan-y !important;
+    }
+
+    html,
+    body {
+        overscroll-behavior-y: none;
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Tombol & navigasi tidak bisa diseleksi atau memunculkan menu tahan-lama.
+       Teks isi tetap bisa disalin. */
+    a,
+    button,
+    [role="button"],
+    .topbar,
+    .m-tabbar {
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
+    }
+
+    img {
+        -webkit-touch-callout: none;
+        -webkit-user-drag: none;
+    }
+}

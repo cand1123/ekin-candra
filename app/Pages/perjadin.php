@@ -208,7 +208,7 @@ $langkah = [
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="theme-color" content="#0f172a">
     <title>Laporan Perjalanan Dinas</title>
     <link rel="icon" type="image/png" href="assets/images/favicon-64.png">
@@ -523,6 +523,8 @@ $langkah = [
             @page { size: A4; margin: 15mm 20mm 20mm 20mm; }
         }
     </style>
+    <link href="<?= asn_asset_href('assets/css/mobile-app.css') ?>" rel="stylesheet">
+    <script src="<?= asn_asset_href('assets/js/mobile-app.js') ?>"></script>
 </head>
 <body>
 
