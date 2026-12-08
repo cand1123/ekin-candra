@@ -163,6 +163,62 @@ function dashboard_calendar_url($bulan, $tahun) {
     </a>
 </div>
 
+<!-- Unduh Aplikasi (mobile) -->
+<div class="app-install d-lg-none" id="appInstall">
+    <div class="app-install__row">
+        <img class="app-install__icon" src="<?= asn_asset_href('assets/images/pwa-192.png') ?>" alt="" width="48" height="48">
+        <div class="app-install__body">
+            <div class="app-install__title">Aplikasi Kinerjaku</div>
+            <div class="app-install__desc">Pasang di layar utama ponsel</div>
+        </div>
+        <button type="button" class="app-install__btn" id="appInstallBtn" aria-expanded="false" aria-controls="appInstallHelp">
+            <i class="bi bi-download" aria-hidden="true"></i> Unduh
+        </button>
+    </div>
+    <div class="app-install__help" id="appInstallHelp" hidden></div>
+</div>
+<script>
+(function () {
+    var box = document.getElementById('appInstall');
+    var btn = document.getElementById('appInstallBtn');
+    var help = document.getElementById('appInstallHelp');
+
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('sw.js').catch(function () {});
+    }
+
+    // Sudah dibuka sebagai aplikasi: kartu tidak perlu tampil
+    if (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone) {
+        box.hidden = true;
+        return;
+    }
+
+    var promptEvent = null;
+    window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        promptEvent = e;
+    });
+    window.addEventListener('appinstalled', function () { box.hidden = true; });
+
+    var isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent)
+        || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+    btn.addEventListener('click', function () {
+        if (promptEvent) {
+            promptEvent.prompt();
+            promptEvent = null; // hanya bisa dipakai sekali
+            return;
+        }
+        // Peramban tanpa dialog pasang otomatis: tampilkan langkah manual
+        help.innerHTML = isIOS
+            ? '<ol><li>Buka halaman ini di <strong>Safari</strong>.</li><li>Ketuk tombol <strong>Bagikan</strong> <i class="bi bi-box-arrow-up"></i>.</li><li>Pilih <strong>Tambahkan ke Layar Utama</strong>.</li></ol>'
+            : '<ol><li>Buka halaman ini di <strong>Chrome</strong>.</li><li>Ketuk menu <i class="bi bi-three-dots-vertical"></i> di pojok kanan atas.</li><li>Pilih <strong>Instal aplikasi</strong> atau <strong>Tambahkan ke layar utama</strong>.</li></ol>';
+        help.hidden = !help.hidden;
+        btn.setAttribute('aria-expanded', String(!help.hidden));
+    });
+})();
+</script>
+
 <!-- Kalender Kegiatan -->
 <div class="section-head section-head--with-action">
     <div>

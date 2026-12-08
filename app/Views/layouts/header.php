@@ -54,6 +54,7 @@ $_mobileTitle = $_mobileTitles[$currPage] ?? 'Laporan ASN';
     <title><?= $pageTitle ?? 'Sistem Laporan ASN' ?></title>
     <link rel="icon" type="image/png" href="<?= asn_asset_href('assets/images/favicon-64.png') ?>">
     <link rel="apple-touch-icon" href="<?= asn_asset_href('assets/images/apple-touch-icon.png') ?>">
+    <link rel="manifest" href="<?= asn_asset_href('manifest.json') ?>">
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

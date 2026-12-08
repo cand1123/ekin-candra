@@ -214,3 +214,41 @@
 .pf-zona__data div { display: flex; gap: 6px; padding: 0; background: none; border: 0; }
 .pf-zona__data dt { font-weight: 400; color: var(--text-muted); }
 .pf-zona__data dd { margin: 0; font-weight: 700; color: var(--text); }
+
+/* ---------- Kartu unduh aplikasi (dashboard ponsel) ---------- */
+.app-install {
+    margin-bottom: 16px;
+    padding: 14px;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+}
+.app-install[hidden] { display: none !important; }
+.app-install__row { display: flex; align-items: center; gap: 12px; }
+.app-install__icon { flex: 0 0 48px; border: 1px solid var(--border); border-radius: 12px; }
+.app-install__body { flex: 1 1 auto; min-width: 0; }
+.app-install__title { color: var(--text); font-size: 14px; font-weight: 700; }
+.app-install__desc { margin-top: 2px; color: var(--text-muted); font-size: 12px; line-height: 1.35; }
+.app-install__btn {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--primary);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+}
+.app-install__help {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    color: var(--text);
+    font-size: 13px;
+    line-height: 1.7;
+}
+.app-install__help ol { margin: 0; padding-left: 18px; }
