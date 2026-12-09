@@ -298,6 +298,20 @@ $ringkasData = [
     </div>
 
     <div class="tab-pane<?= $tabAktif === 'lainnya' ? ' show active' : '' ?>" id="panel-lainnya" role="tabpanel" aria-labelledby="tab-lainnya">
+        <?php require_once __DIR__ . '/../helpers/web_push.php'; $_vapid = asn_push_vapid(); ?>
+        <section class="md-card" id="kartuNotif" data-vapid="<?= e($_vapid['public'] ?? '') ?>">
+            <div class="md-card__header"><div><h5 class="md-card__title">Notifikasi</h5></div></div>
+            <div class="md-card__body">
+                <p class="md-mb-3">Dapatkan pengingat di ponsel bila belum mencatat kegiatan harian, walau aplikasi sedang ditutup.</p>
+                <div class="notif-aksi">
+                    <button type="button" class="md-btn md-btn--primary" id="notifToggle" disabled>Aktifkan</button>
+                    <button type="button" class="md-btn md-btn--secondary" id="notifUji" hidden>
+                        <i class="bi bi-send"></i> Kirim notifikasi uji
+                    </button>
+                </div>
+                <p class="md-hint notif-status" id="notifStatus" role="status">Memeriksa perangkat…</p>
+            </div>
+        </section>
         <section class="md-card">
             <div class="md-card__header"><div><h5 class="md-card__title">Ekstensi Kinerjaku</h5></div></div>
             <div class="md-card__body">
@@ -307,8 +321,8 @@ $ringkasData = [
                     <li>Buka <code>chrome://extensions</code>, nyalakan <strong>Mode pengembang</strong>.</li>
                     <li>Klik <strong>Muat yang belum dibungkus</strong>, lalu pilih folder hasil ekstraksi.</li>
                 </ol>
-                <a class="md-btn md-btn--secondary" href="downloads/Kinerjaku-0.5.6.zip" download>
-                    <i class="bi bi-download"></i> Unduh Kinerjaku (v0.5.6)
+                <a class="md-btn md-btn--secondary" href="downloads/Kinerjaku-0.6.0.zip" download>
+                    <i class="bi bi-download"></i> Unduh Kinerjaku (v0.6.0)
                 </a>
             </div>
         </section>
@@ -392,6 +406,7 @@ $ringkasData = [
 </div>
 
 <?php require_once __DIR__ . '/../Views/layouts/footer.php'; ?>
+<script src="<?= asn_asset_href('assets/js/notifikasi.js') ?>"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     /* Tautan seperti profil.php#folder-drive membuka tab yang memuatnya. */

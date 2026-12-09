@@ -252,3 +252,9 @@
     line-height: 1.7;
 }
 .app-install__help ol { margin: 0; padding-left: 18px; }
+
+/* Kartu Notifikasi (Profil → Lainnya), skrip: assets/js/notifikasi.js */
+.notif-aksi { display: flex; flex-wrap: wrap; gap: 10px; }
+.notif-status { margin: 12px 0 0; }
+.notif-status--ok { color: #1e7a46; }
+.notif-status--warn { color: #b4232f; }

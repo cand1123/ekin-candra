@@ -59,6 +59,9 @@ $_mMenu = $_activePage(['pengaturan.php', 'profil.php', 'perjadin.php']) === 'ac
             <a class="m-sheet__link<?= $_activePage('profil.php') === 'active' ? ' is-active' : '' ?>" href="profil.php">
                 <i class="bi bi-person-gear"></i><span>Profil Saya</span>
             </a>
+            <a class="m-sheet__link" href="profil.php#kartuNotif">
+                <i class="bi bi-bell"></i><span>Notifikasi</span>
+            </a>
             <a class="m-sheet__link m-sheet__link--danger" href="logout.php" onclick="return confirm('Apakah Anda yakin ingin keluar?');">
                 <i class="bi bi-box-arrow-right"></i><span>Keluar</span>
             </a>
@@ -100,6 +103,7 @@ $_mMenu = $_activePage(['pengaturan.php', 'profil.php', 'perjadin.php']) === 'ac
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 <script src="<?= asn_asset_href('assets/js/app.js') ?>"></script>
+<script src="<?= asn_asset_href('assets/js/dropdown.js') ?>"></script>
 <script src="<?= asn_asset_href('assets/js/validation.js') ?>"></script>
 </body>
 </html>

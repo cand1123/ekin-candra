@@ -12,5 +12,13 @@
       "src": "/(.*)",
       "dest": "/api/index.php"
     }
-  ]
+  ],
+  "schedules": {
+    "pengingat-kegiatan": {
+      "schedule": "0 15 * * 1-5",
+      "timezone": "Asia/Jakarta",
+      "path": "/kirim_pengingat.php",
+      "requestMethod": "GET"
+    }
+  }
 }

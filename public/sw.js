@@ -11,3 +11,30 @@ self.addEventListener('fetch', function (event) {
         );
     }));
 });
+
+/* Push notification dari server (app/helpers/web_push.php). */
+self.addEventListener('push', function (event) {
+    var data = {};
+    try { data = event.data ? event.data.json() : {}; } catch (e) { data = { body: event.data ? event.data.text() : '' }; }
+    event.waitUntil(self.registration.showNotification(data.title || 'Kinerjaku', {
+        body: data.body || '',
+        icon: 'assets/images/pwa-192.png',
+        badge: 'assets/images/pwa-192.png',
+        tag: data.tag || 'kinerjaku',
+        lang: 'id',
+        data: { url: data.url || 'dashboard.php' }
+    }));
+});
+
+self.addEventListener('notificationclick', function (event) {
+    event.notification.close();
+    var target = new URL((event.notification.data && event.notification.data.url) || 'dashboard.php', self.registration.scope).href;
+    event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
+        for (var i = 0; i < list.length; i++) {
+            if ('navigate' in list[i]) {
+                return list[i].focus().then(function (c) { return c.navigate(target); });
+            }
+        }
+        return self.clients.openWindow(target);
+    }));
+});
