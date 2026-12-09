@@ -1,0 +1,81 @@
+﻿<html><head><meta charset="utf-8"><style>
+@page Section1 { size: 29.7cm 21cm; mso-page-orientation: landscape; margin: 2cm; }
+div.Section1 { page: Section1; }
+body { font-family: "Times New Roman"; font-size: 11pt; color: #000; }
+table { border-collapse: collapse; width: 100%; }
+th, td { border: 1px solid #000; padding: 4px 6px; vertical-align: top; }
+th { text-align: center; }
+</style></head><body><div class="Section1">
+<p><b>Tabel 1. Pengujian Autentikasi (Daftar, Login, Logout)</b></p>
+<table>
+<tr><th width="5%">No</th><th width="18%">Test Case</th><th width="25%">Test Step</th><th width="24%">Hasil yang diharapkan</th><th width="10%">Hasil pengujian</th><th width="10%">Kesimpulan</th><th width="8%">Status</th></tr>
+<tr><td>1</td><td>Daftar akun dengan data valid</td><td>Buka halaman daftar, isi semua data dengan benar, tekan tombol daftar</td><td>Muncul pesan "Pendaftaran berhasil! Silakan masuk dengan akun baru Anda."</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+<tr><td>2</td><td>Daftar dengan username yang sudah dipakai</td><td>Isi form daftar memakai username yang sudah terdaftar, tekan tombol daftar</td><td>Muncul pesan "Username sudah dipakai. Silakan pilih username lain."</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+<tr><td>3</td><td>Daftar dengan password kurang dari 6 karakter</td><td>Isi form daftar dengan password 5 karakter, tekan tombol daftar</td><td>Muncul pesan "Password minimal 6 karakter."</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+<tr><td>4</td><td>Daftar dengan konfirmasi password berbeda</td><td>Isi password dan konfirmasi password yang tidak sama, tekan tombol daftar</td><td>Muncul pesan "Konfirmasi password tidak sama."</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+<tr><td>5</td><td>Login dengan data valid</td><td>Isi username dan password yang benar, tekan tombol masuk</td><td>Pengguna masuk ke halaman Dashboard</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+<tr><td>6</td><td>Login dengan password salah</td><td>Isi username benar dan password salah, tekan tombol masuk</td><td>Login ditolak dan muncul pesan "Username atau password salah. Atau akun ini login menggunakan Google."</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+<tr><td>7</td><td>Login dengan Google</td><td>Tekan tombol masuk dengan Google lalu pilih akun Google</td><td>Pengguna masuk ke halaman Dashboard</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+<tr><td>8</td><td>Logout</td><td>Tekan menu keluar</td><td>Sesi berakhir dan kembali ke halaman login</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+</table>
+<p>&nbsp;</p>
+<p><b>Tabel 2. Pengujian Profil</b></p>
+<table>
+<tr><th width="5%">No</th><th width="18%">Test Case</th><th width="25%">Test Step</th><th width="24%">Hasil yang diharapkan</th><th width="10%">Hasil pengujian</th><th width="10%">Kesimpulan</th><th width="8%">Status</th></tr>
+<tr><td>1</td><td>Ubah data profil</td><td>Buka Profil Saya, ubah data diri, simpan</td><td>Data baru tersimpan dan tampil di halaman profil</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+<tr><td>2</td><td>Ubah password dengan password lama salah</td><td>Buka tab keamanan, isi password lama yang salah dan password baru, simpan</td><td>Muncul pesan "Password lama salah."</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+</table>
+<p>&nbsp;</p>
+<p><b>Tabel 3. Pengujian Rencana Hasil Kerja (RHK)</b></p>
+<table>
+<tr><th width="5%">No</th><th width="18%">Test Case</th><th width="25%">Test Step</th><th width="24%">Hasil yang diharapkan</th><th width="10%">Hasil pengujian</th><th width="10%">Kesimpulan</th><th width="8%">Status</th></tr>
+<tr><td>1</td><td>Tambah RHK</td><td>Buka menu RHK, isi data RHK dengan lengkap, simpan</td><td>RHK baru tampil pada daftar RHK</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+<tr><td>2</td><td>Ubah RHK</td><td>Pilih salah satu RHK, ubah datanya, simpan</td><td>Perubahan tersimpan dan tampil pada daftar</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+<tr><td>3</td><td>Hapus RHK</td><td>Pilih salah satu RHK, tekan hapus, konfirmasi</td><td>RHK hilang dari daftar</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+</table>
+<p>&nbsp;</p>
+<p><b>Tabel 4. Pengujian Laporan Harian</b></p>
+<table>
+<tr><th width="5%">No</th><th width="18%">Test Case</th><th width="25%">Test Step</th><th width="24%">Hasil yang diharapkan</th><th width="10%">Hasil pengujian</th><th width="10%">Kesimpulan</th><th width="8%">Status</th></tr>
+<tr><td>1</td><td>Tambah laporan harian</td><td>Buka Laporan Harian, pilih tanggal hari kerja, isi rencana aksi, kegiatan, jam, simpan</td><td>Laporan tersimpan dan tampil pada tanggal tersebut</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+<tr><td>2</td><td>Tambah laporan dengan kegiatan kosong</td><td>Buka form tambah, kosongkan kegiatan harian, simpan</td><td>Laporan tidak tersimpan dan pengguna diminta melengkapi isian</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+<tr><td>3</td><td>Tambah laporan pada hari Sabtu atau Minggu</td><td>Coba input laporan pada tanggal Sabtu atau Minggu</td><td>Laporan tidak dapat diinput karena tanggal akhir pekan terkunci</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+<tr><td>4</td><td>Unggah foto bukti JPG atau PNG</td><td>Pada form laporan, pilih foto JPG atau PNG berukuran di bawah 5 MB, simpan</td><td>Foto tersimpan sebagai bukti laporan</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+<tr><td>5</td><td>Unggah berkas selain gambar</td><td>Pada form laporan, coba pilih berkas PDF sebagai foto bukti, simpan</td><td>Berkas ditolak dan tidak tersimpan sebagai bukti</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+<tr><td>6</td><td>Ubah laporan harian</td><td>Pilih laporan, ubah isinya, simpan</td><td>Perubahan laporan tersimpan</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+<tr><td>7</td><td>Hapus laporan harian</td><td>Pilih laporan, tekan hapus, konfirmasi</td><td>Laporan hilang dari daftar</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+</table>
+<p>&nbsp;</p>
+<p><b>Tabel 5. Pengujian Rekap Bulanan dan Cetak PDF</b></p>
+<table>
+<tr><th width="5%">No</th><th width="18%">Test Case</th><th width="25%">Test Step</th><th width="24%">Hasil yang diharapkan</th><th width="10%">Hasil pengujian</th><th width="10%">Kesimpulan</th><th width="8%">Status</th></tr>
+<tr><td>1</td><td>Isi capaian rekap bulanan</td><td>Buka Rekap Bulanan, pilih bulan dan tahun, isi output RHK, simpan</td><td>Capaian tersimpan dan tampil pada rekap</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+<tr><td>2</td><td>Cetak PDF laporan harian</td><td>Buka pratinjau laporan harian, tekan cetak</td><td>PDF laporan terbentuk sesuai data yang diinput</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+<tr><td>3</td><td>Cetak PDF rekap bulanan</td><td>Buka Rekap Bulanan, pilih periode, tekan cetak</td><td>PDF rekap bulanan terbentuk sesuai periode</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+</table>
+<p>&nbsp;</p>
+<p><b>Tabel 6. Pengujian Perjalanan Dinas</b></p>
+<table>
+<tr><th width="5%">No</th><th width="18%">Test Case</th><th width="25%">Test Step</th><th width="24%">Hasil yang diharapkan</th><th width="10%">Hasil pengujian</th><th width="10%">Kesimpulan</th><th width="8%">Status</th></tr>
+<tr><td>1</td><td>Buat laporan perjalanan dinas</td><td>Buka Perjalanan Dinas, isi semua tahapan, buka pratinjau</td><td>Pratinjau laporan tampil sesuai isian</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+<tr><td>2</td><td>Perjalanan dinas tanpa nama kegiatan</td><td>Kosongkan nama kegiatan lalu lanjut ke tahap berikutnya</td><td>Muncul pesan "Nama kegiatan wajib diisi."</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+</table>
+<p>&nbsp;</p>
+<p><b>Tabel 7. Pengujian Google Drive</b></p>
+<table>
+<tr><th width="5%">No</th><th width="18%">Test Case</th><th width="25%">Test Step</th><th width="24%">Hasil yang diharapkan</th><th width="10%">Hasil pengujian</th><th width="10%">Kesimpulan</th><th width="8%">Status</th></tr>
+<tr><td>1</td><td>Atur folder utama Google Drive</td><td>Buka pengaturan Google Drive, beri izin, pilih folder, simpan</td><td>Folder utama tersimpan</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+<tr><td>2</td><td>Kirim laporan ke Google Drive</td><td>Buka pratinjau laporan, tekan tombol kirim ke Drive</td><td>PDF masuk ke folder Drive dan tautan dapat disalin</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+</table>
+<p>&nbsp;</p>
+<p><b>Tabel 8. Pengujian Ekstensi Chrome dan E-Kinerja BKN</b></p>
+<table>
+<tr><th width="5%">No</th><th width="18%">Test Case</th><th width="25%">Test Step</th><th width="24%">Hasil yang diharapkan</th><th width="10%">Hasil pengujian</th><th width="10%">Kesimpulan</th><th width="8%">Status</th></tr>
+<tr><td>1</td><td>Ambil data dengan ekstensi</td><td>Buka E-Kinerjaku dan tab Kinerja Harian BKN, tekan "Ambil data dari E-Kin"</td><td>Antrean berisi laporan untuk tanggal yang belum diisi di BKN</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+<tr><td>2</td><td>Isi form BKN satu per satu</td><td>Di tab BKN, tekan "Isi data berikutnya ke BKN"</td><td>Form BKN terisi dan menunggu pengguna memeriksa lalu menekan OK</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+<tr><td>3</td><td>Isi dan simpan otomatis</td><td>Tekan "Isi &amp; simpan semua tanggal kosong", setujui konfirmasi</td><td>Semua tanggal kosong terisi dan tersimpan, proses berhenti bila ada yang gagal</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+<tr><td>4</td><td>Pencatatan status submit BKN</td><td>Simpan satu isian di BKN, lalu buka Laporan Harian di E-Kinerjaku</td><td>Laporan tersebut berstatus sudah disubmit</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+<tr><td>5</td><td>Reset antrean ekstensi</td><td>Tekan "Reset antrean" pada popup ekstensi</td><td>Antrean kosong dan data di E-Kinerjaku tidak berubah</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+</table>
+<p>&nbsp;</p>
+</div></body></html>

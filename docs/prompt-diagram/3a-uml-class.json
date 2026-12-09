@@ -1,0 +1,222 @@
+{
+  "task": "Gambar satu UML Class Diagram (model data domain)",
+  "style": {
+    "type": "diagram teknis flat 2D",
+    "background": "putih polos",
+    "colors": "hitam putih saja: garis dan teks hitam, semua isi simbol putih, tanpa warna lain dan tanpa abu-abu",
+    "font": "monospace jelas untuk atribut",
+    "aspect_ratio": "4:3",
+    "resolution": "sangat tinggi"
+  },
+  "layout": "setiap kelas berupa kotak 3 bagian (nama, atribut, operasi). User di atas tengah, RencanaHasilKerja di kiri, LaporanHarian di tengah, kelas pendukung di kanan dan bawah.",
+  "classes": [
+    {
+      "name": "User",
+      "attributes": [
+        "+id: int",
+        "+nama: string",
+        "+nip: string",
+        "+jabatan: string",
+        "+unit_kerja: string",
+        "+instansi: string",
+        "+username: string",
+        "-password: string",
+        "+email: string",
+        "-google_id: string",
+        "+auth_provider: string"
+      ],
+      "operations": [
+        "+daftar()",
+        "+login()",
+        "+ubahProfil()"
+      ]
+    },
+    {
+      "name": "RencanaHasilKerja",
+      "attributes": [
+        "+id: int",
+        "+user_id: int",
+        "+nama_rhk: string",
+        "+indikator: text",
+        "+target: string",
+        "+output: string",
+        "+bulan: int",
+        "+tahun: int"
+      ],
+      "operations": [
+        "+simpan()",
+        "+hapus()"
+      ]
+    },
+    {
+      "name": "RencanaAksi",
+      "attributes": [
+        "+id: int",
+        "+rhk_id: int",
+        "+bulan: int",
+        "+tahun: int",
+        "+indikator: text",
+        "+urutan: int"
+      ],
+      "operations": [
+        "+simpan()"
+      ]
+    },
+    {
+      "name": "LaporanHarian",
+      "attributes": [
+        "+id: int",
+        "+user_id: int",
+        "+rhk_id: int",
+        "+rencana_aksi_id: int",
+        "+tanggal: date",
+        "+uraian_kegiatan: text",
+        "+jam_mulai: time",
+        "+jam_selesai: time",
+        "+jumlah_kegiatan: int",
+        "+hasil: text"
+      ],
+      "operations": [
+        "+simpan()",
+        "+hapus()",
+        "+cetakPDF()"
+      ]
+    },
+    {
+      "name": "BuktiKegiatan",
+      "attributes": [
+        "+id: int",
+        "+laporan_id: int",
+        "+user_id: int",
+        "+nama_file: string",
+        "+path_file: string",
+        "+mime_type: string",
+        "+ukuran_file: int"
+      ],
+      "operations": [
+        "+unggah()",
+        "+hapus()"
+      ]
+    },
+    {
+      "name": "CapaianBulanan",
+      "attributes": [
+        "+user_id: int",
+        "+rhk_id: int",
+        "+bulan: int",
+        "+tahun: int",
+        "+output_hasil: text"
+      ],
+      "operations": [
+        "+simpan()"
+      ]
+    },
+    {
+      "name": "DriveFolder",
+      "attributes": [
+        "+user_id: int",
+        "+jenis: string",
+        "+folder_id: string",
+        "+folder_name: string"
+      ],
+      "operations": [
+        "+simpanFolder()"
+      ]
+    },
+    {
+      "name": "DriveKiriman",
+      "attributes": [
+        "+user_id: int",
+        "+kunci: string",
+        "+tautan: string",
+        "+tujuan: string",
+        "+dikirim_pada: datetime"
+      ],
+      "operations": [
+        "+catatTautan()"
+      ]
+    },
+    {
+      "name": "BknSubmit",
+      "attributes": [
+        "+laporan_id: int",
+        "+disubmit_pada: datetime"
+      ],
+      "operations": [
+        "+catat()",
+        "+batalkan()"
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "from": "User",
+      "to": "RencanaHasilKerja",
+      "type": "composition",
+      "multiplicity": "1 - 0..*"
+    },
+    {
+      "from": "User",
+      "to": "LaporanHarian",
+      "type": "composition",
+      "multiplicity": "1 - 0..*"
+    },
+    {
+      "from": "RencanaHasilKerja",
+      "to": "RencanaAksi",
+      "type": "composition",
+      "multiplicity": "1 - 0..*"
+    },
+    {
+      "from": "RencanaHasilKerja",
+      "to": "LaporanHarian",
+      "type": "association",
+      "multiplicity": "0..1 - 0..*"
+    },
+    {
+      "from": "RencanaAksi",
+      "to": "LaporanHarian",
+      "type": "association",
+      "multiplicity": "0..1 - 0..*"
+    },
+    {
+      "from": "LaporanHarian",
+      "to": "BuktiKegiatan",
+      "type": "composition",
+      "multiplicity": "1 - 0..*"
+    },
+    {
+      "from": "RencanaHasilKerja",
+      "to": "CapaianBulanan",
+      "type": "composition",
+      "multiplicity": "1 - 0..*"
+    },
+    {
+      "from": "User",
+      "to": "DriveFolder",
+      "type": "association",
+      "multiplicity": "1 - 0..1"
+    },
+    {
+      "from": "User",
+      "to": "DriveKiriman",
+      "type": "association",
+      "multiplicity": "1 - 0..*"
+    },
+    {
+      "from": "LaporanHarian",
+      "to": "BknSubmit",
+      "type": "composition",
+      "multiplicity": "1 - 0..1"
+    },
+    {
+      "from": "DriveKiriman",
+      "to": "LaporanHarian",
+      "type": "dependency (garis putus-putus)",
+      "multiplicity": ""
+    }
+  ],
+  "notation": "composition = belah ketupat hitam di sisi 'from'; association = garis lurus; dependency = panah putus-putus",
+  "text_rules": "Salin nama kelas, atribut, dan operasi persis, termasuk garis bawah. Jangan menambah atau mengurangi apa pun. Jangan menampilkan judul atau keterangan apa pun di atas maupun di bawah diagram.",
+  "negative_prompt": "3D, dekorasi, teks buram, salah eja, atribut karangan, garis bertumpuk, judul, warna, abu-abu, gradien, bayangan"
+}

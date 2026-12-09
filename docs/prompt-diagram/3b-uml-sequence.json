@@ -1,0 +1,137 @@
+{
+  "task": "Gambar satu UML Sequence Diagram",
+  "style": {
+    "type": "diagram teknis flat 2D",
+    "background": "putih polos",
+    "colors": "hitam putih saja: garis dan teks hitam, semua isi simbol putih, tanpa warna lain dan tanpa abu-abu",
+    "font": "sans-serif jelas",
+    "aspect_ratio": "3:4",
+    "resolution": "sangat tinggi"
+  },
+  "layout": "lifeline berjajar dari kiri ke kanan dengan garis putus-putus vertikal, pesan berurutan dari atas ke bawah dan bernomor",
+  "lifelines_left_to_right": [
+    "ASN (user)",
+    "Web Kinerjaku",
+    "Database",
+    "Google Drive",
+    "Ekstensi Chrome",
+    "E-Kinerja BKN"
+  ],
+  "messages_in_order": [
+    {
+      "no": 1,
+      "from": "ASN (user)",
+      "to": "Web Kinerjaku",
+      "label": "isi laporan harian",
+      "type": "sync"
+    },
+    {
+      "no": 2,
+      "from": "Web Kinerjaku",
+      "to": "Database",
+      "label": "simpan laporan dan bukti",
+      "type": "sync"
+    },
+    {
+      "no": 3,
+      "from": "ASN (user)",
+      "to": "Web Kinerjaku",
+      "label": "kirim ke Drive",
+      "type": "sync"
+    },
+    {
+      "no": 4,
+      "from": "Web Kinerjaku",
+      "to": "Google Drive",
+      "label": "unggah PDF (dari browser)",
+      "type": "sync"
+    },
+    {
+      "no": 5,
+      "from": "Google Drive",
+      "to": "Web Kinerjaku",
+      "label": "tautan Drive",
+      "type": "return"
+    },
+    {
+      "no": 6,
+      "from": "Web Kinerjaku",
+      "to": "Database",
+      "label": "simpan tautan",
+      "type": "sync"
+    },
+    {
+      "no": 7,
+      "from": "ASN (user)",
+      "to": "Ekstensi Chrome",
+      "label": "ambil data dari E-Kin",
+      "type": "sync"
+    },
+    {
+      "no": 8,
+      "from": "Ekstensi Chrome",
+      "to": "Web Kinerjaku",
+      "label": "baca laporan belum disubmit",
+      "type": "sync"
+    },
+    {
+      "no": 9,
+      "from": "Web Kinerjaku",
+      "to": "Ekstensi Chrome",
+      "label": "daftar laporan",
+      "type": "return"
+    },
+    {
+      "no": 10,
+      "from": "ASN (user)",
+      "to": "Ekstensi Chrome",
+      "label": "isi data berikutnya",
+      "type": "sync"
+    },
+    {
+      "no": 11,
+      "from": "Ekstensi Chrome",
+      "to": "E-Kinerja BKN",
+      "label": "isi form kinerja harian",
+      "type": "sync"
+    },
+    {
+      "no": 12,
+      "from": "ASN (user)",
+      "to": "E-Kinerja BKN",
+      "label": "periksa lalu tekan OK",
+      "type": "sync"
+    },
+    {
+      "no": 13,
+      "from": "E-Kinerja BKN",
+      "to": "Ekstensi Chrome",
+      "label": "simpan diterima",
+      "type": "return"
+    },
+    {
+      "no": 14,
+      "from": "Ekstensi Chrome",
+      "to": "Web Kinerjaku",
+      "label": "kirim status sudah disubmit",
+      "type": "sync"
+    },
+    {
+      "no": 15,
+      "from": "Web Kinerjaku",
+      "to": "Database",
+      "label": "catat bkn_submit",
+      "type": "sync"
+    }
+  ],
+  "frames": [
+    {
+      "type": "loop",
+      "label": "selama antrean masih ada",
+      "covers_messages": "10 sampai 15"
+    }
+  ],
+  "notation": "sync = garis penuh dengan kepala panah terisi; return = garis putus-putus dengan panah terbuka",
+  "text_rules": "Salin semua teks persis, pertahankan urutan nomor. Jangan menambah lifeline atau pesan. Jangan menampilkan judul atau keterangan apa pun di atas maupun di bawah diagram.",
+  "negative_prompt": "3D, dekorasi, teks buram, salah eja, urutan pesan acak, judul, warna, abu-abu, gradien, bayangan"
+}

@@ -1,0 +1,198 @@
+{
+  "task": "Gambar satu UML Use Case Diagram yang rapi dan akurat",
+  "style": {
+    "type": "diagram teknis flat 2D",
+    "background": "putih polos",
+    "colors": "hitam putih saja: garis dan teks hitam, semua isi simbol putih, tanpa warna lain dan tanpa abu-abu",
+    "font": "sans-serif tebal dan jelas",
+    "aspect_ratio": "3:4",
+    "resolution": "tinggi"
+  },
+  "layout": {
+    "system_boundary": "persegi panjang besar di tengah, polos tanpa label atau tulisan apa pun",
+    "left_side": "aktor utama ASN (user) berupa stick figure",
+    "right_side": "tiga aktor eksternal, disusun vertikal",
+    "use_case_shape": "oval, disusun dalam satu atau dua kolom"
+  },
+  "actors": [
+    {
+      "id": "ASN",
+      "label": "ASN (user)",
+      "position": "kiri"
+    },
+    {
+      "id": "GA",
+      "label": "Google Identity",
+      "position": "kanan atas"
+    },
+    {
+      "id": "GD",
+      "label": "Google Drive",
+      "position": "kanan tengah"
+    },
+    {
+      "id": "BKN",
+      "label": "E-Kinerja BKN",
+      "position": "kanan bawah"
+    }
+  ],
+  "use_cases": [
+    {
+      "id": "UC1",
+      "label": "Daftar Akun"
+    },
+    {
+      "id": "UC2",
+      "label": "Login"
+    },
+    {
+      "id": "UC3",
+      "label": "Login dengan Google"
+    },
+    {
+      "id": "UC4",
+      "label": "Kelola Profil"
+    },
+    {
+      "id": "UC5",
+      "label": "Kelola RHK dan Rencana Aksi"
+    },
+    {
+      "id": "UC6",
+      "label": "Kelola Laporan Harian"
+    },
+    {
+      "id": "UC7",
+      "label": "Unggah Foto Bukti"
+    },
+    {
+      "id": "UC8",
+      "label": "Isi Capaian Rekap Bulanan"
+    },
+    {
+      "id": "UC9",
+      "label": "Buat Laporan Perjalanan Dinas"
+    },
+    {
+      "id": "UC10",
+      "label": "Cetak PDF"
+    },
+    {
+      "id": "UC11",
+      "label": "Atur Folder Drive"
+    },
+    {
+      "id": "UC12",
+      "label": "Kirim Laporan ke Drive"
+    },
+    {
+      "id": "UC13",
+      "label": "Ambil Antrean Laporan"
+    },
+    {
+      "id": "UC14",
+      "label": "Isi Form Kinerja Harian BKN"
+    },
+    {
+      "id": "UC15",
+      "label": "Catat Status Submit BKN"
+    }
+  ],
+  "associations_solid_line_no_arrow": [
+    [
+      "ASN",
+      "UC1"
+    ],
+    [
+      "ASN",
+      "UC2"
+    ],
+    [
+      "ASN",
+      "UC4"
+    ],
+    [
+      "ASN",
+      "UC5"
+    ],
+    [
+      "ASN",
+      "UC6"
+    ],
+    [
+      "ASN",
+      "UC8"
+    ],
+    [
+      "ASN",
+      "UC9"
+    ],
+    [
+      "ASN",
+      "UC10"
+    ],
+    [
+      "ASN",
+      "UC11"
+    ],
+    [
+      "ASN",
+      "UC12"
+    ],
+    [
+      "ASN",
+      "UC13"
+    ],
+    [
+      "ASN",
+      "UC14"
+    ],
+    [
+      "ASN",
+      "UC15"
+    ],
+    [
+      "UC3",
+      "GA"
+    ],
+    [
+      "UC11",
+      "GD"
+    ],
+    [
+      "UC12",
+      "GD"
+    ],
+    [
+      "UC13",
+      "BKN"
+    ],
+    [
+      "UC14",
+      "BKN"
+    ],
+    [
+      "UC15",
+      "BKN"
+    ]
+  ],
+  "relationships_dashed_arrow": [
+    {
+      "from": "UC3",
+      "to": "UC2",
+      "stereotype": "<<extend>>"
+    },
+    {
+      "from": "UC7",
+      "to": "UC6",
+      "stereotype": "<<extend>>"
+    },
+    {
+      "from": "UC12",
+      "to": "UC10",
+      "stereotype": "<<include>>"
+    }
+  ],
+  "text_rules": "Semua teks berbahasa Indonesia, disalin persis huruf demi huruf dari JSON ini. Jangan menambah, menghapus, atau mengarang aktor, use case, maupun garis. Kode id (UC1, GA, dll.) tidak ditampilkan. Jangan menampilkan judul atau keterangan apa pun di atas maupun di bawah diagram.",
+  "negative_prompt": "3D, ilustrasi kartun, foto, gradien ramai, teks buram, salah eja, garis bertumpuk, judul, warna, abu-abu, gradien, bayangan"
+}

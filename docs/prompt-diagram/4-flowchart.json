@@ -1,0 +1,221 @@
+{
+  "task": "Gambar satu flowchart proses dari START hingga END, simbol standar ANSI",
+  "style": {
+    "type": "diagram teknis flat 2D",
+    "background": "putih polos",
+    "colors": "hitam putih saja: garis dan teks hitam, semua isi simbol putih, tanpa warna lain dan tanpa abu-abu",
+    "font": "sans-serif tebal dan jelas",
+    "aspect_ratio": "9:16",
+    "resolution": "sangat tinggi"
+  },
+  "layout": "alur utama lurus dari atas ke bawah di tengah, cabang ke samping, garis balik lewat sisi kiri atau kanan tanpa menembus simbol",
+  "symbols": {
+    "terminator": "kapsul",
+    "process": "persegi panjang",
+    "decision": "belah ketupat",
+    "input_output": "jajar genjang"
+  },
+  "nodes": [
+    {
+      "id": "N1",
+      "type": "terminator",
+      "label": "START"
+    },
+    {
+      "id": "N2",
+      "type": "decision",
+      "label": "Punya akun?"
+    },
+    {
+      "id": "N3",
+      "type": "process",
+      "label": "Daftar akun"
+    },
+    {
+      "id": "N4",
+      "type": "input_output",
+      "label": "Input login"
+    },
+    {
+      "id": "N5",
+      "type": "decision",
+      "label": "Login valid?"
+    },
+    {
+      "id": "N6",
+      "type": "process",
+      "label": "Siapkan RHK, rencana aksi, folder Drive"
+    },
+    {
+      "id": "N7",
+      "type": "input_output",
+      "label": "Input laporan harian dan foto bukti"
+    },
+    {
+      "id": "N8",
+      "type": "process",
+      "label": "Simpan laporan ke database"
+    },
+    {
+      "id": "N9",
+      "type": "process",
+      "label": "Buat PDF dan kirim ke Google Drive"
+    },
+    {
+      "id": "N10",
+      "type": "decision",
+      "label": "Berhasil terkirim?"
+    },
+    {
+      "id": "N11",
+      "type": "process",
+      "label": "Login dan buka Kinerja Harian BKN"
+    },
+    {
+      "id": "N12",
+      "type": "process",
+      "label": "Ekstensi mengambil antrean laporan"
+    },
+    {
+      "id": "N13",
+      "type": "decision",
+      "label": "Antrean masih ada?"
+    },
+    {
+      "id": "N14",
+      "type": "process",
+      "label": "Ekstensi mengisi form BKN"
+    },
+    {
+      "id": "N15",
+      "type": "decision",
+      "label": "Isian sudah benar?"
+    },
+    {
+      "id": "N16",
+      "type": "process",
+      "label": "Perbaiki isian form"
+    },
+    {
+      "id": "N17",
+      "type": "process",
+      "label": "ASN (user) menekan OK / Simpan"
+    },
+    {
+      "id": "N18",
+      "type": "process",
+      "label": "Catat status sudah disubmit"
+    },
+    {
+      "id": "N19",
+      "type": "terminator",
+      "label": "END"
+    }
+  ],
+  "connections": [
+    {
+      "from": "N1",
+      "to": "N2"
+    },
+    {
+      "from": "N2",
+      "to": "N3",
+      "label": "Tidak"
+    },
+    {
+      "from": "N2",
+      "to": "N4",
+      "label": "Ya"
+    },
+    {
+      "from": "N3",
+      "to": "N4"
+    },
+    {
+      "from": "N4",
+      "to": "N5"
+    },
+    {
+      "from": "N5",
+      "to": "N4",
+      "label": "Tidak"
+    },
+    {
+      "from": "N5",
+      "to": "N6",
+      "label": "Ya"
+    },
+    {
+      "from": "N6",
+      "to": "N7"
+    },
+    {
+      "from": "N7",
+      "to": "N8"
+    },
+    {
+      "from": "N8",
+      "to": "N9"
+    },
+    {
+      "from": "N9",
+      "to": "N10"
+    },
+    {
+      "from": "N10",
+      "to": "N9",
+      "label": "Tidak"
+    },
+    {
+      "from": "N10",
+      "to": "N11",
+      "label": "Ya"
+    },
+    {
+      "from": "N11",
+      "to": "N12"
+    },
+    {
+      "from": "N12",
+      "to": "N13"
+    },
+    {
+      "from": "N13",
+      "to": "N14",
+      "label": "Ya"
+    },
+    {
+      "from": "N13",
+      "to": "N19",
+      "label": "Tidak"
+    },
+    {
+      "from": "N14",
+      "to": "N15"
+    },
+    {
+      "from": "N15",
+      "to": "N16",
+      "label": "Tidak"
+    },
+    {
+      "from": "N16",
+      "to": "N15"
+    },
+    {
+      "from": "N15",
+      "to": "N17",
+      "label": "Ya"
+    },
+    {
+      "from": "N17",
+      "to": "N18"
+    },
+    {
+      "from": "N18",
+      "to": "N13"
+    }
+  ],
+  "text_rules": "Semua teks berbahasa Indonesia dan disalin persis. Setiap panah punya kepala panah. Setiap cabang keputusan diberi label Ya atau Tidak. Hanya ada satu START dan satu END. Kode id (N1, N2, dll.) tidak ditampilkan. Jangan menampilkan judul atau keterangan apa pun di atas maupun di bawah diagram.",
+  "negative_prompt": "3D, kartun, ikon dekoratif, teks buram, salah eja, garis bertumpuk, simbol tambahan, judul, warna, abu-abu, gradien, bayangan"
+}

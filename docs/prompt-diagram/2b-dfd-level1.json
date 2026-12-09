@@ -1,0 +1,210 @@
+{
+  "task": "Gambar satu Data Flow Diagram Level 1, notasi Yourdon-DeMarco",
+  "style": {
+    "type": "diagram teknis flat 2D",
+    "background": "putih polos",
+    "colors": "hitam putih saja: garis dan teks hitam, semua isi simbol putih, tanpa warna lain dan tanpa abu-abu",
+    "font": "sans-serif jelas",
+    "aspect_ratio": "4:3",
+    "resolution": "sangat tinggi"
+  },
+  "layout": "entitas di tepi kiri dan kanan, proses (lingkaran bernomor) di tengah dari atas ke bawah, data store (dua garis sejajar) di dekat proses yang memakainya. Entitas boleh digandakan agar panah tidak bersilangan.",
+  "external_entities": [
+    {
+      "id": "ASN",
+      "label": "ASN (user)"
+    },
+    {
+      "id": "GA",
+      "label": "Google Identity"
+    },
+    {
+      "id": "GD",
+      "label": "Google Drive"
+    },
+    {
+      "id": "BKN",
+      "label": "E-Kinerja BKN"
+    }
+  ],
+  "processes": [
+    {
+      "id": "P1",
+      "label": "1.0\nAutentikasi dan Profil"
+    },
+    {
+      "id": "P2",
+      "label": "2.0\nKelola RHK"
+    },
+    {
+      "id": "P3",
+      "label": "3.0\nKelola Laporan Harian"
+    },
+    {
+      "id": "P4",
+      "label": "4.0\nRekap dan Cetak PDF"
+    },
+    {
+      "id": "P5",
+      "label": "5.0\nKirim ke Drive"
+    },
+    {
+      "id": "P6",
+      "label": "6.0\nSinkronisasi BKN"
+    }
+  ],
+  "data_stores": [
+    {
+      "id": "D1",
+      "label": "D1 users"
+    },
+    {
+      "id": "D2",
+      "label": "D2 rhk dan rencana_aksi"
+    },
+    {
+      "id": "D3",
+      "label": "D3 laporan_harian"
+    },
+    {
+      "id": "D4",
+      "label": "D4 bukti_kegiatan"
+    },
+    {
+      "id": "D5",
+      "label": "D5 rhk_bulanan_capaian"
+    },
+    {
+      "id": "D6",
+      "label": "D6 drive_folder dan drive_kiriman"
+    },
+    {
+      "id": "D7",
+      "label": "D7 bkn_submit"
+    }
+  ],
+  "data_flows_labeled_arrows": [
+    {
+      "from": "ASN",
+      "to": "P1",
+      "label": "data akun"
+    },
+    {
+      "from": "GA",
+      "to": "P1",
+      "label": "ID token"
+    },
+    {
+      "from": "P1",
+      "to": "D1",
+      "label": "profil pengguna"
+    },
+    {
+      "from": "ASN",
+      "to": "P2",
+      "label": "RHK, rencana aksi"
+    },
+    {
+      "from": "P2",
+      "to": "D2",
+      "label": "data RHK"
+    },
+    {
+      "from": "ASN",
+      "to": "P3",
+      "label": "kegiatan, jam, foto"
+    },
+    {
+      "from": "D2",
+      "to": "P3",
+      "label": "pilihan rencana aksi"
+    },
+    {
+      "from": "P3",
+      "to": "D3",
+      "label": "laporan"
+    },
+    {
+      "from": "P3",
+      "to": "D4",
+      "label": "foto bukti"
+    },
+    {
+      "from": "ASN",
+      "to": "P4",
+      "label": "periode, capaian"
+    },
+    {
+      "from": "D3",
+      "to": "P4",
+      "label": "data laporan"
+    },
+    {
+      "from": "D4",
+      "to": "P4",
+      "label": "foto"
+    },
+    {
+      "from": "P4",
+      "to": "D5",
+      "label": "capaian bulanan"
+    },
+    {
+      "from": "P4",
+      "to": "ASN",
+      "label": "PDF laporan"
+    },
+    {
+      "from": "P4",
+      "to": "P5",
+      "label": "PDF"
+    },
+    {
+      "from": "ASN",
+      "to": "P5",
+      "label": "folder utama, izin Drive"
+    },
+    {
+      "from": "P5",
+      "to": "GD",
+      "label": "unggah PDF"
+    },
+    {
+      "from": "GD",
+      "to": "P5",
+      "label": "tautan file"
+    },
+    {
+      "from": "P5",
+      "to": "D6",
+      "label": "folder dan tautan"
+    },
+    {
+      "from": "D3",
+      "to": "P6",
+      "label": "laporan belum disubmit"
+    },
+    {
+      "from": "D6",
+      "to": "P6",
+      "label": "tautan bukti"
+    },
+    {
+      "from": "P6",
+      "to": "BKN",
+      "label": "isian form"
+    },
+    {
+      "from": "BKN",
+      "to": "P6",
+      "label": "tanggal terisi, konfirmasi"
+    },
+    {
+      "from": "P6",
+      "to": "D7",
+      "label": "status submit"
+    }
+  ],
+  "text_rules": "Salin semua teks persis. Setiap panah wajib punya label dan arah yang benar. Jangan menambah elemen lain. Tidak boleh ada panah langsung antara entitas dan data store. Jangan menampilkan judul atau keterangan apa pun di atas maupun di bawah diagram.",
+  "negative_prompt": "3D, ikon dekoratif, teks buram, salah eja, panah bertumpuk, panah tanpa label, judul, warna, abu-abu, gradien, bayangan"
+}

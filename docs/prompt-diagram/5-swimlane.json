@@ -1,0 +1,264 @@
+{
+  "task": "Gambar satu Swimlane Flowchart (cross-functional flowchart) dari START hingga END",
+  "style": {
+    "type": "diagram teknis flat 2D",
+    "background": "putih polos",
+    "colors": "hitam putih saja: garis dan teks hitam, semua isi simbol putih, tanpa warna lain dan tanpa abu-abu",
+    "font": "sans-serif tebal dan jelas",
+    "aspect_ratio": "3:4",
+    "resolution": "sangat tinggi"
+  },
+  "layout": "lima lane vertikal sama lebar dengan nama di bagian atas, alur dari atas ke bawah, setiap simbol berada penuh di dalam lane miliknya. END berada di posisi paling bawah diagram, lebih rendah dari semua simbol lain, di lane ASN (user), tepat segaris vertikal di bawah START (titik tengah horizontal sama). Panah Tidak dari 'Antrean masih ada?' menuju END ditarik lewat ruang kosong ke bawah melewati semua simbol, lalu belok ke kiri dan masuk ke END, tanpa memotong simbol atau menumpuk garis lain",
+  "symbols": {
+    "terminator": "kapsul",
+    "process": "persegi panjang",
+    "decision": "belah ketupat"
+  },
+  "lanes_left_to_right": [
+    "ASN (user)",
+    "Web Kinerjaku",
+    "Google Drive",
+    "Ekstensi Chrome",
+    "E-Kinerja BKN"
+  ],
+  "nodes": [
+    {
+      "id": "N1",
+      "lane": "ASN (user)",
+      "type": "terminator",
+      "label": "START"
+    },
+    {
+      "id": "N2",
+      "lane": "ASN (user)",
+      "type": "process",
+      "label": "Input login"
+    },
+    {
+      "id": "N3",
+      "lane": "Web Kinerjaku",
+      "type": "decision",
+      "label": "Login valid?"
+    },
+    {
+      "id": "N4",
+      "lane": "ASN (user)",
+      "type": "process",
+      "label": "Input laporan dan foto bukti"
+    },
+    {
+      "id": "N5",
+      "lane": "Web Kinerjaku",
+      "type": "process",
+      "label": "Simpan laporan"
+    },
+    {
+      "id": "N6",
+      "lane": "ASN (user)",
+      "type": "process",
+      "label": "Tekan Kirim ke Drive"
+    },
+    {
+      "id": "N7",
+      "lane": "Web Kinerjaku",
+      "type": "process",
+      "label": "Buat dan unggah PDF"
+    },
+    {
+      "id": "N8",
+      "lane": "Google Drive",
+      "type": "process",
+      "label": "Simpan PDF, beri tautan"
+    },
+    {
+      "id": "N9",
+      "lane": "Web Kinerjaku",
+      "type": "process",
+      "label": "Catat tautan Drive"
+    },
+    {
+      "id": "N10",
+      "lane": "ASN (user)",
+      "type": "process",
+      "label": "Buka Kinerja Harian BKN"
+    },
+    {
+      "id": "N11",
+      "lane": "ASN (user)",
+      "type": "process",
+      "label": "Tekan Ambil data"
+    },
+    {
+      "id": "N12",
+      "lane": "Ekstensi Chrome",
+      "type": "process",
+      "label": "Susun antrean laporan"
+    },
+    {
+      "id": "N13",
+      "lane": "Ekstensi Chrome",
+      "type": "decision",
+      "label": "Antrean masih ada?"
+    },
+    {
+      "id": "N14",
+      "lane": "Ekstensi Chrome",
+      "type": "process",
+      "label": "Isi form BKN"
+    },
+    {
+      "id": "N15",
+      "lane": "E-Kinerja BKN",
+      "type": "process",
+      "label": "Tampilkan form terisi"
+    },
+    {
+      "id": "N16",
+      "lane": "ASN (user)",
+      "type": "decision",
+      "label": "Isian benar?"
+    },
+    {
+      "id": "N17",
+      "lane": "ASN (user)",
+      "type": "process",
+      "label": "Perbaiki isian"
+    },
+    {
+      "id": "N18",
+      "lane": "ASN (user)",
+      "type": "process",
+      "label": "Tekan OK / Simpan"
+    },
+    {
+      "id": "N19",
+      "lane": "E-Kinerja BKN",
+      "type": "process",
+      "label": "Simpan kinerja harian"
+    },
+    {
+      "id": "N20",
+      "lane": "Ekstensi Chrome",
+      "type": "process",
+      "label": "Kirim status submit"
+    },
+    {
+      "id": "N21",
+      "lane": "Web Kinerjaku",
+      "type": "process",
+      "label": "Catat sudah disubmit"
+    },
+    {
+      "id": "N22",
+      "lane": "ASN (user)",
+      "type": "terminator",
+      "label": "END"
+    }
+  ],
+  "connections": [
+    {
+      "from": "N1",
+      "to": "N2"
+    },
+    {
+      "from": "N2",
+      "to": "N3"
+    },
+    {
+      "from": "N3",
+      "to": "N2",
+      "label": "Tidak"
+    },
+    {
+      "from": "N3",
+      "to": "N4",
+      "label": "Ya"
+    },
+    {
+      "from": "N4",
+      "to": "N5"
+    },
+    {
+      "from": "N5",
+      "to": "N6"
+    },
+    {
+      "from": "N6",
+      "to": "N7"
+    },
+    {
+      "from": "N7",
+      "to": "N8"
+    },
+    {
+      "from": "N8",
+      "to": "N9"
+    },
+    {
+      "from": "N9",
+      "to": "N10"
+    },
+    {
+      "from": "N10",
+      "to": "N11"
+    },
+    {
+      "from": "N11",
+      "to": "N12"
+    },
+    {
+      "from": "N12",
+      "to": "N13"
+    },
+    {
+      "from": "N13",
+      "to": "N14",
+      "label": "Ya"
+    },
+    {
+      "from": "N13",
+      "to": "N22",
+      "label": "Tidak"
+    },
+    {
+      "from": "N14",
+      "to": "N15"
+    },
+    {
+      "from": "N15",
+      "to": "N16"
+    },
+    {
+      "from": "N16",
+      "to": "N17",
+      "label": "Tidak"
+    },
+    {
+      "from": "N17",
+      "to": "N16"
+    },
+    {
+      "from": "N16",
+      "to": "N18",
+      "label": "Ya"
+    },
+    {
+      "from": "N18",
+      "to": "N19"
+    },
+    {
+      "from": "N19",
+      "to": "N20"
+    },
+    {
+      "from": "N20",
+      "to": "N21"
+    },
+    {
+      "from": "N21",
+      "to": "N13"
+    }
+  ],
+  "text_rules": "Semua teks berbahasa Indonesia dan disalin persis. Setiap panah punya kepala panah. Cabang keputusan diberi label Ya atau Tidak. Hanya satu START dan satu END. Kode id (N1, N2, dll.) tidak ditampilkan. Jangan menambah lane atau simbol. Jangan menampilkan judul atau keterangan apa pun di atas maupun di bawah diagram.",
+  "negative_prompt": "3D, kartun, ikon dekoratif, teks buram, salah eja, simbol melintasi batas lane, garis bertumpuk, judul, warna, abu-abu, gradien, bayangan"
+}

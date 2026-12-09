@@ -1,0 +1,77 @@
+{
+  "task": "Gambar satu Data Flow Diagram Level 0 (Diagram Konteks), notasi Yourdon-DeMarco",
+  "style": {
+    "type": "diagram teknis flat 2D",
+    "background": "putih polos",
+    "colors": "hitam putih saja: garis dan teks hitam, semua isi simbol putih, tanpa warna lain dan tanpa abu-abu",
+    "font": "sans-serif jelas",
+    "aspect_ratio": "16:9",
+    "resolution": "tinggi"
+  },
+  "layout": "satu lingkaran proses besar di tengah, entitas eksternal berbentuk persegi panjang di sekelilingnya",
+  "process": {
+    "id": "P0",
+    "label": "0\nSistem Kinerjaku"
+  },
+  "external_entities": [
+    {
+      "id": "ASN",
+      "label": "ASN (user)",
+      "position": "kiri"
+    },
+    {
+      "id": "GA",
+      "label": "Google Identity",
+      "position": "atas"
+    },
+    {
+      "id": "GD",
+      "label": "Google Drive",
+      "position": "kanan"
+    },
+    {
+      "id": "BKN",
+      "label": "E-Kinerja BKN",
+      "position": "bawah"
+    }
+  ],
+  "data_flows_labeled_arrows": [
+    {
+      "from": "ASN",
+      "to": "P0",
+      "label": "data akun, RHK, kegiatan, foto bukti"
+    },
+    {
+      "from": "P0",
+      "to": "ASN",
+      "label": "dashboard, PDF laporan, status BKN"
+    },
+    {
+      "from": "GA",
+      "to": "P0",
+      "label": "ID token Google"
+    },
+    {
+      "from": "P0",
+      "to": "GD",
+      "label": "file PDF laporan"
+    },
+    {
+      "from": "GD",
+      "to": "P0",
+      "label": "tautan dan ID folder"
+    },
+    {
+      "from": "P0",
+      "to": "BKN",
+      "label": "isian form kinerja harian"
+    },
+    {
+      "from": "BKN",
+      "to": "P0",
+      "label": "tanggal terisi, konfirmasi simpan"
+    }
+  ],
+  "text_rules": "Salin semua teks persis. Setiap panah wajib punya label. Jangan menambah entitas, proses, data store, atau panah lain. Jangan menampilkan judul atau keterangan apa pun di atas maupun di bawah diagram.",
+  "negative_prompt": "3D, ikon dekoratif, teks buram, salah eja, panah tanpa label, panah antar entitas, judul, warna, abu-abu, gradien, bayangan"
+}
