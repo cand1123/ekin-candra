@@ -70,6 +70,7 @@ $_mobileTitle = $_mobileTitles[$currPage] ?? 'Laporan ASN';
     <link href="<?= asn_asset_href('assets/css/mobile.css') ?>" rel="stylesheet">
     <link href="<?= asn_asset_href('assets/css/halaman.css') ?>" rel="stylesheet">
     <link href="<?= asn_asset_href('assets/css/mobile-app.css') ?>" rel="stylesheet">
+    <link href="<?= asn_asset_href('assets/css/dropdown.css') ?>" rel="stylesheet">
     <script src="<?= asn_asset_href('assets/js/mobile-app.js') ?>"></script>
 </head>
 <body class="<?= htmlspecialchars($bodyClass ?? '', ENT_QUOTES, 'UTF-8') ?>">
